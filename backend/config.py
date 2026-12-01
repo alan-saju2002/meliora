@@ -1,22 +1,42 @@
 import os
+import shutil
 from pathlib import Path
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 BACKEND_DIR = BASE_DIR / "backend"
 STATIC_DIR = BASE_DIR / "static"
 TEMPLATES_DIR = BASE_DIR / "templates"
-UPLOADS_DIR = BASE_DIR / "uploads"
+
+# Optional persistent data directory (e.g. DATA_DIR=/data on Railway/Render volumes)
+DATA_DIR = Path(os.environ["DATA_DIR"]) if os.environ.get("DATA_DIR") else BASE_DIR
+UPLOADS_DIR = Path(os.environ.get("UPLOADS_DIR", DATA_DIR / "uploads"))
 PAYMENT_UPLOADS_DIR = UPLOADS_DIR / "payments"
 PAYMENT_QR_UPLOADS_DIR = UPLOADS_DIR / "payment_qrs"
-DB_PATH = BASE_DIR / "meliora.db"
+DB_PATH = Path(os.environ.get("DB_PATH", DATA_DIR / "meliora.db"))
 
-# Ensure upload directories exist
+# Ensure upload and database directories exist
+DB_PATH.parent.mkdir(parents=True, exist_ok=True)
 PAYMENT_UPLOADS_DIR.mkdir(parents=True, exist_ok=True)
 PAYMENT_QR_UPLOADS_DIR.mkdir(parents=True, exist_ok=True)
 
+# Bootstrap persistent volume on first run from repository defaults if empty
+_repo_db = BASE_DIR / "meliora.db"
+if DB_PATH != _repo_db and not DB_PATH.exists() and _repo_db.exists():
+    shutil.copy2(_repo_db, DB_PATH)
+
+_repo_uploads = BASE_DIR / "uploads"
+if UPLOADS_DIR != _repo_uploads and _repo_uploads.exists():
+    for _sub in ("payments", "payment_qrs"):
+        _src_dir = _repo_uploads / _sub
+        _dst_dir = UPLOADS_DIR / _sub
+        if _src_dir.exists():
+            for _item in _src_dir.iterdir():
+                if _item.is_file() and not (_dst_dir / _item.name).exists():
+                    shutil.copy2(_item, _dst_dir / _item.name)
+
 # Application Config
 APP_PORT = int(os.environ.get("PORT", 8080))
-APP_HOST = os.environ.get("HOST", "127.0.0.1")
+APP_HOST = os.environ.get("HOST", "0.0.0.0" if "PORT" in os.environ else "127.0.0.1")
 SECRET_KEY = os.environ.get("SECRET_KEY", "meliora-csm-arts-fest-secret-key-2026-secure")
 FESTIVAL_NAME = "MELIORA"
 FESTIVAL_SUBTITLE = "CSM Inter-Eparchial Arts Fest"
