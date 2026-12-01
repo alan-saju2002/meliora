@@ -41,10 +41,12 @@ def seed_database():
             ("STCP", "St. Thomas College, Palai (Autonomous)", "Palai", "stthomas@csm.org", "9745253166")
         ]
 
-        cursor.executemany("""
-            INSERT OR IGNORE INTO colleges (code, name, city, contact_email, contact_phone)
-            VALUES (?, ?, ?, ?, ?);
-        """, colleges_data)
+        cursor.execute("SELECT COUNT(*) FROM colleges;")
+        if cursor.fetchone()[0] == 0:
+            cursor.executemany("""
+                INSERT OR IGNORE INTO colleges (code, name, city, contact_email, contact_phone)
+                VALUES (?, ?, ?, ?, ?);
+            """, colleges_data)
 
         # 2. Master User
         cursor.execute("SELECT id FROM master_users WHERE username = 'csm2027';")
@@ -63,14 +65,14 @@ def seed_database():
                     VALUES ('csm2027', ?, 'Fr Dr Kuriakose Kappiliparampil', 'master', 1);
                 """, (hash_password("@Csm2027"),))
 
-        # 3. Admin Users
+        # 3. Admin Users (only seed defaults on an empty table)
         admins = [
             ("admin1", "Admin@Meliora2026", "Literary Fest Secretariat (Assumption College)"),
             ("admin2", "Admin@Meliora2026", "Arts Fest Secretariat (St Thomas College)")
         ]
-        for u, p, name in admins:
-            cursor.execute("SELECT id FROM admin_users WHERE username = ?;", (u,))
-            if not cursor.fetchone():
+        cursor.execute("SELECT COUNT(*) FROM admin_users;")
+        if cursor.fetchone()[0] == 0:
+            for u, p, name in admins:
                 cursor.execute("""
                     INSERT INTO admin_users (username, password_hash, full_name, role, is_active)
                     VALUES (?, ?, ?, 'admin', 1);
@@ -81,10 +83,12 @@ def seed_database():
             ("literary", "Literary Fest – Day 1 (Assumption College Changanassery)", 1, "Oratory, compositions, poetry, script writing and drawing."),
             ("arts", "Arts Fest – Day 2 (St Thomas College Palai)", 2, "Performing arts, speech, music, monoact, and group events.")
         ]
-        cursor.executemany("""
-            INSERT OR IGNORE INTO event_categories (code, name, day_number, description)
-            VALUES (?, ?, ?, ?);
-        """, categories)
+        cursor.execute("SELECT COUNT(*) FROM event_categories;")
+        if cursor.fetchone()[0] == 0:
+            cursor.executemany("""
+                INSERT OR IGNORE INTO event_categories (code, name, day_number, description)
+                VALUES (?, ?, ?, ?);
+            """, categories)
 
         # 5. Events (From Official MELIORA 2K26 Brochures)
         events_data = [
@@ -167,13 +171,15 @@ def seed_database():
              "Venue: St Thomas College Palai Autonomous.", "2026-01-17", "04:00 PM", "St Thomas College Palai", 100.0, 7, "open")
         ]
 
-        for ev in events_data:
-            cursor.execute("""
-                INSERT OR IGNORE INTO events 
-                (event_code, name, fest_category, item_type, description, rules, instructions, 
-                 event_date, event_time, venue, fee, max_team_size, registration_status)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
-            """, ev)
+        cursor.execute("SELECT COUNT(*) FROM events;")
+        if cursor.fetchone()[0] == 0:
+            for ev in events_data:
+                cursor.execute("""
+                    INSERT OR IGNORE INTO events 
+                    (event_code, name, fest_category, item_type, description, rules, instructions, 
+                     event_date, event_time, venue, fee, max_team_size, registration_status)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
+                """, ev)
 
         # 6. Support Contacts (Direct from MELIORA 2K26 Brochures)
         contacts = [
