@@ -1014,6 +1014,79 @@
             </div>
           </div>
         </div>
+
+        <!-- Published Individual Results: Male & Female Separately -->
+        <div class="card" style="margin-top: 1.5rem;">
+          <div class="card-header" style="flex-wrap: wrap; gap: 10px;">
+            <div>
+              <h3 class="card-title">👨 Male Individual Results</h3>
+              <p style="color: var(--slate-600); font-size: 0.85rem;">Published event prizes, grades, and total standings for Male participants.</p>
+            </div>
+            <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+              <button type="button" onclick="Meliora.downloadPdf('/api/public/leaderboard/pdf?type=male', 'meliora_male_results.pdf')" class="btn btn-gold btn-sm">
+                📄 Male Results PDF
+              </button>
+              <button type="button" onclick="loadMasterGenderResults()" class="btn btn-outline btn-sm">🔄 Refresh</button>
+            </div>
+          </div>
+          <div class="table-responsive">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th style="width: 65px;">Rank</th>
+                  <th>Student Name</th>
+                  <th>Reg No</th>
+                  <th>College</th>
+                  <th>Published Event Results</th>
+                  <th style="text-align: center;">1st</th>
+                  <th style="text-align: center;">2nd</th>
+                  <th style="text-align: center;">3rd</th>
+                  <th style="text-align: center;">Gr A</th>
+                  <th style="text-align: center;">Gr B</th>
+                  <th style="text-align: center;">Gr C</th>
+                  <th style="text-align: right;">Total Pts</th>
+                </tr>
+              </thead>
+              <tbody id="mst-male-results-body"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="card" style="margin-top: 1.5rem;">
+          <div class="card-header" style="flex-wrap: wrap; gap: 10px;">
+            <div>
+              <h3 class="card-title">👩 Female Individual Results</h3>
+              <p style="color: var(--slate-600); font-size: 0.85rem;">Published event prizes, grades, and total standings for Female participants.</p>
+            </div>
+            <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+              <button type="button" onclick="Meliora.downloadPdf('/api/public/leaderboard/pdf?type=female', 'meliora_female_results.pdf')" class="btn btn-gold btn-sm">
+                📄 Female Results PDF
+              </button>
+              <button type="button" onclick="loadMasterGenderResults()" class="btn btn-outline btn-sm">🔄 Refresh</button>
+            </div>
+          </div>
+          <div class="table-responsive">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th style="width: 65px;">Rank</th>
+                  <th>Student Name</th>
+                  <th>Reg No</th>
+                  <th>College</th>
+                  <th>Published Event Results</th>
+                  <th style="text-align: center;">1st</th>
+                  <th style="text-align: center;">2nd</th>
+                  <th style="text-align: center;">3rd</th>
+                  <th style="text-align: center;">Gr A</th>
+                  <th style="text-align: center;">Gr B</th>
+                  <th style="text-align: center;">Gr C</th>
+                  <th style="text-align: right;">Total Pts</th>
+                </tr>
+              </thead>
+              <tbody id="mst-female-results-body"></tbody>
+            </table>
+          </div>
+        </div>
       </div>
 
       <!-- TAB 7: SCORING CONFIGURATION -->
@@ -1336,13 +1409,16 @@
           <div class="card-header" style="flex-wrap: wrap; gap: 8px;">
             <h3 class="card-title">🏆 Real-Time Festival Standings</h3>
             <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+              <button type="button" id="mst-btn-lb-col" onclick="switchMasterLb('college')" class="btn btn-outline btn-sm active">🏛️ College Standings</button>
+              <button type="button" id="mst-btn-lb-male" onclick="switchMasterLb('male')" class="btn btn-outline btn-sm">👨 Male Standings</button>
+              <button type="button" id="mst-btn-lb-fem" onclick="switchMasterLb('female')" class="btn btn-outline btn-sm">👩 Female Standings</button>
               <button type="button" onclick="Meliora.downloadPdf('/api/public/leaderboard/pdf?type=college', 'meliora_leaderboard_college.pdf')" class="btn btn-gold btn-sm">📄 Download Leaderboard PDF</button>
               <button type="button" onclick="Meliora.downloadPdf('/api/master/leaderboard/individual/pdf', 'meliora_individual_results.pdf')" class="btn btn-primary btn-sm">📄 Individual Result PDF</button>
               <button type="button" onclick="Meliora.downloadPdf('/api/public/results/pdf', 'meliora_overall_results.pdf')" class="btn btn-outline btn-sm">📄 Event Results PDF</button>
               <button onclick="loadMasterLeaderboard()" class="btn btn-outline btn-sm">🔄 Refresh</button>
             </div>
           </div>
-          <div class="table-responsive">
+          <div id="mst-lb-college-wrap" class="table-responsive">
             <table class="data-table">
               <thead>
                 <tr>
@@ -1366,6 +1442,27 @@
                 </tr>
               </thead>
               <tbody id="mst-leaderboard-table-body"></tbody>
+            </table>
+          </div>
+          <div id="mst-lb-gender-wrap" class="table-responsive" style="display: none;">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th style="width: 65px;">Rank</th>
+                  <th>Student Name</th>
+                  <th>Reg No</th>
+                  <th>College</th>
+                  <th>Published Event Results</th>
+                  <th style="text-align: center;">1st</th>
+                  <th style="text-align: center;">2nd</th>
+                  <th style="text-align: center;">3rd</th>
+                  <th style="text-align: center;">Gr A</th>
+                  <th style="text-align: center;">Gr B</th>
+                  <th style="text-align: center;">Gr C</th>
+                  <th style="text-align: right;">Total Pts</th>
+                </tr>
+              </thead>
+              <tbody id="mst-leaderboard-gender-body"></tbody>
             </table>
           </div>
         </div>
@@ -1689,7 +1786,7 @@
 
   <script src="/static/js/api.js?v=2041"></script>
   <script src="/static/js/roster.js?v=2041"></script>
-  <script src="/static/js/master.js?v=2042"></script>
+  <script src="/static/js/master.js?v=2043"></script>
 </body>
 
 </html>

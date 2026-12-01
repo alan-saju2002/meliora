@@ -1480,6 +1480,7 @@ async def master_get_event_results_editor(request: web.Request):
                     s.id as student_id,
                     s.name as participant_name,
                     s.reg_no,
+                    s.gender,
                     c.id as college_id,
                     c.name as college_name,
                     c.code as college_code,

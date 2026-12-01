@@ -131,15 +131,11 @@ function switchTab(tabId) {
   // Lazy load tab contents
   if (tabId === "tab-my-items" || tabId === "tab-view-qr") loadMyItems();
   if (tabId === "tab-my-results") loadMyResults();
-  if (tabId === "tab-overall-results") loadOverallResults();
-  if (tabId === "tab-leaderboard") loadLeaderboard();
-  if (tabId === "tab-help") loadSupportContacts();
 }
 
 async function loadInitialData() {
   await loadEvents();
   await loadMyItems();
-  await loadSupportContacts();
 }
 
 // Load Events
@@ -687,147 +683,6 @@ async function loadMyResults() {
   } catch (err) {
     Meliora.toast(err.message, "error");
   }
-}
-
-// Overall Results
-async function loadOverallResults() {
-  const container = document.getElementById("overall-results-container");
-  try {
-    const data = await Meliora.get("/api/public/overall-results");
-    const events = data.events || [];
-
-    if (events.length === 0) {
-      container.innerHTML = `<p style="text-align: center; padding: 2rem; color: var(--slate-600);">No results have been officially published by the secretariat yet.</p>`;
-      return;
-    }
-
-    container.innerHTML = events.map(ev => `
-      <div style="border: 1px solid var(--slate-200); border-radius: 8px; margin-bottom: 1.25rem; overflow: hidden;">
-        <div style="background: var(--slate-100); padding: 10px 16px; display: flex; justify-content: space-between; align-items: center;">
-          <div>
-            <strong style="color: var(--navy-primary); font-size: 1rem;">${ev.event_name}</strong>
-            <span style="font-size: 0.78rem; color: var(--slate-600); margin-left: 8px;">${ev.event_code} • ${ev.fest_category.toUpperCase()}</span>
-          </div>
-          <span class="badge badge-open">Results Published</span>
-        </div>
-        <div class="table-responsive">
-          <table class="data-table" style="margin: 0;">
-            <thead>
-              <tr>
-                <th>Prize / Position</th>
-                <th>Participant / Team</th>
-                <th>College</th>
-                <th>Grade</th>
-                <th style="text-align: right;">Points</th>
-              </tr>
-            </thead>
-            <tbody>
-              ${ev.prizes.map(p => `
-                <tr>
-                  <td>
-                    <span class="badge ${p.position === 'First' ? 'badge-1st' : p.position === 'Second' ? 'badge-2nd' : p.position === 'Third' ? 'badge-3rd' : 'badge-pending'}">
-                      ${p.position}
-                    </span>
-                  </td>
-                  <td><strong>${p.participant_name}</strong> <small style="color: var(--slate-600);">(${p.participant_reg_no})</small></td>
-                  <td>${p.college_name}</td>
-                  <td><span class="badge badge-grade">${p.grade}</span></td>
-                  <td style="text-align: right; font-weight: 800;">${p.points} pts</td>
-                </tr>
-              `).join("")}
-            </tbody>
-          </table>
-        </div>
-      </div>
-    `).join("");
-  } catch (err) {
-    container.innerHTML = `<p style="color: red;">Failed to load results: ${err.message}</p>`;
-  }
-}
-
-// Leaderboard
-let activeLeaderboardTab = "college";
-function switchLeaderboardView(type) {
-  activeLeaderboardTab = type;
-  document.getElementById("btn-lb-college").classList.toggle("active", type === "college");
-  document.getElementById("btn-lb-male").classList.toggle("active", type === "male");
-  document.getElementById("btn-lb-female").classList.toggle("active", type === "female");
-
-  document.getElementById("lb-view-college").style.display = type === "college" ? "block" : "none";
-  document.getElementById("lb-view-male").style.display = type === "male" ? "block" : "none";
-  document.getElementById("lb-view-female").style.display = type === "female" ? "block" : "none";
-
-  loadLeaderboard();
-}
-
-function downloadStudentLeaderboardPdf() {
-  Meliora.downloadPdf(
-    `/api/public/leaderboard/pdf?type=${encodeURIComponent(activeLeaderboardTab)}`,
-    `meliora_leaderboard_${activeLeaderboardTab}.pdf`
-  );
-}
-
-async function loadLeaderboard() {
-  if (activeLeaderboardTab === "college") {
-    const tbody = document.getElementById("lb-college-body");
-    try {
-      const data = await Meliora.get("/api/public/leaderboard/colleges");
-      tbody.innerHTML = (data.leaderboard || []).map(c => `
-        <tr>
-          <td class="pt-col-rank"><span class="badge ${c.rank === 1 ? 'badge-1st' : c.rank === 2 ? 'badge-2nd' : c.rank === 3 ? 'badge-3rd' : 'badge-pending'}">#${c.rank}</span></td>
-          <td class="pt-col-college"><strong>${c.college_name}</strong><br><small style="color: var(--slate-600);">${c.college_city}</small></td>
-          <td class="pt-cell-single">${c.single_first || 0}</td>
-          <td class="pt-cell-single">${c.single_second || 0}</td>
-          <td class="pt-cell-single pt-cell-single-last">${c.single_third || 0}</td>
-          <td class="pt-cell-group">${c.group_first || 0}</td>
-          <td class="pt-cell-group">${c.group_second || 0}</td>
-          <td class="pt-cell-group pt-cell-group-last">${c.group_third || 0}</td>
-          <td class="pt-cell-grade pt-cell-grade-a">${c.grade_a_count || 0}</td>
-          <td class="pt-cell-grade pt-cell-grade-b">${c.grade_b_count || 0}</td>
-          <td class="pt-cell-grade pt-cell-grade-c pt-cell-grades-last">${c.grade_c_count || 0}</td>
-          <td class="pt-cell-total">${c.total_points} pts</td>
-        </tr>
-      `).join("");
-    } catch (e) { tbody.innerHTML = `<tr><td colspan="12" style="color: red;">${e.message}</td></tr>`; }
-  } else {
-    const isMale = activeLeaderboardTab === "male";
-    const tbody = document.getElementById(isMale ? "lb-male-body" : "lb-female-body");
-    const endpoint = isMale ? "/api/public/leaderboard/male" : "/api/public/leaderboard/female";
-
-    try {
-      const data = await Meliora.get(endpoint);
-      tbody.innerHTML = (data.leaderboard || []).map(s => {
-        const prizesStr = (s.prizes_breakdown || []).map(p => `${p.position} (${p.event_name})`).join("; ") || "Participated";
-        return `
-          <tr>
-            <td><span class="badge ${s.rank === 1 ? 'badge-1st' : s.rank === 2 ? 'badge-2nd' : s.rank === 3 ? 'badge-3rd' : 'badge-pending'}">#${s.rank}</span></td>
-            <td><strong>${s.name}</strong></td>
-            <td><code>${s.reg_no}</code></td>
-            <td>${s.college_name}</td>
-            <td style="font-size: 0.8rem; max-width: 260px;">${prizesStr}</td>
-            <td style="text-align: right; font-weight: 900; color: var(--navy-primary);">${s.total_points} pts</td>
-          </tr>
-        `;
-      }).join("");
-    } catch (e) { tbody.innerHTML = `<tr><td colspan="6" style="color: red;">${e.message}</td></tr>`; }
-  }
-}
-
-// Support Contacts
-async function loadSupportContacts() {
-  const container = document.getElementById("student-support-contacts");
-  try {
-    const data = await Meliora.get("/api/public/support-contacts");
-    container.innerHTML = (data.contacts || []).map(c => `
-      <div style="background: var(--slate-50); border: 1px solid var(--slate-200); border-radius: 8px; padding: 1rem;">
-        <div style="font-weight: 700; color: var(--navy-primary);">${c.name}</div>
-        <div style="font-size: 0.8rem; color: var(--gold-dark); font-weight: 600; margin-bottom: 6px;">${c.role}</div>
-        <div style="font-size: 0.85rem; color: var(--slate-700);">📱 ${c.phone}</div>
-        ${c.email ? `<div style="font-size: 0.85rem; color: var(--slate-700);">✉️ ${c.email}</div>` : ''}
-        ${c.available_hours ? `<div style="font-size: 0.75rem; color: var(--slate-600); margin-top: 4px;">🕒 ${c.available_hours}</div>` : ''}
-      </div>
-    `).join("");
-  } catch (e) {}
 }
 
 function escapeHtml(text) {

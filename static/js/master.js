@@ -121,7 +121,10 @@ function switchMasterTab(tabId) {
     loadMasterRegistrations();
   }
   if (tabId === "tab-mst-payments") { switchPaymentSubTab('manage-qr'); }
-  if (tabId === "tab-mst-results") populateResultEventsDropdown();
+  if (tabId === "tab-mst-results") {
+    populateResultEventsDropdown();
+    loadMasterGenderResults();
+  }
   if (tabId === "tab-mst-scoring") loadScoringConfig();
   if (tabId === "tab-mst-admins") loadMasterAdmins();
   if (tabId === "tab-mst-settings") loadPaymentConfig();
@@ -1282,8 +1285,8 @@ async function loadEventResultsEditor() {
         <tr>
           <td><strong>${a.college_name}</strong> (${a.college_code})</td>
           <td>
-            <strong>${a.participant_name}</strong>
-            ${a.members ? `<div style="font-size: 0.75rem; color: var(--slate-600);">${a.members.map(m => m.name).join(", ")}</div>` : ''}
+            <strong>${escapeMasterHtml(a.participant_name)}</strong>${a.gender ? ` <span class="badge badge-pending" style="font-size: 0.7rem; margin-left: 4px;">${escapeMasterHtml(a.gender)}</span>` : ''}
+            ${a.members ? `<div style="font-size: 0.75rem; color: var(--slate-600);">${a.members.map(m => escapeMasterHtml(m.name)).join(", ")}</div>` : ''}
           </td>
           <td><code>${a.reg_no}</code></td>
           <td>
@@ -1325,6 +1328,7 @@ async function saveResults(action) {
       await Meliora.post(`/api/master/events/${eventId}/save-results`, { action: "unpublish" });
       Meliora.toast("Results unpublished back to draft.", "info");
       loadEventResultsEditor();
+      loadMasterGenderResults();
     } catch (e) { Meliora.toast(e.message, "error"); }
     return;
   }
@@ -1366,6 +1370,7 @@ async function saveResults(action) {
     });
     Meliora.toast(resp.message, "success");
     loadEventResultsEditor();
+    loadMasterGenderResults();
   } catch (err) {
     Meliora.toast(err.message, "error");
   }
@@ -1751,7 +1756,87 @@ async function loadMasterAuditLogs() {
   }
 }
 
-// 12. Festival Leaderboard
+// 12. Festival Leaderboard & Gender-Wise Individual Results
+function escapeMasterHtml(str) {
+  return String(str == null ? "" : str)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+function renderGenderResultsRows(list, emptyMsg) {
+  if (!list || list.length === 0) {
+    return `<tr><td colspan="12" style="text-align: center; padding: 2rem; color: var(--slate-600);">${escapeMasterHtml(emptyMsg)}</td></tr>`;
+  }
+
+  return list.map(s => {
+    const breakdown = (s.prizes_breakdown || []).map(p => {
+      const tags = [];
+      if (p.position && p.position !== "None") tags.push(p.position);
+      if (p.grade && p.grade !== "None") tags.push(`Grade ${p.grade}`);
+      const detail = tags.length ? ` (${tags.join(", ")})` : "";
+      return `<div style="font-size: 0.78rem; line-height: 1.35;">• <strong>${escapeMasterHtml(p.event_name)}</strong>${escapeMasterHtml(detail)} — ${p.points} pts</div>`;
+    }).join("");
+
+    return `
+      <tr>
+        <td><span class="badge ${s.rank === 1 ? 'badge-1st' : s.rank === 2 ? 'badge-2nd' : s.rank === 3 ? 'badge-3rd' : 'badge-pending'}">#${s.rank}</span></td>
+        <td><strong>${escapeMasterHtml(s.name)}</strong></td>
+        <td><code>${escapeMasterHtml(s.reg_no)}</code></td>
+        <td>${escapeMasterHtml(s.college_name)} (${escapeMasterHtml(s.college_code)})</td>
+        <td>${breakdown || '<span style="color: var(--slate-500); font-size: 0.8rem;">No prizes/grades yet</span>'}</td>
+        <td style="text-align: center;">${s.first_prizes || 0}</td>
+        <td style="text-align: center;">${s.second_prizes || 0}</td>
+        <td style="text-align: center;">${s.third_prizes || 0}</td>
+        <td style="text-align: center;">${s.grade_a_count || 0}</td>
+        <td style="text-align: center;">${s.grade_b_count || 0}</td>
+        <td style="text-align: center;">${s.grade_c_count || 0}</td>
+        <td style="text-align: right; font-weight: 800; color: var(--navy-primary);">${s.total_points || 0} pts</td>
+      </tr>
+    `;
+  }).join("");
+}
+
+async function loadMasterGenderResults() {
+  const maleBody = document.getElementById("mst-male-results-body");
+  const femaleBody = document.getElementById("mst-female-results-body");
+  if (!maleBody && !femaleBody) return;
+
+  try {
+    const [maleData, femaleData] = await Promise.all([
+      Meliora.get("/api/public/leaderboard/male"),
+      Meliora.get("/api/public/leaderboard/female")
+    ]);
+    const hasResult = s => (s.prizes_breakdown && s.prizes_breakdown.length > 0) || (s.total_points || 0) > 0;
+    if (maleBody) {
+      const maleList = (maleData.leaderboard || []).filter(hasResult);
+      maleBody.innerHTML = renderGenderResultsRows(maleList, "No published Male results yet.");
+    }
+    if (femaleBody) {
+      const femaleList = (femaleData.leaderboard || []).filter(hasResult);
+      femaleBody.innerHTML = renderGenderResultsRows(femaleList, "No published Female results yet.");
+    }
+  } catch (err) {
+    const errRow = `<tr><td colspan="12" style="color: red; text-align: center;">Failed to load results: ${escapeMasterHtml(err.message)}</td></tr>`;
+    if (maleBody) maleBody.innerHTML = errRow;
+    if (femaleBody) femaleBody.innerHTML = errRow;
+  }
+}
+
+let masterLbType = "college";
+function switchMasterLb(type) {
+  masterLbType = type;
+  const colBtn = document.getElementById("mst-btn-lb-col");
+  const maleBtn = document.getElementById("mst-btn-lb-male");
+  const femBtn = document.getElementById("mst-btn-lb-fem");
+  if (colBtn) colBtn.classList.toggle("active", type === "college");
+  if (maleBtn) maleBtn.classList.toggle("active", type === "male");
+  if (femBtn) femBtn.classList.toggle("active", type === "female");
+  loadMasterLeaderboard();
+}
+
 function downloadMasterEventResultsPdf() {
   const sel = document.getElementById("mst-result-event-select");
   const eventId = sel ? sel.value : "";
@@ -1763,7 +1848,28 @@ function downloadMasterEventResultsPdf() {
 }
 
 async function loadMasterLeaderboard() {
+  const collegeWrap = document.getElementById("mst-lb-college-wrap");
+  const genderWrap = document.getElementById("mst-lb-gender-wrap");
   const tbody = document.getElementById("mst-leaderboard-table-body");
+  const genderBody = document.getElementById("mst-leaderboard-gender-body");
+
+  if (masterLbType !== "college") {
+    if (collegeWrap) collegeWrap.style.display = "none";
+    if (genderWrap) genderWrap.style.display = "block";
+    if (!genderBody) return;
+    try {
+      const endpoint = masterLbType === "male" ? "/api/public/leaderboard/male" : "/api/public/leaderboard/female";
+      const data = await Meliora.get(endpoint);
+      const label = masterLbType === "male" ? "Male" : "Female";
+      genderBody.innerHTML = renderGenderResultsRows(data.leaderboard || [], `No ${label} participants/results found.`);
+    } catch (err) {
+      genderBody.innerHTML = `<tr><td colspan="12" style="color: red; text-align: center;">Failed to load leaderboard: ${escapeMasterHtml(err.message)}</td></tr>`;
+    }
+    return;
+  }
+
+  if (collegeWrap) collegeWrap.style.display = "block";
+  if (genderWrap) genderWrap.style.display = "none";
   if (!tbody) return;
 
   try {
