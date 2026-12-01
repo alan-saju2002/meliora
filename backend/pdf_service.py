@@ -21,6 +21,29 @@ SLATE_LIGHT = colors.HexColor("#f8fafc")
 SLATE_BORDER = colors.HexColor("#cbd5e1")
 TEXT_DARK = colors.HexColor("#0f172a")
 TEXT_MUTED = colors.HexColor("#475569")
+WATERMARK_PATH = STATIC_DIR / "images" / "pdf_kalolsavam_watermark.png"
+
+
+def _draw_pdf_background_watermark(canvas, doc) -> None:
+    """Draws the low-opacity festival logo centered in the background of every PDF page."""
+    if not WATERMARK_PATH.exists():
+        return
+    page_w, page_h = doc.pagesize
+    wm_w = min(page_w, page_h) * 0.62
+    wm_h = wm_w * (737.0 / 763.0)
+    x = (page_w - wm_w) / 2.0
+    y = (page_h - wm_h) / 2.0
+    canvas.saveState()
+    canvas.drawImage(
+        str(WATERMARK_PATH),
+        x,
+        y,
+        width=wm_w,
+        height=wm_h,
+        mask="auto",
+        preserveAspectRatio=True,
+    )
+    canvas.restoreState()
 
 
 def format_date_ddmmyyyy(value: Any, include_time: bool = False) -> str:
@@ -208,7 +231,7 @@ def build_pdf_table_document(
                     ("BACKGROUND", (0, 0), (-1, 0), NAVY_PRIMARY),
                     ("TEXTCOLOR", (0, 0), (-1, 0), colors.white),
                     ("LINEBELOW", (0, 0), (-1, 0), 1.5, GOLD_ACCENT),
-                    ("ROWBACKGROUNDS", (0, 1), (-1, -1), [colors.white, SLATE_LIGHT]),
+                    ("ROWBACKGROUNDS", (0, 1), (-1, -1), [colors.Color(1, 1, 1, alpha=0.0), colors.Color(0.945, 0.961, 0.980, alpha=0.35)]),
                     ("GRID", (0, 0), (-1, -1), 0.5, SLATE_BORDER),
                     ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
                     ("TOPPADDING", (0, 0), (-1, -1), 5),
@@ -233,7 +256,11 @@ def build_pdf_table_document(
         for line in footer_lines:
             elements.append(_cell_paragraph(line, meta_style))
 
-    doc.build(elements)
+    doc.build(
+        elements,
+        onFirstPage=_draw_pdf_background_watermark,
+        onLaterPages=_draw_pdf_background_watermark,
+    )
     return buffer.getvalue()
 
 

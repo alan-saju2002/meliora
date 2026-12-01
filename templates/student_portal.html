@@ -169,7 +169,7 @@
         <button class="tab-btn" data-tab="tab-my-results">🏅 My Results</button>
         <button class="tab-btn" data-tab="tab-overall-results">🏆 Overall Results</button>
         <button class="tab-btn" data-tab="tab-leaderboard">📊 Leaderboard</button>
-        <button class="tab-btn" data-tab="tab-view-qr">📱 View My QR</button>
+        <button class="tab-btn" data-tab="tab-view-qr">🎫 View My Passes</button>
         <button class="tab-btn" data-tab="tab-help">📞 Help &amp; Support</button>
       </nav>
 
@@ -212,7 +212,7 @@
                 🎭 Register for Arts Fest (Solo or Group)
               </button>
               <button onclick="switchTab('tab-my-items')" class="btn btn-outline" style="justify-content: flex-start;">
-                🎫 View My Event Admission QR Passes
+                🎫 View My Event Admission Passes
               </button>
             </div>
           </div>
@@ -313,7 +313,7 @@
                   <th>Team Members</th>
                   <th>Date &amp; Venue</th>
                   <th>Payment Proof</th>
-                  <th>Team QR Pass</th>
+                  <th>Team Pass</th>
                   <th>Action</th>
                 </tr>
               </thead>
@@ -449,12 +449,12 @@
         </div>
       </div>
 
-      <!-- TAB 8: VIEW MY QR -->
+      <!-- TAB 8: VIEW MY PASSES -->
       <div id="tab-view-qr" class="tab-content">
         <div class="card" style="text-align: center;">
-          <h3 class="card-title" style="margin-bottom: 0.5rem;">📱 Official Admission QR Passes</h3>
+          <h3 class="card-title" style="margin-bottom: 0.5rem;">🎫 Official Admission Passes</h3>
           <p style="color: var(--slate-600); font-size: 0.9rem; max-width: 500px; margin: 0 auto 1.5rem;">
-            Show your event pass at the entry gate and stage desk. Each pass is tied to a secure random token.
+            Show your Register Number at the entry gate and stage desk.
           </p>
           <div id="passes-qr-cards-container" class="grid-2"></div>
         </div>
@@ -595,7 +595,7 @@
 
           <!-- Disclaimer -->
           <div style="background: #fffbeb; border-left: 4px solid #f59e0b; padding: 10px; border-radius: 4px; font-size: 0.8rem; color: #92400e; margin-bottom: 1.25rem;">
-            <strong>Confirmation Notice:</strong> Automatic confirmation confirms the submitted proof. Generates ONE team registration QR pass. Every verified member will see this registration under "My Items".
+            <strong>Confirmation Notice:</strong> Automatic confirmation confirms the submitted proof. Generates ONE team registration pass. Every verified member will see this registration under "My Items".
           </div>
 
           <div style="display: flex; justify-content: flex-end; gap: 10px;">
@@ -606,7 +606,7 @@
       </div>
     </div>
 
-    <!-- MODAL 3: QR Pass Detail & Download -->
+    <!-- MODAL 3: Pass Detail & Download -->
     <div id="qr-detail-modal" class="modal-overlay">
       <div class="modal-container" style="max-width: 440px; text-align: center;">
         <h3 class="card-title" id="qr-modal-title">Official Admission Pass</h3>
@@ -625,7 +625,7 @@
         </div>
 
         <div style="display: flex; justify-content: center; gap: 10px;">
-          <button id="qr-download-btn" class="btn btn-primary btn-sm">📥 Download SVG Pass</button>
+          <button id="qr-download-btn" class="btn btn-primary btn-sm">📥 Download Pass</button>
           <button onclick="closeQrModal()" class="btn btn-outline btn-sm">Close</button>
         </div>
       </div>
@@ -634,7 +634,7 @@
   </main>
 
   <script src="/static/js/api.js?v=2040"></script>
-  <script src="/static/js/student.js?v=2040"></script>
+  <script src="/static/js/student.js?v=2042"></script>
 </body>
 </html>
 

@@ -2,11 +2,6 @@ import secrets
 import math
 from typing import Dict, Any, Optional
 
-try:
-    import qrcode
-except ImportError:
-    qrcode = None
-
 def generate_qr_token(prefix: str = "MEL-QR") -> str:
     """Generates a cryptographically secure random token for an admission QR code."""
     random_part = secrets.token_urlsafe(18).replace("-", "").replace("_", "")[:16].upper()
@@ -105,30 +100,7 @@ class PureSVGQRCode:
         return ''.join(svg_parts)
 
 def render_qr_svg(token: str) -> str:
-    """Returns a standard scannable SVG QR code string for the given token."""
-    if qrcode is not None:
-        qr = qrcode.QRCode(
-            version=None,
-            error_correction=qrcode.constants.ERROR_CORRECT_M,
-            box_size=10,
-            border=4,
-        )
-        qr.add_data(token)
-        qr.make(fit=True)
-        matrix = qr.get_matrix()
-        box_size = 10
-        total_dim = len(matrix) * box_size
-        path_elements = []
-        for r, row in enumerate(matrix):
-            for c, val in enumerate(row):
-                if val:
-                    path_elements.append(f"M{c * box_size},{r * box_size}h{box_size}v{box_size}h-{box_size}z")
-        return (
-            f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {total_dim} {total_dim}" '
-            f'width="{total_dim}" height="{total_dim}">'
-            f'<rect width="100%" height="100%" fill="#FFFFFF"/>'
-            f'<path d="{" ".join(path_elements)}" fill="#0f172a" /></svg>'
-        )
+    """Returns SVG string representation for the given token."""
     qr = PureSVGQRCode(token)
     return qr.to_svg(box_size=10, border=4)
 

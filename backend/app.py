@@ -17,7 +17,6 @@ from .routes.student_routes import student_routes
 from .routes.admin_routes import admin_routes
 from .routes.master_routes import master_routes
 from .routes.public_routes import public_routes
-from .routes.volunteer_routes import volunteer_routes
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(name)s: %(message)s")
 logger = logging.getLogger("meliora.app")
@@ -46,9 +45,6 @@ async def admin_portal_view(request: web.Request):
 async def master_portal_view(request: web.Request):
     return await render_template(TEMPLATES_DIR / "master_portal.html")
 
-async def volunteer_portal_view(request: web.Request):
-    return await render_template(TEMPLATES_DIR / "volunteer_portal.html")
-
 @web.middleware
 async def error_middleware(request: web.Request, handler):
     try:
@@ -75,7 +71,6 @@ def create_app() -> web.Application:
     app.add_routes(admin_routes)
     app.add_routes(master_routes)
     app.add_routes(public_routes)
-    app.add_routes(volunteer_routes)
 
     # Page Routes
     app.router.add_get("/", index_view)
@@ -84,7 +79,6 @@ def create_app() -> web.Application:
     app.router.add_get("/admin", admin_portal_view)
     app.router.add_get("/college", admin_portal_view)
     app.router.add_get("/master", master_portal_view)
-    app.router.add_get("/volunteer", volunteer_portal_view)
 
     # Static Assets & Uploads
     app.router.add_static("/static/", path=STATIC_DIR, name="static")

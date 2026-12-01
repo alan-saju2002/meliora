@@ -502,8 +502,8 @@ function renderMyIndividualItems(items) {
         }
       </td>
       <td>
-        <button onclick="viewQrPass('${item.qr_token}', '${escapeHtml(item.event_name)}', '${item.venue}', '${Meliora.formatDateDDMMYYYY(item.event_date)} ${item.event_time}', '${escapeHtml(currentStudent.name)} (${currentStudent.reg_no})')" class="btn btn-outline btn-sm">
-          📱 View Pass
+        <button onclick="viewQrPass('${escapeHtml(item.registration_code || '')}', '${escapeHtml(item.event_name)}', '${escapeHtml(item.venue)}', '${Meliora.formatDateDDMMYYYY(item.event_date)} ${item.event_time}', '${escapeHtml(currentStudent.name)} (${escapeHtml(currentStudent.reg_no)})')" class="btn btn-outline btn-sm">
+          🎫 View Pass
         </button>
       </td>
     </tr>
@@ -540,12 +540,12 @@ function renderMyGroupItems(items) {
         <td>
           ${item.admission_time 
             ? `<span class="badge badge-admitted">Admitted</span>` 
-            : `<span class="badge badge-open">Active Team QR</span>`
+            : `<span class="badge badge-open">Pass Ready</span>`
           }
         </td>
         <td>
-          <button onclick="viewQrPass('${item.qr_token}', '${escapeHtml(item.event_name)}', '${item.venue}', '${Meliora.formatDateDDMMYYYY(item.event_date)} ${item.event_time}', 'Team: ${escapeHtml(item.team_name)}')" class="btn btn-outline btn-sm">
-            📱 View Pass
+          <button onclick="viewQrPass('${escapeHtml(item.registration_code || '')}', '${escapeHtml(item.event_name)}', '${escapeHtml(item.venue)}', '${Meliora.formatDateDDMMYYYY(item.event_date)} ${item.event_time}', 'Team: ${escapeHtml(item.team_name)} (${escapeHtml(currentStudent.reg_no)})')" class="btn btn-outline btn-sm">
+            🎫 View Pass
           </button>
         </td>
       </tr>
@@ -553,11 +553,21 @@ function renderMyGroupItems(items) {
   }).join("");
 }
 
-// Pass QR cards (View My QR tab)
+function escapeXml(str) {
+  return String(str || "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&apos;");
+}
+
+// Pass cards (View My Passes tab — Register Number instead of QR code)
 function renderPassesQrCards(indItems, grpItems) {
   const container = document.getElementById("passes-qr-cards-container");
+  const regNo = currentStudent ? currentStudent.reg_no : "";
   const all = [
-    ...indItems.map(i => ({ ...i, title: i.event_name, subtitle: `${currentStudent.name} (${currentStudent.reg_no})`, type: "Individual" })),
+    ...indItems.map(i => ({ ...i, title: i.event_name, subtitle: `${currentStudent.name} (${regNo})`, type: "Individual" })),
     ...grpItems.map(g => ({ ...g, title: `${g.event_name} (Team ${g.team_name})`, subtitle: `Team Pass • Role: ${g.member_role}`, type: "Group" }))
   ];
 
@@ -569,34 +579,71 @@ function renderPassesQrCards(indItems, grpItems) {
   container.innerHTML = all.map(p => `
     <div class="card" style="text-align: center; margin-bottom: 0;">
       <span class="badge ${p.type === 'Individual' ? 'badge-grade' : 'badge-1st'}">${p.type} Event</span>
-      <h4 style="font-size: 1.15rem; color: var(--navy-primary); margin: 6px 0 4px;">${p.title}</h4>
-      <div style="font-size: 0.8rem; color: var(--slate-600); margin-bottom: 12px;">${p.subtitle}</div>
-      <div style="background: #ffffff; padding: 12px; border-radius: 8px; border: 1px dashed #cbd5e1; display: inline-block; margin-bottom: 10px;">
-        <img src="/api/student/qr/${p.qr_token}" alt="Pass QR" style="width: 170px; height: 170px; display: block; margin: 0 auto;">
-        <div style="font-size: 0.75rem; font-weight: 800; color: var(--navy-primary); margin-top: 6px;">${p.qr_token}</div>
+      <h4 style="font-size: 1.15rem; color: var(--navy-primary); margin: 6px 0 4px;">${escapeXml(p.title)}</h4>
+      <div style="font-size: 0.8rem; color: var(--slate-600); margin-bottom: 12px;">${escapeXml(p.subtitle)}</div>
+      <div style="background: #f8fafc; padding: 18px 28px; border-radius: 12px; border: 2px dashed #cbd5e1; display: inline-block; margin-bottom: 10px; min-width: 210px;">
+        <div style="font-size: 0.72rem; font-weight: 800; color: var(--slate-600); text-transform: uppercase; letter-spacing: 1.5px; margin-bottom: 4px;">
+          Register Number
+        </div>
+        <div style="font-size: 2.5rem; font-weight: 900; color: var(--gold-dark); letter-spacing: 3px; font-family: monospace; line-height: 1.1;">
+          ${escapeXml(regNo)}
+        </div>
+        <div style="font-size: 0.75rem; font-weight: 700; color: var(--navy-primary); margin-top: 8px;">
+          Event Reg: ${escapeXml(p.registration_code || "-")}
+        </div>
       </div>
-      <div style="font-size: 0.8rem; color: var(--slate-700);">📍 ${p.venue} • 📅 ${Meliora.formatDateDDMMYYYY(p.event_date)}</div>
+      <div style="font-size: 0.8rem; color: var(--slate-700);">📍 ${escapeXml(p.venue)} • 📅 ${Meliora.formatDateDDMMYYYY(p.event_date)}</div>
     </div>
   `).join("");
 }
 
-// View QR Modal
-function viewQrPass(token, eventName, venue, schedule, participant) {
+// View Pass Modal (Register Number instead of QR code)
+function viewQrPass(regCode, eventName, venue, schedule, participant) {
+  const regNo = currentStudent ? currentStudent.reg_no : "";
   document.getElementById("qr-modal-sub").innerText = eventName;
-  document.getElementById("qr-modal-token").innerText = token;
+  document.getElementById("qr-modal-token").innerText = `Event Reg: ${regCode || "-"}`;
   document.getElementById("qr-modal-participant").innerText = participant;
   document.getElementById("qr-modal-event").innerText = eventName;
   document.getElementById("qr-modal-schedule").innerText = schedule;
   document.getElementById("qr-modal-venue").innerText = venue;
 
   const holder = document.getElementById("qr-svg-holder");
-  holder.innerHTML = `<img src="/api/student/qr/${token}" style="width: 200px; height: 200px; margin: 0 auto; display: block;">`;
+  holder.innerHTML = `
+    <div style="padding: 16px 12px;">
+      <div style="font-size: 0.75rem; font-weight: 800; color: var(--slate-600); text-transform: uppercase; letter-spacing: 1.5px; margin-bottom: 6px;">
+        Register Number
+      </div>
+      <div style="font-size: 3.2rem; font-weight: 900; color: var(--gold-dark); letter-spacing: 3px; font-family: monospace; line-height: 1.1;">
+        ${escapeXml(regNo)}
+      </div>
+    </div>
+  `;
 
   document.getElementById("qr-download-btn").onclick = () => {
+    const svg = `<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="480" height="340" viewBox="0 0 480 340">
+  <rect width="480" height="340" rx="16" fill="#ffffff" stroke="#d4af37" stroke-width="3"/>
+  <rect x="0" y="0" width="480" height="58" rx="16" fill="#0b1935"/>
+  <rect x="0" y="38" width="480" height="20" fill="#0b1935"/>
+  <text x="240" y="28" text-anchor="middle" fill="#facc15" font-family="Georgia, serif" font-size="16" font-weight="bold" letter-spacing="2">MELIORA 2K27</text>
+  <text x="240" y="47" text-anchor="middle" fill="#e2e8f0" font-family="Arial, sans-serif" font-size="11" letter-spacing="1.5">OFFICIAL ADMISSION PASS</text>
+  <rect x="40" y="76" width="400" height="106" rx="12" fill="#f8fafc" stroke="#cbd5e1" stroke-width="2" stroke-dasharray="6,4"/>
+  <text x="240" y="100" text-anchor="middle" fill="#475569" font-family="Arial, sans-serif" font-size="11" font-weight="bold" letter-spacing="2">REGISTER NUMBER</text>
+  <text x="240" y="148" text-anchor="middle" fill="#a16207" font-family="monospace" font-size="44" font-weight="bold" letter-spacing="4">${escapeXml(regNo)}</text>
+  <text x="240" y="170" text-anchor="middle" fill="#0b1935" font-family="Arial, sans-serif" font-size="12" font-weight="bold">Event Reg: ${escapeXml(regCode || "-")}</text>
+  <text x="40" y="212" fill="#334155" font-family="Arial, sans-serif" font-size="13"><tspan font-weight="bold" fill="#0b1935">Participant:</tspan> ${escapeXml(participant)}</text>
+  <text x="40" y="238" fill="#334155" font-family="Arial, sans-serif" font-size="13"><tspan font-weight="bold" fill="#0b1935">Event:</tspan> ${escapeXml(eventName)}</text>
+  <text x="40" y="264" fill="#334155" font-family="Arial, sans-serif" font-size="13"><tspan font-weight="bold" fill="#0b1935">Schedule:</tspan> ${escapeXml(schedule)}</text>
+  <text x="40" y="290" fill="#334155" font-family="Arial, sans-serif" font-size="13"><tspan font-weight="bold" fill="#0b1935">Venue:</tspan> ${escapeXml(venue)}</text>
+  <text x="240" y="322" text-anchor="middle" fill="#64748b" font-family="Arial, sans-serif" font-size="10">Show your Register Number at the entry gate and stage desk.</text>
+</svg>`;
+    const blob = new Blob([svg], { type: "image/svg+xml;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
-    a.href = `/api/student/qr/${token}`;
-    a.download = `MELIORA_${token}.svg`;
+    a.href = url;
+    a.download = `MELIORA_${regNo}_${regCode || "PASS"}.svg`;
     a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
   };
 
   document.getElementById("qr-detail-modal").classList.add("active");

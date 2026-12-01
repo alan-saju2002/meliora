@@ -161,7 +161,7 @@ async def public_overall_results_pdf(request: web.Request):
 async def public_leaderboard_pdf(request: web.Request):
     """Downloads College, Male, or Female leaderboard standings as a PDF table."""
     lb_type = (request.query.get("type") or "college").strip().lower()
-    if lb_type not in ("college", "male", "female", "individual"):
+    if lb_type not in ("college", "male", "female"):
         return web.json_response({"error": "Invalid leaderboard type."}, status=400)
     conn = get_db_connection()
     try:

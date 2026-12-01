@@ -153,59 +153,13 @@ async def require_admin(request: web.Request) -> Dict[str, Any]:
         )
     
     data = dict(user)
-    if session["user_type"] == "admin":
-        if data.get("role") == "volunteer":
-            raise web.HTTPForbidden(
-                text='{"error": "Volunteer accounts must use the Volunteer Desk (/volunteer)."}',
-                content_type="application/json"
-            )
-        if not data.get("college_id"):
-            raise web.HTTPForbidden(
-                text='{"error": "No college is assigned to this College Portal account. Please contact Master Administrator."}',
-                content_type="application/json"
-            )
+    if session["user_type"] == "admin" and not data.get("college_id"):
+        raise web.HTTPForbidden(
+            text='{"error": "No college is assigned to this College Portal account. Please contact Master Administrator."}',
+            content_type="application/json"
+        )
     data["session_token"] = session["token"]
     data["user_type"] = session["user_type"]
-    return data
-
-async def require_volunteer(request: web.Request) -> Dict[str, Any]:
-    """Validates volunteer (or master) session and returns user dict."""
-    session = await get_authenticated_user(request)
-    if not session or session["user_type"] not in ("admin", "master"):
-        raise web.HTTPUnauthorized(
-            text='{"error": "Volunteer credentials required. Please sign in."}',
-            content_type="application/json"
-        )
-
-    conn = get_db_connection()
-    cursor = conn.cursor()
-    if session["user_type"] == "admin":
-        cursor.execute(
-            "SELECT id, username, full_name, role, is_active, college_id FROM admin_users WHERE id = ?;",
-            (session["user_id"],),
-        )
-    else:
-        cursor.execute(
-            "SELECT id, username, full_name, role, is_active FROM master_users WHERE id = ?;",
-            (session["user_id"],),
-        )
-    user = cursor.fetchone()
-    conn.close()
-
-    if not user or not user["is_active"]:
-        raise web.HTTPUnauthorized(
-            text='{"error": "Account is inactive or disabled."}',
-            content_type="application/json"
-        )
-
-    data = dict(user)
-    if session["user_type"] == "admin" and data.get("role") != "volunteer":
-        raise web.HTTPForbidden(
-            text='{"error": "Volunteer privileges required. College Portal accounts cannot access the Volunteer Desk."}',
-            content_type="application/json"
-        )
-    data["session_token"] = session["token"]
-    data["user_type"] = "volunteer" if session["user_type"] == "admin" else "master"
     return data
 
 async def require_master(request: web.Request) -> Dict[str, Any]:

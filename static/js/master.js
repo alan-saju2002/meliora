@@ -765,7 +765,7 @@ async function loadMasterRegistrations() {
     const data = await Meliora.get("/api/admin/events");
     const events = data.events || [];
     if (events.length === 0) {
-      tbody.innerHTML = `<tr><td colspan="8" style="text-align: center; padding: 2rem;">No events found.</td></tr>`;
+      tbody.innerHTML = `<tr><td colspan="7" style="text-align: center; padding: 2rem;">No events found.</td></tr>`;
       return;
     }
     tbody.innerHTML = events.map(ev => {
@@ -778,7 +778,6 @@ async function loadMasterRegistrations() {
         <td>${ev.item_type.toUpperCase()}</td>
         <td>${Meliora.formatDateDDMMYYYY(ev.event_date)} at ${ev.event_time}<br><small style="color: var(--slate-600);">📍 ${ev.venue}</small></td>
         <td><strong>${regCount}</strong> registered</td>
-        <td><span class="badge badge-admitted">${ev.admission_count || 0}</span></td>
         <td>
           <button type="button" onclick="event.stopPropagation(); openMasterEventRoster(${ev.id}, 'registrations')" class="btn btn-primary btn-sm">
             👥 View Students →
@@ -788,7 +787,7 @@ async function loadMasterRegistrations() {
     `;
     }).join("");
   } catch (err) {
-    tbody.innerHTML = `<tr><td colspan="8" style="color: red;">${err.message}</td></tr>`;
+    tbody.innerHTML = `<tr><td colspan="7" style="color: red;">${err.message}</td></tr>`;
   }
 }
 
@@ -1426,11 +1425,9 @@ async function loadMasterAdmins() {
         <td><strong>${a.username}</strong></td>
         <td>${a.full_name}</td>
         <td>
-          ${a.role === 'volunteer'
-            ? `<span class="badge badge-open">🎫 Stage Volunteer (/volunteer)</span>`
-            : a.college_name
-              ? `<span class="badge badge-grade">${a.college_name} (${a.college_code})</span>`
-              : `<span class="badge badge-closed">Not Assigned</span>`}
+          ${a.college_name
+            ? `<span class="badge badge-grade">${a.college_name} (${a.college_code})</span>`
+            : `<span class="badge badge-closed">Not Assigned</span>`}
         </td>
         <td><span class="badge ${a.is_active ? 'badge-open' : 'badge-closed'}">${a.is_active ? 'Active' : 'Disabled'}</span></td>
         <td>${Meliora.formatDateTimeDDMMYYYY(a.created_at)}</td>
@@ -1463,25 +1460,13 @@ async function populateAdminCollegeDropdown(selectedId = "") {
   }
 }
 
-function toggleAdminRoleFields() {
-  const roleEl = document.getElementById("adm-role");
-  const collegeGroup = document.getElementById("adm-college-group");
-  const collegeSelect = document.getElementById("adm-college-id");
-  if (!roleEl || !collegeGroup || !collegeSelect) return;
-  const isVolunteer = roleEl.value === "volunteer";
-  collegeGroup.style.display = isVolunteer ? "none" : "block";
-  collegeSelect.required = !isVolunteer;
-}
-
 async function openCreateAdminModal() {
   document.getElementById("form-create-admin").reset();
   document.getElementById("adm-edit-id").value = "";
-  document.getElementById("adm-role").value = "admin";
-  toggleAdminRoleFields();
   document.getElementById("adm-new-user").disabled = false;
   document.getElementById("adm-new-pass").required = true;
   document.getElementById("adm-pass-label").innerText = "Password *";
-  document.getElementById("modal-admin-title").innerText = "Create Portal / Volunteer User";
+  document.getElementById("modal-admin-title").innerText = "Create College Portal User";
   document.getElementById("btn-save-admin").innerText = "Create User";
   await populateAdminCollegeDropdown("");
   document.getElementById("modal-create-admin").classList.add("active");
@@ -1491,15 +1476,13 @@ async function openEditAdminModal(id) {
   const a = allAdminsList.find(item => item.id === id);
   if (!a) return;
   document.getElementById("adm-edit-id").value = a.id;
-  document.getElementById("adm-role").value = a.role === "volunteer" ? "volunteer" : "admin";
-  toggleAdminRoleFields();
   document.getElementById("adm-new-user").value = a.username;
   document.getElementById("adm-new-user").disabled = false;
   document.getElementById("adm-new-name").value = a.full_name || "";
   document.getElementById("adm-new-pass").value = "";
   document.getElementById("adm-new-pass").required = false;
   document.getElementById("adm-pass-label").innerText = "New Password (leave blank to keep current)";
-  document.getElementById("modal-admin-title").innerText = `Edit User (${a.username})`;
+  document.getElementById("modal-admin-title").innerText = `Edit College Portal User (${a.username})`;
   document.getElementById("btn-save-admin").innerText = "Save Changes";
   await populateAdminCollegeDropdown(a.college_id || "");
   document.getElementById("modal-create-admin").classList.add("active");
@@ -1510,27 +1493,25 @@ function setupAdminForm() {
   form.onsubmit = async (e) => {
     e.preventDefault();
     const editId = document.getElementById("adm-edit-id").value;
-    const role = document.getElementById("adm-role").value || "admin";
     const collegeId = document.getElementById("adm-college-id").value;
-    if (role === "admin" && !collegeId) {
+    if (!collegeId) {
       Meliora.toast("Please assign a college to this user.", "error");
       return;
     }
     const payload = {
-      role,
       username: document.getElementById("adm-new-user").value.trim().toLowerCase(),
       full_name: document.getElementById("adm-new-name").value.trim(),
-      college_id: role === "admin" ? parseInt(collegeId, 10) : null,
+      college_id: parseInt(collegeId, 10),
       password: document.getElementById("adm-new-pass").value
     };
 
     try {
       if (editId) {
         const resp = await Meliora.put(`/api/master/admins/${editId}`, payload);
-        Meliora.toast(resp.message || "User updated.", "success");
+        Meliora.toast(resp.message || "College Portal user updated.", "success");
       } else {
-        const resp = await Meliora.post("/api/master/admins", payload);
-        Meliora.toast(resp.message || "User created.", "success");
+        await Meliora.post("/api/master/admins", payload);
+        Meliora.toast("College Portal user created.", "success");
       }
       document.getElementById("modal-create-admin").classList.remove("active");
       form.reset();
