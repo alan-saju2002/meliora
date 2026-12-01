@@ -3,10 +3,15 @@ import sqlite3
 import secrets
 import io
 import re
+import tempfile
+from pathlib import Path
 from datetime import datetime
 from aiohttp import web
 
-from ..config import ALLOWED_EXTENSIONS, MAX_FILE_SIZE, PAYMENT_QR_UPLOADS_DIR, LIMITS
+from ..config import (
+    ALLOWED_EXTENSIONS, MAX_FILE_SIZE, PAYMENT_QR_UPLOADS_DIR, LIMITS,
+    DB_PATH, IS_PERSISTENT_STORAGE
+)
 from ..database import get_db_connection, log_audit
 from ..auth import hash_password, require_master
 from ..validation import detect_image_format
@@ -86,10 +91,105 @@ async def master_dashboard(request: web.Request):
                 "published_results": published_results,
                 "registration_open": registration_open
             },
+            "storage": {
+                "db_path": str(DB_PATH),
+                "persistent": IS_PERSISTENT_STORAGE
+            },
             "recent_audits": recent_audits
         })
     finally:
         conn.close()
+
+
+@master_routes.get("/api/master/database/backup")
+async def master_download_db_backup(request: web.Request):
+    """Creates a consistent SQLite snapshot (including WAL frames) for Master download."""
+    await require_master(request)
+    tmp_path = None
+    src_conn = None
+    dst_conn = None
+    try:
+        with tempfile.NamedTemporaryFile(suffix=".db", delete=False) as tf:
+            tmp_path = Path(tf.name)
+        src_conn = get_db_connection()
+        dst_conn = sqlite3.connect(tmp_path)
+        src_conn.backup(dst_conn)
+        dst_conn.close()
+        dst_conn = None
+        src_conn.close()
+        src_conn = None
+
+        db_bytes = tmp_path.read_bytes()
+        stamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+        return web.Response(
+            body=db_bytes,
+            content_type="application/octet-stream",
+            headers={"Content-Disposition": f'attachment; filename="meliora_backup_{stamp}.db"'},
+        )
+    finally:
+        if dst_conn is not None:
+            dst_conn.close()
+        if src_conn is not None:
+            src_conn.close()
+        if tmp_path is not None and tmp_path.exists():
+            tmp_path.unlink(missing_ok=True)
+
+
+@master_routes.post("/api/master/database/restore")
+async def master_restore_db_backup(request: web.Request):
+    """Restores a previously downloaded SQLite .db backup file (Master-only)."""
+    master = await require_master(request)
+    reader = await request.multipart()
+    field = await reader.next()
+    while field and field.name != "database":
+        field = await reader.next()
+    if not field:
+        return web.json_response({"error": "No database file provided."}, status=400)
+
+    raw_bytes = await field.read(decode=False)
+    if not raw_bytes or not raw_bytes.startswith(b"SQLite format 3\x00"):
+        return web.json_response({"error": "Invalid SQLite database file."}, status=400)
+
+    tmp_path = None
+    src_conn = None
+    dst_conn = None
+    try:
+        with tempfile.NamedTemporaryFile(suffix=".db", delete=False) as tf:
+            tf.write(raw_bytes)
+            tmp_path = Path(tf.name)
+
+        src_conn = sqlite3.connect(tmp_path)
+        tables = {r[0] for r in src_conn.execute("SELECT name FROM sqlite_master WHERE type='table';").fetchall()}
+        required_tables = {"colleges", "events", "students", "master_users"}
+        if not required_tables.issubset(tables):
+            return web.json_response(
+                {"error": "Uploaded file is missing required Meliora database tables."},
+                status=400,
+            )
+
+        dst_conn = get_db_connection()
+        src_conn.backup(dst_conn)
+        dst_conn.execute("PRAGMA wal_checkpoint(TRUNCATE);")
+        log_audit(
+            dst_conn,
+            user_type="master",
+            user_id=master["id"],
+            user_name=master["full_name"],
+            action="DATABASE_RESTORED",
+            target_entity="database",
+            target_id=str(DB_PATH),
+            details=f"Restored SQLite database backup ({len(raw_bytes)} bytes).",
+            ip_address=request.remote or "",
+        )
+        dst_conn.commit()
+        return web.json_response({"success": True, "message": "Database restored successfully."})
+    finally:
+        if dst_conn is not None:
+            dst_conn.close()
+        if src_conn is not None:
+            src_conn.close()
+        if tmp_path is not None and tmp_path.exists():
+            tmp_path.unlink(missing_ok=True)
 
 # --- 2. COLLEGE MANAGEMENT ---
 @master_routes.get("/api/master/colleges")

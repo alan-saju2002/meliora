@@ -181,6 +181,7 @@ async function loadMasterDashboard() {
     document.getElementById("mst-stat-regs").innerText = s.total_registrations || 0;
     document.getElementById("mst-stat-revenue").innerText = `₹${(s.total_revenue || 0).toLocaleString()}`;
     updateRegistrationStatusUI(s.registration_open !== false);
+    updateStorageStatusUI(data.storage || {});
 
     const list = document.getElementById("mst-recent-audits-list");
     const audits = data.recent_audits || [];
@@ -201,6 +202,51 @@ async function loadMasterDashboard() {
   } catch (err) {
     Meliora.toast(err.message, "error");
   }
+}
+
+function updateStorageStatusUI(storage) {
+  const banner = document.getElementById("mst-storage-banner");
+  const badge = document.getElementById("mst-storage-badge");
+  const desc = document.getElementById("mst-storage-desc");
+  if (!banner || !badge || !desc) return;
+
+  if (storage.persistent) {
+    banner.style.borderLeftColor = "#10b981";
+    badge.className = "badge badge-open";
+    badge.innerText = "PERSISTENT VOLUME";
+    desc.innerText = `Database is stored safely on volume: ${storage.db_path || "/data/meliora.db"}`;
+  } else {
+    banner.style.borderLeftColor = "#ef4444";
+    badge.className = "badge badge-closed";
+    badge.innerText = "EPHEMERAL / LOCAL";
+    desc.innerText = `DB path: ${storage.db_path || "meliora.db"} — attach a Railway Volume at /data (DATA_DIR=/data) so redeploys don't reset data.`;
+  }
+}
+
+async function restoreDatabaseBackup(inputEl) {
+  const file = inputEl && inputEl.files && inputEl.files[0];
+  if (!file) return;
+
+  Meliora.confirm(
+    "Restore Database Backup?",
+    `Replace current database data with '${escapeMasterHtml(file.name)}'? Download a current backup first if needed.`,
+    async () => {
+      const formData = new FormData();
+      formData.append("database", file);
+      try {
+        const resp = await Meliora.post("/api/master/database/restore", formData);
+        Meliora.toast(resp.message || "Database restored!", "success");
+        loadMasterDashboard();
+      } catch (err) {
+        Meliora.toast(err.message, "error");
+      } finally {
+        inputEl.value = "";
+      }
+    },
+    true,
+    "Restore Backup"
+  );
+  inputEl.value = "";
 }
 
 // 2. Colleges

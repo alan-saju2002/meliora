@@ -7,12 +7,18 @@ BACKEND_DIR = BASE_DIR / "backend"
 STATIC_DIR = BASE_DIR / "static"
 TEMPLATES_DIR = BASE_DIR / "templates"
 
-# Optional persistent data directory (e.g. DATA_DIR=/data on Railway/Render volumes)
-DATA_DIR = Path(os.environ["DATA_DIR"]) if os.environ.get("DATA_DIR") else BASE_DIR
+# Optional persistent data directory (DATA_DIR or Railway's RAILWAY_VOLUME_MOUNT_PATH)
+_data_dir_env = (
+    os.environ.get("DATA_DIR")
+    or os.environ.get("RAILWAY_VOLUME_MOUNT_PATH")
+    or ""
+).strip()
+DATA_DIR = Path(_data_dir_env) if _data_dir_env else BASE_DIR
 UPLOADS_DIR = Path(os.environ.get("UPLOADS_DIR", DATA_DIR / "uploads"))
 PAYMENT_UPLOADS_DIR = UPLOADS_DIR / "payments"
 PAYMENT_QR_UPLOADS_DIR = UPLOADS_DIR / "payment_qrs"
 DB_PATH = Path(os.environ.get("DB_PATH", DATA_DIR / "meliora.db"))
+IS_PERSISTENT_STORAGE = DB_PATH.resolve() != (BASE_DIR / "meliora.db").resolve()
 
 # Ensure upload and database directories exist
 DB_PATH.parent.mkdir(parents=True, exist_ok=True)

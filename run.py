@@ -14,7 +14,10 @@ if sys.platform == "win32":
 # Add current directory to Python module search path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from backend.config import APP_HOST, APP_PORT, FESTIVAL_NAME, FESTIVAL_SUBTITLE
+from backend.config import (
+    APP_HOST, APP_PORT, DB_PATH, UPLOADS_DIR, IS_PERSISTENT_STORAGE,
+    FESTIVAL_NAME, FESTIVAL_SUBTITLE
+)
 from backend.seed import seed_database
 from backend.app import create_app
 from aiohttp import web
@@ -23,6 +26,9 @@ def run():
     print(f"==================================================")
     print(f"  {FESTIVAL_NAME} – {FESTIVAL_SUBTITLE}")
     print(f"==================================================")
+    storage_mode = "PERSISTENT VOLUME" if IS_PERSISTENT_STORAGE else "LOCAL/EPHEMERAL"
+    print(f"Database [{storage_mode}]: {DB_PATH}")
+    print(f"Uploads: {UPLOADS_DIR}")
     
     # Initialize and seed database if necessary
     print("Checking database initialization...")
