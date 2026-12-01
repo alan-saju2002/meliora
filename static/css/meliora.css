@@ -1088,4 +1088,241 @@ td.pt-cell-total {
   font-size: 0.85rem;
   text-align: center;
 }
+
+/* Mobile Phone Responsive Layout (Applied to all pages except Master Portal) */
+@media (max-width: 768px) {
+  body.mobile-friendly {
+    overflow-x: hidden;
+  }
+
+  body.mobile-friendly .main-wrapper {
+    margin: 0.9rem auto;
+    padding: 0 0.75rem;
+  }
+
+  body.mobile-friendly .navbar {
+    padding: 0.55rem 0.75rem;
+  }
+
+  body.mobile-friendly .nav-container {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  body.mobile-friendly .topbar-left {
+    flex: 0 0 auto;
+  }
+
+  body.mobile-friendly .brand-csm-emblem {
+    width: 38px;
+    height: 38px;
+  }
+
+  body.mobile-friendly .topbar-center {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+
+  body.mobile-friendly .topbar-fest-title {
+    font-size: 1.08rem;
+    letter-spacing: 1.2px;
+  }
+
+  body.mobile-friendly .topbar-center-subtitle {
+    font-size: 0.54rem;
+    letter-spacing: 0.8px;
+    white-space: normal;
+    line-height: 1.25;
+  }
+
+  body.mobile-friendly .topbar-right {
+    flex: 1 1 100%;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 6px;
+    padding-top: 6px;
+    border-top: 1px solid rgba(212, 175, 55, 0.22);
+  }
+
+  body.mobile-friendly .btn-topbar-action,
+  body.mobile-friendly .btn-topbar-action-gold {
+    padding: 6px 11px;
+    font-size: 0.76rem;
+    flex: 1 1 auto;
+    justify-content: center;
+  }
+
+  body.mobile-friendly #student-nav-user,
+  body.mobile-friendly #admin-nav-user {
+    width: 100%;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  body.mobile-friendly .hero-banner {
+    padding: 0 0.25rem;
+  }
+
+  body.mobile-friendly .hero-poster-img {
+    max-height: 350px;
+  }
+
+  body.mobile-friendly .grid-2,
+  body.mobile-friendly .grid-3 {
+    grid-template-columns: 1fr;
+    gap: 0.9rem;
+  }
+
+  body.mobile-friendly .grid-4 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.75rem;
+  }
+
+  body.mobile-friendly .card {
+    padding: 1rem 0.9rem;
+    margin-bottom: 1rem;
+  }
+
+  body.mobile-friendly .card-header {
+    flex-wrap: wrap;
+    gap: 8px;
+    padding-bottom: 0.75rem;
+    margin-bottom: 1rem;
+  }
+
+  body.mobile-friendly .card-title {
+    font-size: 1.02rem;
+  }
+
+  body.mobile-friendly .stat-box {
+    padding: 0.85rem;
+    gap: 10px;
+  }
+
+  body.mobile-friendly .stat-icon {
+    width: 40px;
+    height: 40px;
+    font-size: 18px;
+    flex-shrink: 0;
+  }
+
+  body.mobile-friendly .stat-val {
+    font-size: 1.28rem;
+  }
+
+  body.mobile-friendly .tabs-header {
+    gap: 6px;
+    margin-bottom: 1rem;
+    padding-bottom: 6px;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  body.mobile-friendly .tab-btn {
+    padding: 0.55rem 0.85rem;
+    font-size: 0.82rem;
+  }
+
+  body.mobile-friendly .table-responsive {
+    -webkit-overflow-scrolling: touch;
+  }
+
+  body.mobile-friendly .data-table {
+    font-size: 0.8rem;
+  }
+
+  body.mobile-friendly .data-table th,
+  body.mobile-friendly .data-table td {
+    padding: 0.5rem 0.55rem;
+  }
+
+  body.mobile-friendly .data-table th {
+    font-size: 0.68rem;
+  }
+
+  body.mobile-friendly td.pt-cell-total {
+    font-size: 0.9rem !important;
+  }
+
+  body.mobile-friendly .auth-card,
+  body.mobile-friendly .reg-card {
+    margin: 1rem auto;
+  }
+
+  body.mobile-friendly .auth-card-header,
+  body.mobile-friendly .reg-header {
+    padding: 1.4rem 1rem 1.2rem;
+  }
+
+  body.mobile-friendly .auth-card-body,
+  body.mobile-friendly .reg-body {
+    padding: 1.25rem 1rem;
+  }
+
+  body.mobile-friendly .auth-card-title {
+    font-size: 1.35rem;
+  }
+
+  body.mobile-friendly .success-box {
+    padding: 1.25rem 0.9rem;
+  }
+
+  body.mobile-friendly #disp-reg-no {
+    font-size: 2.5rem !important;
+  }
+
+  body.mobile-friendly .form-input,
+  body.mobile-friendly .form-select,
+  body.mobile-friendly .form-textarea {
+    font-size: 16px;
+  }
+
+  body.mobile-friendly #college-student-search,
+  body.mobile-friendly #adm-result-event-filter {
+    max-width: 100% !important;
+    width: 100%;
+  }
+
+  body.mobile-friendly .modal-overlay {
+    padding: 0.65rem;
+  }
+
+  body.mobile-friendly .modal-container {
+    padding: 1.15rem 1rem;
+    max-height: 92vh;
+  }
+
+  body.mobile-friendly .qr-container {
+    padding: 1rem;
+    display: block;
+  }
+
+  body.mobile-friendly #toast-container {
+    left: 10px;
+    right: 10px;
+    bottom: 12px;
+  }
+
+  body.mobile-friendly .toast {
+    min-width: 0;
+    max-width: 100%;
+    width: 100%;
+    font-size: 0.84rem;
+  }
+
+  body.mobile-friendly .csm-global-watermark {
+    width: 65vw;
+    height: 65vw;
+  }
+
+  body.mobile-friendly .footer {
+    padding: 1.25rem 0.9rem;
+    font-size: 0.78rem;
+  }
+}
+
+@media (max-width: 440px) {
+  body.mobile-friendly .grid-4 {
+    grid-template-columns: 1fr;
+  }
 }
