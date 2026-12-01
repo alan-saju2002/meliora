@@ -262,7 +262,6 @@ async function loadMasterColleges() {
         <td>${c.city}</td>
         <td>${c.contact_phone || '-'}<br><small style="color: var(--slate-600);">${c.contact_email || ''}</small></td>
         <td><strong>${c.active_students_count}</strong> students</td>
-        <td><strong>${c.ind_registrations_count + c.grp_registrations_count}</strong> regs</td>
         <td>
           <div style="display: flex; gap: 6px; flex-wrap: wrap;">
             <button onclick="openEditCollegeModal(${c.id})" class="btn btn-primary btn-sm">
@@ -276,7 +275,7 @@ async function loadMasterColleges() {
       </tr>
     `).join("");
   } catch (err) {
-    tbody.innerHTML = `<tr><td colspan="7" style="color: red;">${err.message}</td></tr>`;
+    tbody.innerHTML = `<tr><td colspan="6" style="color: red;">${err.message}</td></tr>`;
   }
 }
 
