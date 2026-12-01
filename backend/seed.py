@@ -76,6 +76,16 @@ def seed_database():
                     VALUES (?, ?, ?, 'admin', 1);
                 """, (u, hash_password(p), name))
 
+        # 3b. Default Stage Volunteer User (if no volunteer exists yet)
+        cursor.execute("SELECT id FROM admin_users WHERE role = 'volunteer' LIMIT 1;")
+        if not cursor.fetchone():
+            cursor.execute("SELECT id FROM admin_users WHERE username = 'volunteer1';")
+            if not cursor.fetchone():
+                cursor.execute("""
+                    INSERT INTO admin_users (username, password_hash, full_name, role, college_id, is_active)
+                    VALUES ('volunteer1', ?, 'Stage Volunteer Desk', 'volunteer', NULL, 1);
+                """, (hash_password("Volunteer@2027"),))
+
         # 4. Event Categories
         categories = [
             ("literary", "Literary Fest – Day 1 (Assumption College Changanassery)", 1, "Oratory, compositions, poetry, script writing and drawing."),

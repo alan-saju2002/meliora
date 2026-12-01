@@ -46,17 +46,20 @@ async def admin_login(request: web.Request):
         if not user["is_active"]:
             return web.json_response({"error": "Account is disabled. Please contact Master Administrator."}, status=403)
 
-        if user_type == "admin" and not user["college_id"]:
-            return web.json_response(
-                {"error": "No college has been assigned to this College Portal account. Contact Master Administrator."},
-                status=403,
-            )
+        if user_type == "admin":
+            if user["role"] == "volunteer":
+                user_type = "volunteer"
+            elif not user["college_id"]:
+                return web.json_response(
+                    {"error": "No college has been assigned to this College Portal account. Contact Master Administrator."},
+                    status=403,
+                )
 
-        session_token = create_session(user_type, user["id"], user["username"])
+        session_token = create_session("admin" if user_type == "volunteer" else user_type, user["id"], user["username"])
         log_audit(
-            conn, user_type=user_type, user_id=user["id"], user_name=user["full_name"],
+            conn, user_type="admin" if user_type == "volunteer" else user_type, user_id=user["id"], user_name=user["full_name"],
             action="ADMIN_LOGIN", target_entity="admin_users", target_id=user["username"],
-            details=f"College/Master user logged in from {request.remote or 'local'}",
+            details=f"Portal user ({user_type}) logged in from {request.remote or 'local'}",
             ip_address=request.remote or ""
         )
 
@@ -441,8 +444,9 @@ async def admin_get_event_participants(request: web.Request):
         conn.close()
 
 def _admit_participant(conn: sqlite3.Connection, registration_type: str, registration_id: int, 
-                       event_id: int, admin_id: int, admin_name: str, 
-                       mode: str, remarks: str, qr_code_id: int = None) -> Dict[str, Any]:
+                       event_id: int, admin_id: Optional[int], admin_name: str, 
+                       mode: str, remarks: str, qr_code_id: Optional[int] = None,
+                       actor_type: str = "admin") -> Dict[str, Any]:
     """
     Central admission service used by BOTH QR scanner and manual admission.
     Enforces identical validation, payment verification, and duplicate check.
@@ -454,6 +458,8 @@ def _admit_participant(conn: sqlite3.Connection, registration_type: str, registr
     event = cursor.fetchone()
     if not event:
         raise ValueError("Invalid Event specified.")
+
+    members: List[Dict[str, Any]] = []
 
     # 2. Verify Registration & Payment
     if registration_type == "individual":
@@ -474,6 +480,7 @@ def _admit_participant(conn: sqlite3.Connection, registration_type: str, registr
             raise ValueError("Payment confirmation is missing or reversed.")
         attendee_title = f"{reg['attendee_name']} ({reg['reg_no']})"
         college_name = reg["college_name"]
+        registration_code = reg["registration_code"]
     else:
         cursor.execute("""
             SELECT gr.*, c.name as college_name, p.payment_status
@@ -491,6 +498,15 @@ def _admit_participant(conn: sqlite3.Connection, registration_type: str, registr
             raise ValueError("Team payment confirmation is missing or reversed.")
         attendee_title = f"Team '{reg['team_name']}'"
         college_name = reg["college_name"]
+        registration_code = reg["registration_code"]
+        cursor.execute("""
+            SELECT s.reg_no, s.name, gm.role
+            FROM group_members gm
+            JOIN students s ON gm.student_id = s.id
+            WHERE gm.group_registration_id = ?
+            ORDER BY gm.role DESC, s.name ASC;
+        """, (registration_id,))
+        members = [dict(m) for m in cursor.fetchall()]
 
     # 3. Check for Duplicate Admission
     cursor.execute("""
@@ -505,29 +521,70 @@ def _admit_participant(conn: sqlite3.Connection, registration_type: str, registr
             f"DUPLICATE ADMISSION ATTEMPT: {attendee_title} was ALREADY ADMITTED on {adm_time} by {admitted_by}."
         )
 
-    # 4. Record Admission
+    # 4. Record Admission (admitted_by_admin_id FK points to admin_users; keep NULL when Master admits)
+    fk_admin_id = None if actor_type == "master" else admin_id
     cursor.execute("""
         INSERT INTO admission_records 
         (qr_code_id, registration_type, registration_id, event_id, admitted_by_admin_id, admitted_by_name, admission_mode, remarks)
         VALUES (?, ?, ?, ?, ?, ?, ?, ?);
-    """, (qr_code_id, registration_type, registration_id, event_id, admin_id, admin_name, mode, remarks))
+    """, (qr_code_id, registration_type, registration_id, event_id, fk_admin_id, admin_name, mode, remarks))
     adm_id = cursor.lastrowid
 
     # 5. Log audit
+    audit_user_type = "master" if actor_type == "master" else "admin"
     log_audit(
-        conn, user_type="admin", user_id=admin_id, user_name=admin_name,
+        conn, user_type=audit_user_type, user_id=admin_id, user_name=admin_name,
         action="ADMISSION_RECORDED", target_entity="admission_records", target_id=str(adm_id),
         details=f"Admitted {attendee_title} from {college_name} for event '{event['name']}' via {mode}."
     )
 
     return {
         "admission_id": adm_id,
+        "registration_type": registration_type,
+        "registration_code": registration_code,
         "attendee": attendee_title,
         "college": college_name,
+        "event_code": event["event_code"],
         "event_name": event["name"],
+        "members": members,
+        "mode": mode,
         "admitted_at": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
         "admitted_by": admin_name
     }
+
+def admit_by_qr_token(conn: sqlite3.Connection, token: str, target_event_id: Optional[int],
+                      actor: Dict[str, Any], remarks: str = "") -> Dict[str, Any]:
+    """Looks up an active QR token, validates optional stage event filter, and admits participant."""
+    cursor = conn.cursor()
+    cursor.execute("SELECT * FROM qr_codes WHERE qr_token = ? AND is_active = 1;", (token,))
+    qr = cursor.fetchone()
+    if not qr:
+        raise LookupError("INVALID QR CODE: This QR code was not found or has been deactivated by administration.")
+
+    reg_type = qr["registration_type"]
+    reg_id = qr["registration_id"]
+    if reg_type == "individual":
+        cursor.execute("SELECT event_id FROM individual_registrations WHERE id = ?;", (reg_id,))
+    else:
+        cursor.execute("SELECT event_id FROM group_registrations WHERE id = ?;", (reg_id,))
+    reg_row = cursor.fetchone()
+    if not reg_row:
+        raise LookupError("Registration record associated with this QR was deleted.")
+    event_id = reg_row["event_id"]
+
+    if target_event_id and int(target_event_id) != event_id:
+        cursor.execute("SELECT name FROM events WHERE id = ?;", (event_id,))
+        actual_event = cursor.fetchone()
+        raise ValueError(
+            f"WRONG EVENT: This pass is for '{actual_event['name']}', not the currently selected event."
+        )
+
+    return _admit_participant(
+        conn, registration_type=reg_type, registration_id=reg_id,
+        event_id=event_id, admin_id=actor["id"], admin_name=actor["full_name"],
+        mode="qr_scan", remarks=remarks, qr_code_id=qr["id"],
+        actor_type=actor.get("user_type", "admin"),
+    )
 
 @admin_routes.post("/api/admin/admit/scan-qr")
 async def admin_admit_scan_qr(request: web.Request):
@@ -545,42 +602,14 @@ async def admin_admit_scan_qr(request: web.Request):
     conn = get_db_connection()
     try:
         with conn:
-            cursor = conn.cursor()
-            cursor.execute("SELECT * FROM qr_codes WHERE qr_token = ? AND is_active = 1;", (token,))
-            qr = cursor.fetchone()
-
-            if not qr:
-                return web.json_response({
-                    "error": "INVALID QR CODE: This QR code was not found or has been deactivated by administration."
-                }, status=404)
-
-            reg_type = qr["registration_type"]
-            reg_id = qr["registration_id"]
-
-            # Look up event id from registration
-            if reg_type == "individual":
-                cursor.execute("SELECT event_id FROM individual_registrations WHERE id = ?;", (reg_id,))
-            else:
-                cursor.execute("SELECT event_id FROM group_registrations WHERE id = ?;", (reg_id,))
-            reg_row = cursor.fetchone()
-            if not reg_row:
-                return web.json_response({"error": "Registration record associated with this QR was deleted."}, status=404)
-            event_id = reg_row["event_id"]
-
-            if target_event_id and int(target_event_id) != event_id:
-                cursor.execute("SELECT name FROM events WHERE id = ?;", (event_id,))
-                actual_event = cursor.fetchone()
-                return web.json_response({
-                    "error": f"WRONG EVENT: This pass is for '{actual_event['name']}', not the currently selected event."
-                }, status=400)
-
             try:
-                res = _admit_participant(
-                    conn, registration_type=reg_type, registration_id=reg_id,
-                    event_id=event_id, admin_id=admin["id"], admin_name=admin["full_name"],
-                    mode="qr_scan", remarks=data.get("remarks", ""), qr_code_id=qr["id"]
+                res = admit_by_qr_token(
+                    conn, token=token, target_event_id=target_event_id,
+                    actor=admin, remarks=data.get("remarks", "")
                 )
                 return web.json_response({"success": True, "admission": res})
+            except LookupError as le:
+                return web.json_response({"error": str(le)}, status=404)
             except ValueError as ve:
                 return web.json_response({"error": str(ve)}, status=400)
     finally:
@@ -608,7 +637,7 @@ async def admin_admit_manual(request: web.Request):
                 res = _admit_participant(
                     conn, registration_type=registration_type, registration_id=int(registration_id),
                     event_id=int(event_id), admin_id=admin["id"], admin_name=admin["full_name"],
-                    mode="manual", remarks=remarks
+                    mode="manual", remarks=remarks, actor_type=admin.get("user_type", "admin")
                 )
                 return web.json_response({"success": True, "admission": res})
             except ValueError as ve:

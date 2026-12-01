@@ -1088,20 +1088,20 @@
         </div>
       </div>
 
-      <!-- TAB 8: COLLEGE PORTAL ADMIN ACCOUNTS -->
+      <!-- TAB 8: COLLEGE PORTAL ADMIN & VOLUNTEER ACCOUNTS -->
       <div id="tab-mst-admins" class="tab-content">
         <div class="card">
           <div class="card-header">
-            <h3 class="card-title">🏫 College Portal Users &amp; Assigned Colleges</h3>
-            <button onclick="openCreateAdminModal()" class="btn btn-primary btn-sm">+ Create College Portal User</button>
+            <h3 class="card-title">🏫 College Portal &amp; Volunteer Users</h3>
+            <button onclick="openCreateAdminModal()" class="btn btn-primary btn-sm">+ Create User</button>
           </div>
           <div class="table-responsive">
             <table class="data-table">
               <thead>
                 <tr>
                   <th>Username</th>
-                  <th>Admin Name</th>
-                  <th>Assigned College</th>
+                  <th>Name / Desk Title</th>
+                  <th>Role / Assigned Scope</th>
                   <th>Status</th>
                   <th>Created At</th>
                   <th>Actions</th>
@@ -1540,21 +1540,28 @@
       </div>
     </div>
 
-    <!-- Create / Edit College Portal User Modal -->
+    <!-- Create / Edit College Portal or Volunteer User Modal -->
     <div id="modal-create-admin" class="modal-overlay">
       <div class="modal-container" style="max-width: 470px;">
-        <h3 class="card-title" id="modal-admin-title" style="margin-bottom: 1rem;">Create College Portal User</h3>
+        <h3 class="card-title" id="modal-admin-title" style="margin-bottom: 1rem;">Create Portal / Volunteer User</h3>
         <form id="form-create-admin">
           <input type="hidden" id="adm-edit-id" value="">
           <div class="form-group">
+            <label class="form-label">Account Role *</label>
+            <select id="adm-role" class="form-select" onchange="toggleAdminRoleFields()">
+              <option value="admin">🏫 College Portal User (College-Scoped)</option>
+              <option value="volunteer">🎫 Stage Volunteer (QR &amp; Manual Admission)</option>
+            </select>
+          </div>
+          <div class="form-group">
             <label class="form-label">Login Username *</label>
-            <input type="text" id="adm-new-user" class="form-input" placeholder="e.g. alphonsa_admin" required>
+            <input type="text" id="adm-new-user" class="form-input" placeholder="e.g. alphonsa_admin or volunteer2" required>
           </div>
           <div class="form-group">
-            <label class="form-label">Admin Name / Desk Title *</label>
-            <input type="text" id="adm-new-name" class="form-input" placeholder="e.g. Alphonsa College Coordinator" required>
+            <label class="form-label">Name / Desk Title *</label>
+            <input type="text" id="adm-new-name" class="form-input" placeholder="e.g. Stage 1 Volunteer Desk" required>
           </div>
-          <div class="form-group">
+          <div class="form-group" id="adm-college-group">
             <label class="form-label">Assigned College *</label>
             <select id="adm-college-id" class="form-select" required>
               <option value="">-- Select College --</option>

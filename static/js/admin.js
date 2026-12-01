@@ -70,6 +70,9 @@ function setupAdminLogin() {
 
     try {
       const resp = await Meliora.post("/api/admin/login", { username, password });
+      if (resp.user && resp.user.user_type === "volunteer") {
+        throw new Error("Volunteer accounts must sign in at the Volunteer Desk (/volunteer).");
+      }
       Meliora.setToken(resp.session_token);
       Meliora.setUser(resp.user);
       currentAdmin = resp.user;

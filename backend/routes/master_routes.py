@@ -686,19 +686,25 @@ async def master_create_admin(request: web.Request):
     username = (data.get("username") or "").strip().lower()
     full_name = (data.get("full_name") or "").strip()
     password = data.get("password") or ""
+    role = (data.get("role") or "admin").strip().lower()
+    if role not in ("admin", "volunteer"):
+        role = "admin"
     college_id_raw = data.get("college_id")
 
-    if not username or not full_name or not password or not college_id_raw:
-        return web.json_response({"error": "Username, Full Name, College, and Password are required."}, status=400)
+    if not username or not full_name or not password or (role == "admin" and not college_id_raw):
+        msg = "Username, Full Name, and Password are required." if role == "volunteer" else "Username, Full Name, College, and Password are required."
+        return web.json_response({"error": msg}, status=400)
 
-    college_id = int(college_id_raw)
+    college_id = int(college_id_raw) if (role == "admin" and college_id_raw) else None
     conn = get_db_connection()
     try:
         with conn:
             cursor = conn.cursor()
-            col = cursor.execute("SELECT id, name, code FROM colleges WHERE id = ?;", (college_id,)).fetchone()
-            if not col:
-                return web.json_response({"error": "Selected college not found."}, status=404)
+            col = None
+            if role == "admin":
+                col = cursor.execute("SELECT id, name, code FROM colleges WHERE id = ?;", (college_id,)).fetchone()
+                if not col:
+                    return web.json_response({"error": "Selected college not found."}, status=404)
 
             cursor.execute("SELECT id FROM admin_users WHERE username = ?;", (username,))
             if cursor.fetchone():
@@ -707,15 +713,25 @@ async def master_create_admin(request: web.Request):
             pw_hash = hash_password(password)
             cursor.execute("""
                 INSERT INTO admin_users (username, password_hash, full_name, role, college_id, is_active)
-                VALUES (?, ?, ?, 'admin', ?, 1);
-            """, (username, pw_hash, full_name, college_id))
+                VALUES (?, ?, ?, ?, ?, 1);
+            """, (username, pw_hash, full_name, role, college_id))
 
+            desc = (
+                f"Created Volunteer account '{full_name}' ({username})"
+                if role == "volunteer"
+                else f"Created College Portal admin '{full_name}' ({username}) for {col['name']} ({col['code']})"
+            )
             log_audit(
                 conn, user_type="master", user_id=master["id"], user_name=master["full_name"],
                 action="ADMIN_CREATED", target_entity="admin_users", target_id=username,
-                details=f"Created College Portal admin '{full_name}' ({username}) for {col['name']} ({col['code']})"
+                details=desc
             )
-        return web.json_response({"success": True, "message": f"College Portal account '{username}' created for {col['code']}."})
+        ok_msg = (
+            f"Volunteer account '{username}' created."
+            if role == "volunteer"
+            else f"College Portal account '{username}' created for {col['code']}."
+        )
+        return web.json_response({"success": True, "message": ok_msg})
     finally:
         conn.close()
 
@@ -727,12 +743,16 @@ async def master_update_admin(request: web.Request):
     new_username = (data.get("username") or "").strip().lower()
     full_name = (data.get("full_name") or "").strip()
     password = data.get("password") or ""
+    role = (data.get("role") or "admin").strip().lower()
+    if role not in ("admin", "volunteer"):
+        role = "admin"
     college_id_raw = data.get("college_id")
 
-    if not full_name or not college_id_raw:
-        return web.json_response({"error": "Full Name and Assigned College are required."}, status=400)
+    if not full_name or (role == "admin" and not college_id_raw):
+        msg = "Full Name is required." if role == "volunteer" else "Full Name and Assigned College are required."
+        return web.json_response({"error": msg}, status=400)
 
-    college_id = int(college_id_raw)
+    college_id = int(college_id_raw) if (role == "admin" and college_id_raw) else None
     conn = get_db_connection()
     try:
         with conn:
@@ -740,11 +760,13 @@ async def master_update_admin(request: web.Request):
             cursor.execute("SELECT id, username FROM admin_users WHERE id = ?;", (admin_id,))
             admin = cursor.fetchone()
             if not admin:
-                return web.json_response({"error": "Admin user not found."}, status=404)
+                return web.json_response({"error": "User not found."}, status=404)
 
-            col = cursor.execute("SELECT id, name, code FROM colleges WHERE id = ?;", (college_id,)).fetchone()
-            if not col:
-                return web.json_response({"error": "Selected college not found."}, status=404)
+            col = None
+            if role == "admin":
+                col = cursor.execute("SELECT id, name, code FROM colleges WHERE id = ?;", (college_id,)).fetchone()
+                if not col:
+                    return web.json_response({"error": "Selected college not found."}, status=404)
 
             final_username = new_username or admin["username"]
             if final_username != admin["username"]:
@@ -757,21 +779,26 @@ async def master_update_admin(request: web.Request):
 
             if password:
                 cursor.execute(
-                    "UPDATE admin_users SET username = ?, full_name = ?, college_id = ?, password_hash = ? WHERE id = ?;",
-                    (final_username, full_name, college_id, hash_password(password), admin_id)
+                    "UPDATE admin_users SET username = ?, full_name = ?, role = ?, college_id = ?, password_hash = ? WHERE id = ?;",
+                    (final_username, full_name, role, college_id, hash_password(password), admin_id)
                 )
             else:
                 cursor.execute(
-                    "UPDATE admin_users SET username = ?, full_name = ?, college_id = ? WHERE id = ?;",
-                    (final_username, full_name, college_id, admin_id)
+                    "UPDATE admin_users SET username = ?, full_name = ?, role = ?, college_id = ? WHERE id = ?;",
+                    (final_username, full_name, role, college_id, admin_id)
                 )
 
+            desc = (
+                f"Updated Volunteer account {final_username} -> {full_name}"
+                if role == "volunteer"
+                else f"Updated College Portal admin {final_username} -> {full_name}, college={col['name']} ({col['code']})"
+            )
             log_audit(
                 conn, user_type="master", user_id=master["id"], user_name=master["full_name"],
                 action="ADMIN_UPDATED", target_entity="admin_users", target_id=final_username,
-                details=f"Updated College Portal admin {final_username} -> {full_name}, college={col['name']} ({col['code']})"
+                details=desc
             )
-        return web.json_response({"success": True, "message": "College Portal account updated."})
+        return web.json_response({"success": True, "message": "Account updated."})
     finally:
         conn.close()
 
