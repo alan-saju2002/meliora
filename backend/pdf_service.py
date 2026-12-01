@@ -1,0 +1,591 @@
+import io
+import re
+import sqlite3
+from datetime import datetime
+from typing import Any, Dict, List, Optional
+from xml.sax.saxutils import escape
+
+from reportlab.lib import colors
+from reportlab.lib.enums import TA_CENTER
+from reportlab.lib.pagesizes import A4, landscape
+from reportlab.lib.styles import ParagraphStyle, getSampleStyleSheet
+from reportlab.lib.units import mm
+from reportlab.platypus import HRFlowable, Image, Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle
+
+from .config import STATIC_DIR
+from .scoring import get_college_leaderboard, get_student_leaderboard
+
+NAVY_PRIMARY = colors.HexColor("#0f1c3f")
+GOLD_ACCENT = colors.HexColor("#d4af37")
+SLATE_LIGHT = colors.HexColor("#f8fafc")
+SLATE_BORDER = colors.HexColor("#cbd5e1")
+TEXT_DARK = colors.HexColor("#0f172a")
+TEXT_MUTED = colors.HexColor("#475569")
+
+
+def format_date_ddmmyyyy(value: Any, include_time: bool = False) -> str:
+    """Format ISO YYYY-MM-DD / timestamp strings or Mon DD, YYYY strings as DD-MM-YYYY."""
+    if value is None:
+        return "-"
+    s = str(value).strip()
+    if not s:
+        return "-"
+    m = re.match(r"^(\d{4})-(\d{2})-(\d{2})(?:[T\s](\d{2}:\d{2})(?::\d{2})?)?", s)
+    if m:
+        date_part = f"{m.group(3)}-{m.group(2)}-{m.group(1)}"
+        if include_time and m.group(4):
+            return f"{date_part} {m.group(4)}"
+        return date_part
+    return s
+
+
+def _get_festival_header_info(conn: sqlite3.Connection) -> Dict[str, str]:
+    row = conn.execute(
+        "SELECT festival_name, festival_subtitle FROM festival_settings WHERE id = 1;"
+    ).fetchone()
+    if row:
+        return {
+            "festival_name": row["festival_name"] or "MELIORA 2K27",
+            "festival_subtitle": row["festival_subtitle"] or "CSM Inter-Eparchial Arts & Literary Fest",
+        }
+    return {
+        "festival_name": "MELIORA 2K27",
+        "festival_subtitle": "CSM Inter-Eparchial Arts & Literary Fest",
+    }
+
+
+def _cell_paragraph(text: Any, style: ParagraphStyle) -> Paragraph:
+    safe_text = escape(str(text if text is not None else "-")).replace("\n", "<br/>")
+    return Paragraph(safe_text, style)
+
+
+def build_pdf_table_document(
+    conn: sqlite3.Connection,
+    title: str,
+    headers: List[str],
+    rows: List[List[Any]],
+    col_widths: Optional[List[float]] = None,
+    landscape_mode: bool = True,
+    meta_lines: Optional[List[str]] = None,
+    footer_lines: Optional[List[str]] = None,
+) -> bytes:
+    """Renders a styled PDF report containing a festival header and paginated table."""
+    fest = _get_festival_header_info(conn)
+    buffer = io.BytesIO()
+    pagesize = landscape(A4) if landscape_mode else A4
+    doc = SimpleDocTemplate(
+        buffer,
+        pagesize=pagesize,
+        leftMargin=12 * mm,
+        rightMargin=12 * mm,
+        topMargin=12 * mm,
+        bottomMargin=12 * mm,
+        title=title,
+    )
+
+    styles = getSampleStyleSheet()
+    eparchial_style = ParagraphStyle(
+        "MelioraPdfEparchial",
+        parent=styles["Normal"],
+        fontName="Helvetica-Bold",
+        fontSize=8.5,
+        leading=11,
+        textColor=colors.HexColor("#b45309"),
+        alignment=TA_CENTER,
+        spaceAfter=2,
+    )
+    meliora_title_style = ParagraphStyle(
+        "MelioraPdfMainTitle",
+        parent=styles["Heading1"],
+        fontName="Helvetica-Bold",
+        fontSize=15,
+        leading=19,
+        textColor=NAVY_PRIMARY,
+        alignment=TA_CENTER,
+        spaceAfter=2,
+    )
+    report_title_style = ParagraphStyle(
+        "MelioraPdfReportTitle",
+        parent=styles["Heading2"],
+        fontName="Helvetica-Bold",
+        fontSize=11.5,
+        leading=15,
+        textColor=NAVY_PRIMARY,
+        alignment=TA_CENTER,
+        spaceAfter=2,
+    )
+    subtitle_style = ParagraphStyle(
+        "MelioraPdfSubtitle",
+        parent=styles["Normal"],
+        fontName="Helvetica",
+        fontSize=9,
+        leading=12,
+        textColor=TEXT_MUTED,
+        alignment=TA_CENTER,
+        spaceAfter=3,
+    )
+    meta_style = ParagraphStyle(
+        "MelioraPdfMeta",
+        parent=styles["Normal"],
+        fontName="Helvetica",
+        fontSize=8.2,
+        leading=11,
+        textColor=TEXT_DARK,
+        alignment=TA_CENTER,
+        spaceAfter=2,
+    )
+    header_cell_style = ParagraphStyle(
+        "MelioraHeaderCell",
+        parent=styles["Normal"],
+        fontName="Helvetica-Bold",
+        fontSize=8.5,
+        leading=10.5,
+        textColor=colors.white,
+    )
+    body_cell_style = ParagraphStyle(
+        "MelioraBodyCell",
+        parent=styles["Normal"],
+        fontName="Helvetica",
+        fontSize=8.2,
+        leading=10.5,
+        textColor=TEXT_DARK,
+    )
+
+    elements: List[Any] = []
+    logo_path = STATIC_DIR / "images" / "csm_logo_clean.png"
+    kalolsavam_path = STATIC_DIR / "images" / "kalolsavam_acrylic_paint.png"
+
+    if logo_path.exists():
+        logo_img = Image(str(logo_path), width=13 * mm, height=13 * mm)
+        logo_img.hAlign = "CENTER"
+        elements.append(logo_img)
+        elements.append(Spacer(1, 1.5 * mm))
+
+    elements.append(_cell_paragraph("CSM INTER-EPARCHIAL", eparchial_style))
+
+    if kalolsavam_path.exists():
+        # Preserve exact 1171:681 aspect ratio for the colorful Malayalam Kalolsavam lettering
+        kal_h = 22 * mm
+        kal_w = kal_h * (1171.0 / 681.0)
+        kal_img = Image(str(kalolsavam_path), width=kal_w, height=kal_h)
+        kal_img.hAlign = "CENTER"
+        elements.append(kal_img)
+        elements.append(Spacer(1, 1.5 * mm))
+
+    elements.extend(
+        [
+            _cell_paragraph(fest["festival_name"], meliora_title_style),
+            _cell_paragraph(fest["festival_subtitle"], subtitle_style),
+            Spacer(1, 1.5 * mm),
+            HRFlowable(width="45%", thickness=1.2, color=GOLD_ACCENT, hAlign="CENTER"),
+            Spacer(1, 3 * mm),
+            _cell_paragraph(title, report_title_style),
+        ]
+    )
+    if meta_lines:
+        for line in meta_lines:
+            elements.append(_cell_paragraph(line, meta_style))
+    elements.append(Spacer(1, 3 * mm))
+
+    if not rows:
+        elements.append(_cell_paragraph("No records available to display.", body_cell_style))
+    else:
+        table_data = [[_cell_paragraph(h, header_cell_style) for h in headers]]
+        for r in rows:
+            table_data.append([_cell_paragraph(cell, body_cell_style) for cell in r])
+
+        usable_width = pagesize[0] - (24 * mm)
+        if col_widths is None:
+            col_widths = [usable_width / len(headers)] * len(headers)
+        else:
+            scale = usable_width / sum(col_widths)
+            col_widths = [w * scale for w in col_widths]
+
+        table = Table(table_data, colWidths=col_widths, repeatRows=1)
+        table.setStyle(
+            TableStyle(
+                [
+                    ("BACKGROUND", (0, 0), (-1, 0), NAVY_PRIMARY),
+                    ("TEXTCOLOR", (0, 0), (-1, 0), colors.white),
+                    ("LINEBELOW", (0, 0), (-1, 0), 1.5, GOLD_ACCENT),
+                    ("ROWBACKGROUNDS", (0, 1), (-1, -1), [colors.white, SLATE_LIGHT]),
+                    ("GRID", (0, 0), (-1, -1), 0.5, SLATE_BORDER),
+                    ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
+                    ("TOPPADDING", (0, 0), (-1, -1), 5),
+                    ("BOTTOMPADDING", (0, 0), (-1, -1), 5),
+                    ("LEFTPADDING", (0, 0), (-1, -1), 5),
+                    ("RIGHTPADDING", (0, 0), (-1, -1), 5),
+                ]
+            )
+        )
+        elements.append(table)
+
+    elements.extend(
+        [
+            Spacer(1, 5 * mm),
+            _cell_paragraph(
+                f"Generated on {datetime.now().strftime('%d-%m-%Y, %I:%M %p')}",
+                meta_style,
+            ),
+        ]
+    )
+    if footer_lines:
+        for line in footer_lines:
+            elements.append(_cell_paragraph(line, meta_style))
+
+    doc.build(elements)
+    return buffer.getvalue()
+
+
+def generate_overall_results_pdf(
+    conn: sqlite3.Connection,
+    event_id: Optional[int] = None,
+    include_drafts: bool = False,
+) -> bytes:
+    """Generates a PDF table of published results (or all results for a specific event)."""
+    cursor = conn.cursor()
+    conditions = []
+    params: List[Any] = []
+    meta_lines: List[str] = []
+
+    if not include_drafts:
+        conditions.append("r.status = 'published'")
+
+    title = "Overall Competition Results"
+    if event_id is not None:
+        ev = cursor.execute("SELECT * FROM events WHERE id = ?;", (event_id,)).fetchone()
+        if not ev:
+            raise ValueError(f"Event ID {event_id} not found.")
+        conditions.append("r.event_id = ?")
+        params.append(event_id)
+        title = f"Event Results — {ev['name']} ({ev['event_code']})"
+        meta_lines.append(
+            f"Category: {ev['fest_category'].upper()} ({ev['item_type'].upper()}) | "
+            f"Schedule: {format_date_ddmmyyyy(ev['event_date'])} at {ev['event_time']} | Venue: {ev['venue']}"
+        )
+
+    where_sql = f"WHERE {' AND '.join(conditions)}" if conditions else ""
+    cursor.execute(
+        f"""
+        SELECT e.event_code, e.name as event_name, e.fest_category, e.item_type,
+               r.position, r.grade, r.points, r.status, r.registration_type,
+               c.name as college_name, c.code as college_code,
+               CASE WHEN r.registration_type = 'individual' THEN s.name ELSE gr.team_name END as participant_name,
+               CASE WHEN r.registration_type = 'individual' THEN s.reg_no ELSE gr.registration_code END as participant_reg_no
+        FROM results r
+        JOIN events e ON r.event_id = e.id
+        JOIN colleges c ON r.college_id = c.id
+        LEFT JOIN students s ON r.student_id = s.id
+        LEFT JOIN group_registrations gr ON r.registration_type = 'group' AND r.registration_id = gr.id
+        {where_sql}
+        ORDER BY e.fest_category DESC, e.name ASC,
+                 CASE r.position WHEN 'First' THEN 1 WHEN 'Second' THEN 2 WHEN 'Third' THEN 3 ELSE 4 END ASC,
+                 r.points DESC, participant_name ASC;
+        """,
+        params,
+    )
+    records = cursor.fetchall()
+
+    if event_id is not None:
+        headers = ["Prize", "Grade", "Participant / Team", "Reg / Code", "College", "Points", "Status"]
+        rows = [
+            [
+                r["position"] or "None",
+                r["grade"] or "None",
+                r["participant_name"] or "-",
+                r["participant_reg_no"] or "-",
+                f"{r['college_name']} ({r['college_code']})",
+                f"{r['points']}",
+                (r["status"] or "").upper(),
+            ]
+            for r in records
+        ]
+        col_widths = [18, 14, 48, 28, 60, 16, 20]
+    else:
+        headers = ["Code", "Event", "Category", "Prize", "Grade", "Participant / Team", "ID", "College", "Points"]
+        rows = [
+            [
+                r["event_code"],
+                r["event_name"],
+                f"{r['fest_category'].upper()} ({r['item_type'].upper()})",
+                r["position"] or "None",
+                r["grade"] or "None",
+                r["participant_name"] or "-",
+                r["participant_reg_no"] or "-",
+                f"{r['college_name']} ({r['college_code']})",
+                f"{r['points']}",
+            ]
+            for r in records
+        ]
+        col_widths = [16, 40, 26, 16, 12, 42, 22, 50, 14]
+
+    return build_pdf_table_document(
+        conn,
+        title=title,
+        headers=headers,
+        rows=rows,
+        col_widths=col_widths,
+        landscape_mode=True,
+        meta_lines=meta_lines,
+    )
+
+
+def generate_leaderboard_pdf(conn: sqlite3.Connection, lb_type: str = "college") -> bytes:
+    """Generates a PDF table of College, Male Individual, or Female Individual standings."""
+    lb_type = (lb_type or "college").lower()
+    if lb_type == "college":
+        standings = get_college_leaderboard(conn)
+        headers = [
+            "Rank",
+            "College",
+            "Code",
+            "S-1st",
+            "S-2nd",
+            "S-3rd",
+            "G-1st",
+            "G-2nd",
+            "G-3rd",
+            "Gr A",
+            "Gr B",
+            "Gr C",
+            "Total Pts",
+        ]
+        rows = [
+            [
+                f"#{c['rank']}",
+                c["college_name"],
+                c["college_code"],
+                c.get("single_first", 0),
+                c.get("single_second", 0),
+                c.get("single_third", 0),
+                c.get("group_first", 0),
+                c.get("group_second", 0),
+                c.get("group_third", 0),
+                c.get("grade_a_count", 0),
+                c.get("grade_b_count", 0),
+                c.get("grade_c_count", 0),
+                f"{c['total_points']}",
+            ]
+            for c in standings
+        ]
+        col_widths = [14, 62, 16, 12, 12, 12, 12, 12, 12, 12, 12, 12, 20]
+        return build_pdf_table_document(
+            conn,
+            title="Overall College Leaderboard Standings",
+            headers=headers,
+            rows=rows,
+            col_widths=col_widths,
+            landscape_mode=True,
+            footer_lines=["Legend: S = Single Items, G = Group Items, Gr = Grades"],
+        )
+
+    lb_configs = {
+        "individual": (None, "Individual Student Results & Standings"),
+        "male": ("Male", "Male Individual Leaderboard Standings"),
+        "female": ("Female", "Female Individual Leaderboard Standings"),
+    }
+    gender_filter, title = lb_configs.get(lb_type, (None, "Individual Student Results & Standings"))
+    standings = get_student_leaderboard(gender_filter=gender_filter, conn=conn)
+    headers = ["Rank", "Student Name", "Reg No", "Gender", "College", "1st", "2nd", "3rd", "Gr A", "Gr B", "Gr C", "Total Pts"]
+    rows = [
+        [
+            f"#{s['rank']}",
+            s["name"],
+            s["reg_no"],
+            s.get("gender", "-"),
+            s["college_name"],
+            s.get("first_prizes", 0),
+            s.get("second_prizes", 0),
+            s.get("third_prizes", 0),
+            s.get("grade_a_count", 0),
+            s.get("grade_b_count", 0),
+            s.get("grade_c_count", 0),
+            f"{s['total_points']}",
+        ]
+        for s in standings
+    ]
+    col_widths = [14, 42, 18, 16, 54, 12, 12, 12, 12, 12, 12, 20]
+    return build_pdf_table_document(
+        conn,
+        title=title,
+        headers=headers,
+        rows=rows,
+        col_widths=col_widths,
+        landscape_mode=True,
+        footer_lines=["Legend: Gr = Grades"],
+    )
+
+
+def generate_student_results_pdf(conn: sqlite3.Connection, student: Dict[str, Any]) -> bytes:
+    """Generates a personal published results PDF for an authenticated student."""
+    cursor = conn.cursor()
+    student_id = student["id"]
+
+    cursor.execute(
+        """
+        SELECT r.grade, r.position, r.points, r.published_at,
+               e.name as event_name, e.event_code, e.fest_category, e.item_type, '' as team_name
+        FROM results r
+        JOIN events e ON r.event_id = e.id
+        WHERE r.student_id = ? AND r.registration_type = 'individual' AND r.status = 'published'
+        UNION ALL
+        SELECT r.grade, r.position, r.points, r.published_at,
+               e.name as event_name, e.event_code, e.fest_category, e.item_type, gr.team_name
+        FROM results r
+        JOIN group_registrations gr ON r.registration_id = gr.id
+        JOIN group_members gm ON gm.group_registration_id = gr.id
+        JOIN events e ON r.event_id = e.id
+        WHERE gm.student_id = ? AND r.registration_type = 'group' AND r.status = 'published'
+        ORDER BY published_at DESC;
+        """,
+        (student_id, student_id),
+    )
+    records = cursor.fetchall()
+    total_points = sum((r["points"] or 0) for r in records)
+
+    headers = ["Code", "Event Name", "Category", "Type / Team", "Grade", "Prize Position", "Points", "Published On"]
+    rows = [
+        [
+            r["event_code"],
+            r["event_name"],
+            r["fest_category"].upper(),
+            f"Team: {r['team_name']}" if r["team_name"] else r["item_type"].upper(),
+            r["grade"] or "None",
+            r["position"] or "None",
+            f"{r['points']}",
+            format_date_ddmmyyyy(r["published_at"]) if r["published_at"] else "-",
+        ]
+        for r in records
+    ]
+    col_widths = [18, 46, 22, 34, 16, 24, 16, 36]
+    meta_lines = [
+        f"Student: {student['name']} ({student['reg_no']}) | College: {student['college_name']} ({student['college_code']})",
+        f"Total Published Points: {total_points}",
+    ]
+    return build_pdf_table_document(
+        conn,
+        title=f"My Competition Results — {student['reg_no']}",
+        headers=headers,
+        rows=rows,
+        col_widths=col_widths,
+        landscape_mode=True,
+        meta_lines=meta_lines,
+    )
+
+
+def generate_event_participants_pdf(
+    conn: sqlite3.Connection,
+    event_id: int,
+    college_id: Optional[int] = None,
+) -> bytes:
+    """Generates a college-grouped registered participants PDF for a specific event (optionally scoped to one college)."""
+    cursor = conn.cursor()
+    ev = cursor.execute("SELECT * FROM events WHERE id = ?;", (event_id,)).fetchone()
+    if not ev:
+        raise ValueError(f"Event ID {event_id} not found.")
+
+    is_individual = ev["item_type"] == "individual"
+    meta_lines = [
+        f"Category: {ev['fest_category'].upper()} ({ev['item_type'].upper()}) | "
+        f"Schedule: {format_date_ddmmyyyy(ev['event_date'])} at {ev['event_time']} | Venue: {ev['venue']}"
+    ]
+    if college_id is not None:
+        col_row = cursor.execute("SELECT name, code FROM colleges WHERE id = ?;", (college_id,)).fetchone()
+        if col_row:
+            meta_lines.append(f"College Filter: {col_row['name']} ({col_row['code']})")
+
+    if is_individual:
+        query = """
+            SELECT c.name as college_name, c.code as college_code,
+                   s.reg_no, s.name as student_name, s.gender, s.phone,
+                   ir.registration_code, p.payment_status, ar.admission_time
+            FROM individual_registrations ir
+            JOIN students s ON ir.student_id = s.id
+            JOIN colleges c ON ir.college_id = c.id
+            LEFT JOIN payment_records p ON ir.payment_record_id = p.id
+            LEFT JOIN admission_records ar ON ar.registration_type = 'individual' AND ar.registration_id = ir.id
+            WHERE ir.event_id = ? AND ir.status = 'confirmed'
+        """
+        params: List[Any] = [event_id]
+        if college_id is not None:
+            query += " AND ir.college_id = ?"
+            params.append(college_id)
+        query += " ORDER BY c.name ASC, s.name ASC;"
+        cursor.execute(query, params)
+        rows_db = cursor.fetchall()
+        headers = ["College", "Slot", "Student Name", "Reg No", "Gender", "Phone", "Reg Code", "Payment", "Admission"]
+        slot_counts: Dict[str, int] = {}
+        rows = []
+        for r in rows_db:
+            ckey = r["college_code"]
+            slot_counts[ckey] = slot_counts.get(ckey, 0) + 1
+            rows.append(
+                [
+                    f"{r['college_name']} ({r['college_code']})",
+                    f"{slot_counts[ckey]} / 3",
+                    r["student_name"],
+                    r["reg_no"],
+                    r["gender"],
+                    r["phone"],
+                    r["registration_code"],
+                    (r["payment_status"] or "confirmed").upper(),
+                    f"Admitted ({format_date_ddmmyyyy(r['admission_time'], include_time=True)})" if r["admission_time"] else "Pending",
+                ]
+            )
+        col_widths = [52, 14, 38, 18, 16, 26, 26, 20, 32]
+    else:
+        grp_query = """
+            SELECT c.name as college_name, c.code as college_code,
+                   gr.id as group_id, gr.team_name, gr.registration_code,
+                   s_lead.name as leader_name, s_lead.reg_no as leader_reg_no,
+                   p.payment_status, ar.admission_time
+            FROM group_registrations gr
+            JOIN colleges c ON gr.college_id = c.id
+            JOIN students s_lead ON gr.leader_student_id = s_lead.id
+            LEFT JOIN payment_records p ON gr.payment_record_id = p.id
+            LEFT JOIN admission_records ar ON ar.registration_type = 'group' AND ar.registration_id = gr.id
+            WHERE gr.event_id = ? AND gr.status = 'confirmed'
+        """
+        grp_params: List[Any] = [event_id]
+        if college_id is not None:
+            grp_query += " AND gr.college_id = ?"
+            grp_params.append(college_id)
+        grp_query += " ORDER BY c.name ASC, gr.team_name ASC;"
+        cursor.execute(grp_query, grp_params)
+        teams = cursor.fetchall()
+        headers = ["College", "Team Name", "Leader", "Team Members", "Reg Code", "Payment", "Admission"]
+        rows = []
+        for t in teams:
+            members = cursor.execute(
+                """
+                SELECT s.name, s.reg_no, gm.role
+                FROM group_members gm
+                JOIN students s ON gm.student_id = s.id
+                WHERE gm.group_registration_id = ?
+                ORDER BY gm.role DESC, s.name ASC;
+                """,
+                (t["group_id"],),
+            ).fetchall()
+            mem_str = ", ".join(f"{m['name']} ({m['reg_no']})" for m in members)
+            rows.append(
+                [
+                    f"{t['college_name']} ({t['college_code']})",
+                    t["team_name"],
+                    f"{t['leader_name']} ({t['leader_reg_no']})",
+                    mem_str or "-",
+                    t["registration_code"],
+                    (t["payment_status"] or "confirmed").upper(),
+                    f"Admitted ({format_date_ddmmyyyy(t['admission_time'], include_time=True)})" if t["admission_time"] else "Pending",
+                ]
+            )
+        col_widths = [48, 30, 34, 68, 26, 18, 28]
+
+    return build_pdf_table_document(
+        conn,
+        title=f"Registered Students — {ev['name']} ({ev['event_code']})",
+        headers=headers,
+        rows=rows,
+        col_widths=col_widths,
+        landscape_mode=True,
+        meta_lines=meta_lines,
+    )

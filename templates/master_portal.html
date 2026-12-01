@@ -1,0 +1,1696 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Master Portal – MELIORA 2K27 | കലോത്സവം</title>
+  <link rel="stylesheet" href="/static/css/meliora.css?v=2034">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link
+    href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800;900&family=Noto+Serif+Malayalam:wght@600;700;800;900&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+    rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+    }
+
+    .tab-content {
+      display: none;
+    }
+
+    .tab-content.active {
+      display: block;
+    }
+
+    .screenshot-thumb {
+      max-width: 80px;
+      max-height: 80px;
+      border-radius: 4px;
+      cursor: pointer;
+      border: 1px solid var(--slate-300);
+      transition: transform 0.2s ease;
+    }
+
+    .screenshot-thumb:hover {
+      transform: scale(1.15);
+      box-shadow: var(--shadow-md);
+    }
+
+    /* Master Sub-Navigation Pills */
+    .subnav-bar {
+      display: flex;
+      gap: 8px;
+      background: var(--slate-100);
+      padding: 6px;
+      border-radius: var(--radius-md);
+      margin-bottom: 1.5rem;
+      border: 1px solid var(--slate-200);
+      flex-wrap: wrap;
+    }
+
+    .subnav-btn {
+      border: none;
+      background: transparent;
+      padding: 0.55rem 1.15rem;
+      font-size: 0.88rem;
+      font-weight: 700;
+      color: var(--slate-700);
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+      transition: all 0.2s ease;
+      white-space: nowrap;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .subnav-btn:hover {
+      background: #ffffff;
+      color: var(--navy-primary);
+      box-shadow: var(--shadow-sm);
+    }
+
+    .subnav-btn.active {
+      background: var(--navy-primary);
+      color: #ffffff;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .active-qr-display-card {
+      background: linear-gradient(135deg, #ffffff 0%, var(--slate-50) 100%);
+      border: 2px solid var(--gold-primary);
+      border-radius: 12px;
+      padding: 1.5rem;
+      box-shadow: var(--shadow-md);
+      margin-bottom: 1.5rem;
+    }
+
+    .field-change-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 8px 12px;
+      background: #ffffff;
+      border: 1px solid var(--slate-200);
+      border-radius: 6px;
+      margin-bottom: 6px;
+      font-size: 0.85rem;
+    }
+
+    .diff-old {
+      color: var(--crimson-primary);
+      text-decoration: line-through;
+      margin-right: 8px;
+    }
+
+    .diff-new {
+      color: var(--success-text);
+      font-weight: 700;
+    }
+
+    .reg-card {
+      max-width: 620px;
+      margin: 2.5rem auto;
+      background: rgba(255, 255, 255, 0.88);
+      border-radius: var(--radius-lg);
+      border: 1px solid var(--slate-200);
+      box-shadow: 0 16px 40px rgba(7, 13, 30, 0.08);
+      overflow: hidden;
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      position: relative;
+      z-index: 1;
+    }
+
+    .reg-header {
+      background: rgba(248, 250, 252, 0.82);
+      color: #0b1935;
+      padding: 2.2rem 2rem 1.8rem;
+      text-align: center;
+      border-bottom: 2.5px solid var(--gold-primary);
+    }
+
+    .reg-body {
+      padding: 2.2rem;
+    }
+  </style>
+</head>
+
+<body>
+  <!-- Global CSM Official Logo Background Watermark (20% Transparency) -->
+  <div class="csm-global-watermark" aria-hidden="true"></div>
+
+  <!-- Top Navbar -->
+  <header class="navbar">
+    <div class="nav-container">
+      <div class="topbar-left">
+        <a href="/" class="topbar-csm-link" title="Catholic Students Movement">
+          <img src="/static/images/csm_logo.png" alt="CSM Official Emblem" class="brand-csm-emblem">
+        </a>
+      </div>
+
+      <div class="topbar-center">
+        <a href="/" class="topbar-center-link">
+          <h1 class="topbar-fest-title">MELIORA 2K27</h1>
+          <span class="topbar-center-subtitle">CATHOLIC STUDENTS MOVEMENT</span>
+        </a>
+      </div>
+
+      <div class="topbar-right">
+        <div id="master-nav-user" style="display: none; align-items: center; gap: 10px;">
+          <button id="master-logout-btn" class="btn-topbar-logout">
+            🚪 Logout
+          </button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="main-wrapper">
+
+    <!-- 1. MASTER LOGIN VIEW -->
+    <div id="master-login-view" style="display: none;">
+      <div class="reg-card">
+        <div class="reg-header">
+          <div
+            style="font-size: 1.05rem; text-transform: uppercase; letter-spacing: 3px; color: #a16207; font-weight: 800; font-family: 'Cinzel', serif; margin-bottom: 6px; text-align: center;">
+            MELIORA 2K27
+          </div>
+          <h2
+            style="font-size: 1.85rem; margin: 0; font-weight: 900; font-family: 'Cinzel', serif; color: #0b1935; text-align: center;">
+            MASTER CONTROL LOGIN
+          </h2>
+        </div>
+
+        <div class="reg-body">
+          <div id="master-login-err"
+            style="display: none; background: var(--danger-bg); color: var(--danger-text); padding: 12px 14px; border-radius: 8px; font-size: 0.88rem; margin-bottom: 1.25rem; border-left: 4px solid var(--crimson-primary);">
+          </div>
+
+          <form id="master-login-form">
+            <div class="form-group">
+              <label class="form-label" for="master-user">Master Administrator Username *</label>
+              <input type="text" id="master-user" class="form-input" placeholder="Enter Master Username" required>
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="master-pass">Master Password *</label>
+              <input type="password" id="master-pass" class="form-input" placeholder="Enter Master Password" required>
+            </div>
+            <button type="submit" id="master-login-btn" class="btn btn-gold"
+              style="width: 100%; padding: 0.8rem; font-size: 1rem; margin-top: 1.5rem;">
+              Access Master Portal →
+            </button>
+          </form>
+        </div>
+      </div>
+    </div>
+
+    <!-- 2. MASTER DASHBOARD -->
+    <div id="master-dashboard-view" style="display: none;">
+
+      <!-- Navigation Tabs -->
+      <nav class="tabs-header">
+        <button class="tab-btn active" data-tab="tab-mst-dash">📊 Dashboard</button>
+        <button class="tab-btn" data-tab="tab-mst-colleges">🏛️ Colleges</button>
+        <button class="tab-btn" data-tab="tab-mst-students">🎓 Student Management</button>
+        <button class="tab-btn" data-tab="tab-mst-payments">💳 Payment Management</button>
+        <button class="tab-btn" data-tab="tab-mst-admins">🏫 College Portal Users</button>
+        <button class="tab-btn" data-tab="tab-mst-events">🎭 Events</button>
+        <button class="tab-btn" data-tab="tab-mst-registrations">📋 Registrations</button>
+        <button class="tab-btn" data-tab="tab-mst-results">🏅 Publish Results</button>
+        <button class="tab-btn" data-tab="tab-mst-scoring">⚙️ Scoring Settings</button>
+        <button class="tab-btn" data-tab="tab-mst-leaderboard">🏆 Leaderboard</button>
+        <button class="tab-btn" data-tab="tab-mst-contacts">📞 Support Contacts</button>
+        <button class="tab-btn" data-tab="tab-mst-fest">🗓️ Fest, Dates &amp; Reg</button>
+        <button class="tab-btn" data-tab="tab-mst-audit">📜 Audit Logs</button>
+      </nav>
+
+      <!-- TAB 1: OVERVIEW -->
+      <div id="tab-mst-dash" class="tab-content active">
+        <div class="grid-4" style="margin-bottom: 1.5rem;">
+          <div class="stat-box">
+            <div class="stat-icon" style="background: #eff6ff; color: #2563eb;">🏛️</div>
+            <div>
+              <div class="stat-val" id="mst-stat-colleges">0</div>
+              <div class="stat-lbl">Colleges</div>
+            </div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-icon" style="background: #fdf2f8; color: #db2777;">🎓</div>
+            <div>
+              <div class="stat-val" id="mst-stat-students">0</div>
+              <div class="stat-lbl">Enrolled Students</div>
+            </div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-icon" style="background: #fffbeb; color: #d97706;">📝</div>
+            <div>
+              <div class="stat-val" id="mst-stat-regs">0</div>
+              <div class="stat-lbl">Registrations</div>
+            </div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-icon" style="background: #ecfdf5; color: #059669;">💰</div>
+            <div>
+              <div class="stat-val" id="mst-stat-revenue">₹0</div>
+              <div class="stat-lbl">Total Fees Recorded</div>
+            </div>
+          </div>
+        </div>
+
+        <div id="mst-global-reg-banner" class="card" style="margin-bottom: 1.5rem; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; border-left: 5px solid var(--gold-primary);">
+          <div>
+            <div style="font-size: 0.78rem; text-transform: uppercase; letter-spacing: 1px; color: var(--slate-600); font-weight: 700;">Global Festival Registration Status</div>
+            <div style="display: flex; align-items: center; gap: 10px; margin-top: 4px;">
+              <span id="mst-dash-reg-badge" class="badge badge-open" style="font-size: 0.88rem; padding: 5px 14px;">OPEN</span>
+              <span id="mst-dash-reg-desc" style="font-size: 0.85rem; color: var(--slate-700);">Students can register and enroll in open events.</span>
+            </div>
+          </div>
+          <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+            <button type="button" id="mst-dash-reg-toggle-btn" onclick="toggleGlobalRegistration()" class="btn btn-outline btn-sm" style="color: var(--crimson-primary); border-color: var(--crimson-primary);">
+              🔒 Close Registration
+            </button>
+            <button type="button" onclick="switchMasterTab('tab-mst-fest')" class="btn btn-primary btn-sm">
+              🗓️ Edit Dates, Locations &amp; Settings
+            </button>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-header">
+              <h3 class="card-title">⚡ Quick Master Actions</h3>
+            </div>
+            <div style="display: flex; flex-direction: column; gap: 10px;">
+              <button onclick="openCreateEventModal()" class="btn btn-outline" style="justify-content: flex-start;">
+                ➕ Create New Festival Event
+              </button>
+              <button onclick="switchMasterTab('tab-mst-fest')" class="btn btn-outline" style="justify-content: flex-start;">
+                🗓️ Edit Fest Dates, Locations &amp; Registration Status
+              </button>
+              <button onclick="switchMasterTab('tab-mst-payments')" class="btn btn-outline"
+                style="justify-content: flex-start;">
+                🔍 Inspect Submitted Payment Screenshots
+              </button>
+              <button onclick="switchMasterTab('tab-mst-results')" class="btn btn-outline"
+                style="justify-content: flex-start;">
+                🏅 Enter &amp; Publish Competition Results
+              </button>
+              <button onclick="switchMasterTab('tab-mst-scoring')" class="btn btn-outline"
+                style="justify-content: flex-start;">
+                ⚙️ Adjust Scoring Points &amp; Recalculate
+              </button>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <h3 class="card-title">📜 Recent Audit Trail</h3>
+              <button onclick="loadMasterDashboard()" class="btn btn-outline btn-sm">🔄 Refresh</button>
+            </div>
+            <div id="mst-recent-audits-list"
+              style="font-size: 0.85rem; display: flex; flex-direction: column; gap: 8px;">
+              <!-- Rendered by JS -->
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 2: COLLEGES -->
+      <div id="tab-mst-colleges" class="tab-content">
+        <div class="card">
+          <div class="card-header">
+            <h3 class="card-title">🏛️ Participating Colleges Management</h3>
+            <button onclick="openCreateCollegeModal()" class="btn btn-primary btn-sm">+ Add College</button>
+          </div>
+          <div class="table-responsive">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Code</th>
+                  <th>College Name</th>
+                  <th>City / Eparchy</th>
+                  <th>Contact</th>
+                  <th>Students</th>
+                  <th>Confirmed Regs</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="mst-colleges-table-body"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 3: STUDENT MANAGEMENT -->
+      <div id="tab-mst-students" class="tab-content">
+        <!-- Sub-Navigation for Student Management -->
+        <div class="subnav-bar">
+          <button type="button" class="subnav-btn active" id="btn-sub-std-all" onclick="switchStudentSubTab('all')">
+            👥 View All Students
+          </button>
+          <button type="button" class="subnav-btn" id="btn-sub-std-search" onclick="switchStudentSubTab('search')">
+            🔍 Search Students
+          </button>
+          <button type="button" class="subnav-btn" id="btn-sub-std-edit" onclick="switchStudentSubTab('edit')">
+            ✏️ Edit Student Details
+          </button>
+          <button type="button" class="subnav-btn" id="btn-sub-std-history" onclick="switchStudentSubTab('history')">
+            📜 Student Edit History
+          </button>
+        </div>
+
+        <!-- SUBVIEW 1: VIEW ALL STUDENTS -->
+        <div id="subview-std-all" class="std-subview">
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h3 class="card-title">👥 All Enrolled Students</h3>
+                <p style="color: var(--slate-600); font-size: 0.85rem;">
+                  Full registry of participants. Registration numbers are permanent and never reused.
+                </p>
+              </div>
+              <button onclick="loadMasterStudents()" class="btn btn-outline btn-sm">🔄 Refresh List</button>
+            </div>
+
+            <div style="display: flex; gap: 10px; margin-bottom: 1.25rem; flex-wrap: wrap;">
+              <input type="text" id="mst-student-search-input" class="form-input"
+                placeholder="Quick search by Reg No (A101), Name, Email..." style="max-width: 380px;">
+              <select id="mst-student-college-filter" class="form-select" style="max-width: 250px;">
+                <option value="">All Colleges</option>
+              </select>
+              <button onclick="loadMasterStudents()" class="btn btn-primary btn-sm">Filter</button>
+            </div>
+
+            <div class="table-responsive">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Reg No</th>
+                    <th>Student Name</th>
+                    <th>College</th>
+                    <th>Gender</th>
+                    <th>Contact</th>
+                    <th>Events</th>
+                    <th>Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="mst-students-table-body"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- SUBVIEW 2: SEARCH STUDENTS -->
+        <div id="subview-std-search" class="std-subview" style="display: none;">
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h3 class="card-title">🔍 Advanced Student Search</h3>
+                <p style="color: var(--slate-600); font-size: 0.85rem;">
+                  Lookup student records by Registration Number (e.g. A101), Name, College, Phone, or Email.
+                </p>
+              </div>
+            </div>
+
+            <form id="form-search-students" onsubmit="event.preventDefault(); executeAdvancedStudentSearch();">
+              <div class="grid-3" style="margin-bottom: 1rem;">
+                <div class="form-group">
+                  <label class="form-label">Registration Number</label>
+                  <input type="text" id="srch-reg-no" class="form-input" placeholder="e.g. A101"
+                    style="text-transform: uppercase;">
+                </div>
+                <div class="form-group">
+                  <label class="form-label">Student Name</label>
+                  <input type="text" id="srch-name" class="form-input" placeholder="e.g. Mathew Jacob">
+                </div>
+                <div class="form-group">
+                  <label class="form-label">College Name / Code</label>
+                  <input type="text" id="srch-college" class="form-input"
+                    placeholder="e.g. Assumption / St. Thomas / STCP">
+                </div>
+              </div>
+              <div class="grid-2" style="margin-bottom: 1.25rem;">
+                <div class="form-group">
+                  <label class="form-label">Phone Number</label>
+                  <input type="text" id="srch-phone" class="form-input" placeholder="e.g. 98950">
+                </div>
+                <div class="form-group">
+                  <label class="form-label">Email Address</label>
+                  <input type="text" id="srch-email" class="form-input" placeholder="e.g. example@domain.com">
+                </div>
+              </div>
+              <div style="display: flex; gap: 10px;">
+                <button type="submit" class="btn btn-primary btn-sm">🔍 Search Database</button>
+                <button type="button" onclick="clearAdvancedStudentSearch()"
+                  class="btn btn-outline btn-sm">Reset</button>
+              </div>
+            </form>
+
+            <div id="srch-results-container" style="margin-top: 1.5rem; display: none;">
+              <h4 style="font-size: 0.95rem; color: var(--navy-primary); margin-bottom: 0.75rem;">
+                Search Results (<span id="srch-results-count">0</span> found)
+              </h4>
+              <div class="table-responsive">
+                <table class="data-table">
+                  <thead>
+                    <tr>
+                      <th>Reg No</th>
+                      <th>Student Name</th>
+                      <th>College</th>
+                      <th>Gender</th>
+                      <th>Phone</th>
+                      <th>Email</th>
+                      <th>Registrations</th>
+                      <th>Action</th>
+                    </tr>
+                  </thead>
+                  <tbody id="srch-results-tbody"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- SUBVIEW 3: EDIT STUDENT DETAILS -->
+        <div id="subview-std-edit" class="std-subview" style="display: none;">
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h3 class="card-title">✏️ Edit Student Registration Details</h3>
+                <p style="color: var(--slate-600); font-size: 0.85rem;">
+                  Master administrative modification of student profile. Registration Number is strictly non-editable
+                  and permanent.
+                </p>
+              </div>
+            </div>
+
+            <!-- Student Selection Bar -->
+            <div
+              style="background: var(--slate-50); border: 1px solid var(--slate-200); border-radius: 8px; padding: 1rem; margin-bottom: 1.5rem;">
+              <label class="form-label" style="font-weight: 700;">Select Student to Edit:</label>
+              <div style="display: flex; gap: 10px; max-width: 500px;">
+                <input type="text" id="edt-lookup-reg-no" class="form-input"
+                  placeholder="Enter Registration Number (e.g. A101)..."
+                  style="text-transform: uppercase; font-weight: 700;">
+                <button type="button" onclick="loadStudentForEditing()" class="btn btn-primary btn-sm">Fetch
+                  Details</button>
+              </div>
+            </div>
+
+            <div id="edt-student-editor-section" style="display: none;">
+              <!-- Feedback Alerts -->
+              <div id="edt-success-alert"
+                style="display: none; background: #ecfdf5; border-left: 4px solid #10b981; padding: 12px 16px; border-radius: 6px; color: #065f46; font-size: 0.9rem; margin-bottom: 1.25rem; font-weight: 700;">
+              </div>
+              <div id="edt-warning-alert"
+                style="display: none; background: #fffbeb; border-left: 4px solid #f59e0b; padding: 12px 16px; border-radius: 6px; color: #92400e; font-size: 0.88rem; margin-bottom: 1.25rem;">
+              </div>
+              <div id="edt-error-alert"
+                style="display: none; background: #fef2f2; border-left: 4px solid #ef4444; padding: 12px 16px; border-radius: 6px; color: #991b1b; font-size: 0.88rem; margin-bottom: 1.25rem;">
+              </div>
+
+              <form id="form-edit-student" onsubmit="event.preventDefault(); promptConfirmStudentEdit();">
+                <input type="hidden" id="edt-student-id">
+
+                <!-- Protected Registration Number Card -->
+                <div
+                  style="background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 8px; padding: 1rem; margin-bottom: 1.5rem; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
+                  <div>
+                    <span
+                      style="font-size: 0.78rem; font-weight: 700; color: #1e40af; text-transform: uppercase; letter-spacing: 0.5px;">Permanent
+                      Student Identifier</span>
+                    <div
+                      style="font-size: 1.6rem; font-weight: 900; color: var(--navy-primary); font-family: monospace;"
+                      id="edt-disp-reg-no">A101</div>
+                  </div>
+                  <div style="display: flex; align-items: center; gap: 8px;">
+                    <span class="badge"
+                      style="background: #dbeafe; color: #1e40af; border: 1px solid #93c5fd; padding: 6px 12px; font-size: 0.8rem;">
+                      🔒 Strictly Non-Editable
+                    </span>
+                    <span id="edt-disp-status" class="badge badge-open">Active</span>
+                  </div>
+                </div>
+
+                <div class="grid-2">
+                  <div class="form-group">
+                    <label class="form-label" for="edt-student-name">1. Full Name *</label>
+                    <input type="text" id="edt-student-name" class="form-input" required>
+                  </div>
+                  <div class="form-group">
+                    <label class="form-label" for="edt-student-phone">2. Phone Number *</label>
+                    <input type="text" id="edt-student-phone" class="form-input" required>
+                  </div>
+                </div>
+
+                <div class="grid-2">
+                  <div class="form-group">
+                    <label class="form-label" for="edt-student-gender">3. Gender *</label>
+                    <select id="edt-student-gender" class="form-select" required>
+                      <option value="Male">Male</option>
+                      <option value="Female">Female</option>
+                      <option value="Other">Other</option>
+                    </select>
+                  </div>
+                  <div class="form-group">
+                    <label class="form-label" for="edt-student-college">4. College Name (Dropdown Selection) *</label>
+                    <select id="edt-student-college" class="form-select" required></select>
+                  </div>
+                </div>
+
+                <div class="form-group">
+                  <label class="form-label" for="edt-student-email">5. Email Address (Optional)</label>
+                  <input type="email" id="edt-student-email" class="form-input">
+                </div>
+
+                <div style="display: flex; justify-content: flex-end; gap: 10px; margin-top: 1.5rem;">
+                  <button type="button" onclick="cancelStudentEdit()" class="btn btn-outline btn-sm">Cancel</button>
+                  <button type="submit" id="btn-save-student-edit" class="btn btn-gold">
+                    💾 Save Changes
+                  </button>
+                </div>
+              </form>
+
+              <!-- Enrolled Events Section -->
+              <div style="margin-top: 2rem; border-top: 1px solid var(--slate-200); padding-top: 1.5rem;">
+                <h4 style="font-size: 1rem; color: var(--navy-primary); margin-bottom: 0.75rem;">
+                  📋 Registered Events for this Student
+                </h4>
+                <div class="table-responsive">
+                  <table class="data-table">
+                    <thead>
+                      <tr>
+                        <th>Category</th>
+                        <th>Event Name</th>
+                        <th>Type</th>
+                        <th>Fee</th>
+                        <th>Venue &amp; Date</th>
+                        <th>Status</th>
+                      </tr>
+                    </thead>
+                    <tbody id="edt-student-events-body"></tbody>
+                  </table>
+                </div>
+              </div>
+
+              <!-- Student Specific Edit History -->
+              <div style="margin-top: 2rem; border-top: 1px solid var(--slate-200); padding-top: 1.5rem;">
+                <h4 style="font-size: 1rem; color: var(--navy-primary); margin-bottom: 0.75rem;">
+                  📜 Field Change Audit Log for this Student
+                </h4>
+                <div class="table-responsive">
+                  <table class="data-table">
+                    <thead>
+                      <tr>
+                        <th>Date &amp; Time</th>
+                        <th>Field Changed</th>
+                        <th>Previous Value</th>
+                        <th>Updated Value</th>
+                        <th>Modified By</th>
+                      </tr>
+                    </thead>
+                    <tbody id="edt-student-history-body"></tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- SUBVIEW 4: STUDENT EDIT HISTORY -->
+        <div id="subview-std-history" class="std-subview" style="display: none;">
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h3 class="card-title">📜 Global Student Registration Edit History</h3>
+                <p style="color: var(--slate-600); font-size: 0.85rem;">
+                  Full immutable audit trail of all student field modifications made by festival master authority.
+                </p>
+              </div>
+              <button onclick="loadAllStudentEditHistory()" class="btn btn-outline btn-sm">🔄 Refresh Log</button>
+            </div>
+
+            <div class="table-responsive">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Timestamp</th>
+                    <th>Reg No</th>
+                    <th>Student Name</th>
+                    <th>Field Changed</th>
+                    <th>Previous Value</th>
+                    <th>Updated Value</th>
+                    <th>Modified By</th>
+                  </tr>
+                </thead>
+                <tbody id="mst-global-edit-history-body"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 4: EVENTS -->
+      <div id="tab-mst-events" class="tab-content">
+        <div id="mst-events-list-view" class="card">
+          <div class="card-header" style="flex-wrap: wrap; gap: 10px;">
+            <h3 class="card-title">🎭 Festival Events Management</h3>
+            <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+              <button type="button" onclick="bulkSetEventsRegistration('closed')" class="btn btn-outline btn-sm" style="color: var(--crimson-primary); border-color: var(--crimson-primary);">🔒 Close All Events</button>
+              <button type="button" onclick="bulkSetEventsRegistration('open')" class="btn btn-outline btn-sm" style="color: #059669; border-color: #059669;">🔓 Open All Events</button>
+              <button type="button" onclick="openCreateEventModal()" class="btn btn-primary btn-sm">+ Create Event</button>
+            </div>
+          </div>
+          <div class="table-responsive">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Code</th>
+                  <th>Event Name</th>
+                  <th>Category</th>
+                  <th>Type</th>
+                  <th>Venue &amp; Time</th>
+                  <th>Fee</th>
+                  <th>Status</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="mst-events-table-body"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Next Page View: Event Registered Students by College -->
+        <div id="mst-event-roster-view" style="display: none;">
+          <div id="mst-roster-page-container"></div>
+        </div>
+      </div>
+
+      <!-- TAB 5: PAYMENT MANAGEMENT -->
+      <div id="tab-mst-payments" class="tab-content">
+        <!-- Sub-Navigation for Payment Management -->
+        <div class="subnav-bar">
+          <button type="button" class="subnav-btn active" id="btn-sub-pay-manage-qr"
+            onclick="switchPaymentSubTab('manage-qr')">
+            📱 Manage Payment QR
+          </button>
+          <button type="button" class="subnav-btn" id="btn-sub-pay-qr-history"
+            onclick="switchPaymentSubTab('qr-history')">
+            📖 Payment QR History
+          </button>
+          <button type="button" class="subnav-btn" id="btn-sub-pay-submissions"
+            onclick="switchPaymentSubTab('submissions')">
+            🧾 View Payment Submissions
+          </button>
+          <button type="button" class="subnav-btn" id="btn-sub-pay-settings" onclick="switchPaymentSubTab('settings')">
+            ⚙️ UPI &amp; Bank Settings
+          </button>
+        </div>
+
+        <!-- SUBVIEW 1: MANAGE PAYMENT QR -->
+        <div id="subview-pay-manage-qr" class="pay-subview">
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h3 class="card-title">📱 Google Pay / UPI Official Payment QR</h3>
+                <p style="color: var(--slate-600); font-size: 0.85rem;">
+                  Manage the official festival payment QR code. Only one QR is active at a time and displays on all
+                  student registration payment pages.
+                </p>
+              </div>
+              <button onclick="openUploadPaymentQRModal()" class="btn btn-gold btn-sm">
+                📤 Upload New Payment QR
+              </button>
+            </div>
+
+            <!-- Active QR Hero Display Card -->
+            <div class="active-qr-display-card">
+              <div style="display: flex; gap: 2rem; align-items: center; flex-wrap: wrap;">
+                <div
+                  style="text-align: center; background: #ffffff; padding: 1.25rem; border-radius: 12px; border: 2px dashed #cbd5e1; box-shadow: var(--shadow-sm);">
+                  <div
+                    style="font-size: 0.75rem; font-weight: 700; color: var(--slate-600); margin-bottom: 6px; text-transform: uppercase;">
+                    Currently Active QR
+                  </div>
+                  <img id="active-qr-preview-img" src="/static/images/default_qr.svg" alt="Active QR"
+                    style="max-width: 220px; max-height: 220px; border-radius: 8px; cursor: pointer;"
+                    onclick="openScreenshotModal(this.src, 'Active Official Festival Payment QR')">
+                  <div style="font-size: 0.75rem; color: var(--slate-600); margin-top: 6px;">
+                    (Click to view enlarged)
+                  </div>
+                </div>
+
+                <div style="flex: 1; min-width: 280px;">
+                  <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 1rem;">
+                    <span class="badge badge-confirmed" style="font-size: 0.85rem; padding: 6px 14px;">
+                      🟢 ACTIVE OFFICIAL FESTIVAL QR
+                    </span>
+                    <span class="badge badge-1st" id="active-qr-badge-version" style="font-size: 0.85rem;">
+                      v1.0
+                    </span>
+                  </div>
+
+                  <div
+                    style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1rem; margin-bottom: 1.25rem;">
+                    <div
+                      style="background: #ffffff; padding: 10px 14px; border-radius: 8px; border: 1px solid var(--slate-200);">
+                      <div
+                        style="font-size: 0.75rem; color: var(--slate-600); text-transform: uppercase; font-weight: 700;">
+                        Festival UPI ID</div>
+                      <div id="active-qr-disp-upi"
+                        style="font-size: 1.05rem; font-weight: 800; color: var(--gold-dark); margin-top: 2px;">
+                        meliora.artsfest@csmbank
+                      </div>
+                    </div>
+                    <div
+                      style="background: #ffffff; padding: 10px 14px; border-radius: 8px; border: 1px solid var(--slate-200);">
+                      <div
+                        style="font-size: 0.75rem; color: var(--slate-600); text-transform: uppercase; font-weight: 700;">
+                        Upload Date</div>
+                      <div id="active-qr-disp-upload-date"
+                        style="font-size: 0.95rem; font-weight: 700; color: var(--navy-primary); margin-top: 2px;">
+                        Loading...
+                      </div>
+                    </div>
+                    <div
+                      style="background: #ffffff; padding: 10px 14px; border-radius: 8px; border: 1px solid var(--slate-200);">
+                      <div
+                        style="font-size: 0.75rem; color: var(--slate-600); text-transform: uppercase; font-weight: 700;">
+                        Activation Date</div>
+                      <div id="active-qr-disp-act-date"
+                        style="font-size: 0.95rem; font-weight: 700; color: var(--navy-primary); margin-top: 2px;">
+                        Loading...
+                      </div>
+                    </div>
+                    <div
+                      style="background: #ffffff; padding: 10px 14px; border-radius: 8px; border: 1px solid var(--slate-200);">
+                      <div
+                        style="font-size: 0.75rem; color: var(--slate-600); text-transform: uppercase; font-weight: 700;">
+                        Uploaded By</div>
+                      <div id="active-qr-disp-uploader"
+                        style="font-size: 0.95rem; font-weight: 700; color: var(--navy-primary); margin-top: 2px;">
+                        System Master
+                      </div>
+                    </div>
+                  </div>
+
+                  <div
+                    style="background: #ffffff; padding: 10px 14px; border-radius: 8px; border: 1px solid var(--slate-200); margin-bottom: 1.25rem;">
+                    <div
+                      style="font-size: 0.75rem; color: var(--slate-600); text-transform: uppercase; font-weight: 700;">
+                      Notes &amp; Description</div>
+                    <div id="active-qr-disp-notes"
+                      style="font-size: 0.88rem; color: var(--slate-700); margin-top: 2px;">
+                      Initial default payment QR code.
+                    </div>
+                  </div>
+
+                  <div style="display: flex; gap: 10px;">
+                    <button onclick="openUploadPaymentQRModal()" class="btn btn-gold btn-sm">
+                      🔄 Replace with New QR
+                    </button>
+                    <button onclick="loadActivePaymentQR()" class="btn btn-outline btn-sm">
+                      Check Status
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- SUBVIEW 2: PAYMENT QR HISTORY -->
+        <div id="subview-pay-qr-history" class="pay-subview" style="display: none;">
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h3 class="card-title">📖 Payment Configuration QR History</h3>
+                <p style="color: var(--slate-600); font-size: 0.85rem;">
+                  Archive of all active and superseded payment QR versions. Previous QRs are preserved and can be
+                  re-activated at any time.
+                </p>
+              </div>
+              <button onclick="loadPaymentQRHistory()" class="btn btn-outline btn-sm">🔄 Refresh History</button>
+            </div>
+
+            <div class="table-responsive">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Version</th>
+                    <th>QR Preview</th>
+                    <th>UPI ID</th>
+                    <th>Uploaded By</th>
+                    <th>Upload Date</th>
+                    <th>Activation Date</th>
+                    <th>Status</th>
+                    <th>Notes</th>
+                    <th>Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="mst-payment-qr-history-body"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- SUBVIEW 3: VIEW PAYMENT SUBMISSIONS -->
+        <div id="subview-pay-submissions" class="pay-subview" style="display: none;">
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h3 class="card-title">🧾 Student Payment Screenshot Submissions &amp; Reversals</h3>
+                <p style="color: var(--slate-600); font-size: 0.85rem;">
+                  Inspect submitted UPI screenshot proofs. Master can reverse invalid payments, automatically revoking
+                  registrations with full audit logging.
+                </p>
+              </div>
+              <button onclick="loadMasterPayments()" class="btn btn-outline btn-sm">🔄 Refresh Submissions</button>
+            </div>
+
+            <div class="table-responsive">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Payment Code</th>
+                    <th>Participant / Reg No</th>
+                    <th>College</th>
+                    <th>Event</th>
+                    <th>Amount</th>
+                    <th>QR Ver</th>
+                    <th>Screenshot Proof</th>
+                    <th>Status</th>
+                    <th>Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="mst-payments-table-body"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- SUBVIEW 4: UPI & BANK GATEWAY SETTINGS -->
+        <div id="subview-pay-settings" class="pay-subview" style="display: none;">
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h3 class="card-title">⚙️ Festival UPI &amp; Bank Gateway Settings</h3>
+                <p style="color: var(--slate-600); font-size: 0.85rem;">
+                  Central banking details and payment instructions displayed to student participants.
+                </p>
+              </div>
+            </div>
+
+            <form id="payment-config-form" style="max-width: 680px;">
+              <div class="form-group">
+                <label class="form-label">Official Festival UPI ID *</label>
+                <input type="text" id="cfg-upi-id" class="form-input" required>
+              </div>
+              <div class="grid-2">
+                <div class="form-group">
+                  <label class="form-label">Beneficiary Account Name</label>
+                  <input type="text" id="cfg-account-name" class="form-input" required>
+                </div>
+                <div class="form-group">
+                  <label class="form-label">Bank Name</label>
+                  <input type="text" id="cfg-bank-name" class="form-input">
+                </div>
+              </div>
+              <div class="grid-2">
+                <div class="form-group">
+                  <label class="form-label">Account Number</label>
+                  <input type="text" id="cfg-account-no" class="form-input">
+                </div>
+                <div class="form-group">
+                  <label class="form-label">IFSC Code</label>
+                  <input type="text" id="cfg-ifsc" class="form-input">
+                </div>
+              </div>
+              <div class="form-group">
+                <label class="form-label">Official QR Image Asset Path</label>
+                <input type="text" id="cfg-qr-path" class="form-input" value="/static/images/default_qr.svg">
+              </div>
+              <div class="form-group">
+                <label class="form-label">Payment Instructions for Students</label>
+                <textarea id="cfg-instructions" class="form-textarea" rows="4"></textarea>
+              </div>
+              <button type="submit" id="btn-save-payment-cfg" class="btn btn-primary">
+                Save Payment Gateway Configuration
+              </button>
+            </form>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 6: RESULT PUBLISHING ENGINE -->
+      <div id="tab-mst-results" class="tab-content">
+        <div class="card">
+          <div class="card-header" style="flex-wrap: wrap; gap: 10px;">
+            <div>
+              <h3 class="card-title">🏅 Result Publishing Engine</h3>
+              <p style="color: var(--slate-600); font-size: 0.85rem;">
+                Enter grades (A/B/C/D) and prizes (First/Second/Third). Enforces maximum of ONE First, ONE Second, ONE
+                Third Prize per event.
+              </p>
+            </div>
+            <button type="button" onclick="Meliora.downloadPdf('/api/public/results/pdf', 'meliora_overall_results.pdf')" class="btn btn-gold btn-sm">
+              📄 Download All Published Results PDF
+            </button>
+          </div>
+
+          <div class="form-group" style="max-width: 480px; margin-bottom: 1.5rem;">
+            <label class="form-label">Select Competition Event to Score / Publish *</label>
+            <select id="mst-result-event-select" class="form-select" onchange="loadEventResultsEditor()">
+              <option value="">-- Choose Event --</option>
+            </select>
+          </div>
+
+          <div id="mst-results-editor-view" style="display: none;">
+            <div
+              style="background: var(--slate-50); border: 1px solid var(--slate-200); border-radius: 8px; padding: 1rem; margin-bottom: 1.25rem; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
+              <div>
+                <strong id="editor-event-name" style="font-size: 1.15rem; color: var(--navy-primary);"></strong>
+                <span id="editor-event-meta"
+                  style="font-size: 0.8rem; color: var(--slate-600); margin-left: 8px;"></span>
+              </div>
+              <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+                <button type="button" onclick="downloadMasterEventResultsPdf()" class="btn btn-gold btn-sm">
+                  📄 Download Event Results PDF
+                </button>
+                <div id="editor-status-pill"></div>
+              </div>
+            </div>
+
+            <div class="table-responsive" style="margin-bottom: 1.5rem;">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>College</th>
+                    <th>Participant / Team</th>
+                    <th>Identifier</th>
+                    <th style="width: 140px;">Grade</th>
+                    <th style="width: 160px;">Prize Position</th>
+                    <th style="text-align: right; width: 100px;">Points</th>
+                  </tr>
+                </thead>
+                <tbody id="mst-result-allocations-body"></tbody>
+              </table>
+            </div>
+
+            <div style="display: flex; justify-content: flex-end; gap: 10px;">
+              <button onclick="saveResults('unpublish')" id="btn-unpublish-result" class="btn btn-outline btn-sm"
+                style="color: var(--crimson-primary); display: none;">
+                Unpublish to Draft
+              </button>
+              <button onclick="saveResults('draft')" class="btn btn-outline btn-sm">
+                Save Draft
+              </button>
+              <button onclick="saveResults('publish')" class="btn btn-gold btn-sm">
+                🚀 Publish Official Results
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 7: SCORING CONFIGURATION -->
+      <div id="tab-mst-scoring" class="tab-content">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h3 class="card-title">⚙️ Festival Scoring Configuration</h3>
+              <p style="color: var(--slate-600); font-size: 0.85rem;">
+                Never hardcoded. Changing point allocations automatically recalculates all event results and
+                leaderboards.
+              </p>
+            </div>
+          </div>
+
+          <form id="scoring-config-form" style="max-width: 650px;">
+            <h4 style="font-size: 1rem; color: var(--navy-primary); margin-bottom: 10px;">Prize Points</h4>
+            <div class="grid-3" style="margin-bottom: 1.5rem;">
+              <div class="form-group">
+                <label class="form-label">First Prize Points *</label>
+                <input type="number" step="0.5" id="pts-first" class="form-input" required>
+              </div>
+              <div class="form-group">
+                <label class="form-label">Second Prize Points *</label>
+                <input type="number" step="0.5" id="pts-second" class="form-input" required>
+              </div>
+              <div class="form-group">
+                <label class="form-label">Third Prize Points *</label>
+                <input type="number" step="0.5" id="pts-third" class="form-input" required>
+              </div>
+            </div>
+
+            <h4 style="font-size: 1rem; color: var(--navy-primary); margin-bottom: 10px;">Grade Points</h4>
+            <div class="grid-4" style="margin-bottom: 1.5rem;">
+              <div class="form-group">
+                <label class="form-label">Grade A Points</label>
+                <input type="number" step="0.5" id="pts-grade-a" class="form-input" required>
+              </div>
+              <div class="form-group">
+                <label class="form-label">Grade B Points</label>
+                <input type="number" step="0.5" id="pts-grade-b" class="form-input" required>
+              </div>
+              <div class="form-group">
+                <label class="form-label">Grade C Points</label>
+                <input type="number" step="0.5" id="pts-grade-c" class="form-input" required>
+              </div>
+              <div class="form-group">
+                <label class="form-label">Grade D Points</label>
+                <input type="number" step="0.5" id="pts-grade-d" class="form-input" required>
+              </div>
+            </div>
+
+            <div class="form-group"
+              style="background: var(--slate-50); border: 1px solid var(--slate-200); border-radius: 8px; padding: 1rem; margin-bottom: 1.5rem;">
+              <label style="display: flex; align-items: flex-start; gap: 10px; cursor: pointer;">
+                <input type="checkbox" id="pts-cumulative" style="margin-top: 4px;">
+                <div>
+                  <strong>Cumulative Grade Points Mode</strong>
+                  <div style="font-size: 0.8rem; color: var(--slate-600); margin-top: 2px;">
+                    When checked: Total points = Prize points + Grade points.<br>
+                    When unchecked (Default): College ranking is based on Prize Points. If no prize is won, grade points
+                    apply.
+                  </div>
+                </div>
+              </label>
+            </div>
+
+            <button type="submit" id="btn-save-scoring" class="btn btn-gold">
+              Save Configuration &amp; Recalculate Standings
+            </button>
+          </form>
+        </div>
+      </div>
+
+      <!-- TAB 8: COLLEGE PORTAL ADMIN ACCOUNTS -->
+      <div id="tab-mst-admins" class="tab-content">
+        <div class="card">
+          <div class="card-header">
+            <h3 class="card-title">🏫 College Portal Users &amp; Assigned Colleges</h3>
+            <button onclick="openCreateAdminModal()" class="btn btn-primary btn-sm">+ Create College Portal User</button>
+          </div>
+          <div class="table-responsive">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Username</th>
+                  <th>Admin Name</th>
+                  <th>Assigned College</th>
+                  <th>Status</th>
+                  <th>Created At</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="mst-admins-table-body"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 9: PAYMENT GATEWAY CONFIG -->
+      <div id="tab-mst-settings" class="tab-content">
+        <div class="card">
+          <div class="card-header">
+            <h3 class="card-title">💳 Festival UPI &amp; Payment Gateway Configuration</h3>
+          </div>
+          <form id="payment-config-form" style="max-width: 650px;">
+            <div class="form-group">
+              <label class="form-label">Official Festival UPI ID *</label>
+              <input type="text" id="cfg-upi-id" class="form-input" required>
+            </div>
+            <div class="grid-2">
+              <div class="form-group">
+                <label class="form-label">Beneficiary Account Name</label>
+                <input type="text" id="cfg-account-name" class="form-input" required>
+              </div>
+              <div class="form-group">
+                <label class="form-label">Bank Name</label>
+                <input type="text" id="cfg-bank-name" class="form-input">
+              </div>
+            </div>
+            <div class="grid-2">
+              <div class="form-group">
+                <label class="form-label">Account Number</label>
+                <input type="text" id="cfg-account-no" class="form-input">
+              </div>
+              <div class="form-group">
+                <label class="form-label">IFSC Code</label>
+                <input type="text" id="cfg-ifsc" class="form-input">
+              </div>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Official QR Image Asset Path</label>
+              <input type="text" id="cfg-qr-path" class="form-input" value="/static/images/default_qr.svg">
+            </div>
+            <div class="form-group">
+              <label class="form-label">Payment Instructions for Students</label>
+              <textarea id="cfg-instructions" class="form-textarea" rows="4"></textarea>
+            </div>
+            <button type="submit" id="btn-save-payment-cfg" class="btn btn-primary">
+              Save Payment Configuration
+            </button>
+          </form>
+        </div>
+      </div>
+
+      <!-- TAB 10: SUPPORT CONTACTS -->
+      <div id="tab-mst-contacts" class="tab-content">
+        <div class="card">
+          <div class="card-header">
+            <h3 class="card-title">📞 Help &amp; Support Contacts Management</h3>
+            <button onclick="openCreateSupportModal()" class="btn btn-primary btn-sm">+ Add Contact</button>
+          </div>
+          <div class="table-responsive">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Name</th>
+                  <th>Role</th>
+                  <th>Phone</th>
+                  <th>Email</th>
+                  <th>Hours</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="mst-contacts-table-body"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 10B: FESTIVAL DETAILS, DATES, LOCATIONS & REGISTRATION CONTROL -->
+      <div id="tab-mst-fest" class="tab-content">
+        <div class="grid-2">
+          <div class="card" style="border-top: 4px solid var(--crimson-primary);">
+            <div class="card-header">
+              <h3 class="card-title">🔒 Registration Open / Close Control</h3>
+              <span id="fest-reg-status-badge" class="badge badge-open">OPEN</span>
+            </div>
+            <p style="color: var(--slate-600); font-size: 0.85rem; margin-bottom: 1rem;">
+              Close or reopen all student registrations and event enrollments across the entire website immediately.
+            </p>
+            <div class="form-group">
+              <label class="form-label" for="fest-reg-open-select">Global Registration State</label>
+              <select id="fest-reg-open-select" class="form-select">
+                <option value="1">Open — Students can register &amp; enroll</option>
+                <option value="0">Closed — Block new student &amp; event registrations</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="fest-reg-closed-msg">Message Displayed When Closed</label>
+              <textarea id="fest-reg-closed-msg" class="form-textarea" rows="3" placeholder="Registrations for MELIORA 2K27 are currently closed by the festival administration."></textarea>
+            </div>
+            <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+              <button type="button" onclick="toggleGlobalRegistration()" id="btn-fest-quick-toggle" class="btn btn-outline">
+                🔒 Close Registration Now
+              </button>
+              <button type="button" onclick="saveFestivalSettings()" class="btn btn-primary">
+                💾 Save Registration Control
+              </button>
+            </div>
+          </div>
+
+          <div class="card" style="border-top: 4px solid var(--gold-primary);">
+            <div class="card-header">
+              <h3 class="card-title">🗓️ Festival Title, Dates &amp; Locations</h3>
+            </div>
+            <form id="fest-settings-form">
+              <div class="grid-2">
+                <div class="form-group">
+                  <label class="form-label" for="fest-cfg-name">Festival Name *</label>
+                  <input type="text" id="fest-cfg-name" class="form-input" required>
+                </div>
+                <div class="form-group">
+                  <label class="form-label" for="fest-cfg-subtitle">Subtitle</label>
+                  <input type="text" id="fest-cfg-subtitle" class="form-input">
+                </div>
+              </div>
+              <div class="grid-2">
+                <div class="form-group">
+                  <label class="form-label" for="fest-cfg-day1-date">Day 1 (Literary) Date &amp; Time *</label>
+                  <input type="text" id="fest-cfg-day1-date" class="form-input" placeholder="e.g. 16-01-2027 • 09:30 AM" required>
+                </div>
+                <div class="form-group">
+                  <label class="form-label" for="fest-cfg-day1-venue">Day 1 Location / Venue *</label>
+                  <input type="text" id="fest-cfg-day1-venue" class="form-input" required>
+                </div>
+              </div>
+              <div class="grid-2">
+                <div class="form-group">
+                  <label class="form-label" for="fest-cfg-day2-date">Day 2 (Arts) Date &amp; Time *</label>
+                  <input type="text" id="fest-cfg-day2-date" class="form-input" placeholder="e.g. 30-01-2027 • 09:30 AM" required>
+                </div>
+                <div class="form-group">
+                  <label class="form-label" for="fest-cfg-day2-venue">Day 2 Location / Venue *</label>
+                  <input type="text" id="fest-cfg-day2-venue" class="form-input" required>
+                </div>
+              </div>
+              <button type="submit" class="btn btn-gold">
+                💾 Save Dates, Locations &amp; Settings
+              </button>
+            </form>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 11: AUDIT LOGS -->
+      <div id="tab-mst-audit" class="tab-content">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h3 class="card-title">📜 Immutable System Audit Logs</h3>
+              <p style="color: var(--slate-600); font-size: 0.85rem;">
+                Records all administrative reversals, deletions, scoring adjustments, and result publishing operations.
+              </p>
+            </div>
+            <button onclick="loadMasterAuditLogs()" class="btn btn-outline btn-sm">🔄 Refresh Logs</button>
+          </div>
+
+          <div style="margin-bottom: 1rem;">
+            <input type="text" id="mst-audit-search" class="form-input"
+              placeholder="Search actions, users, or details..." style="max-width: 400px;"
+              oninput="loadMasterAuditLogs()">
+          </div>
+
+          <div class="table-responsive">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Timestamp</th>
+                  <th>User Type</th>
+                  <th>User Name</th>
+                  <th>Action</th>
+                  <th>Entity</th>
+                  <th>Details</th>
+                </tr>
+              </thead>
+              <tbody id="mst-audit-table-body"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 12: REGISTRATIONS MANAGEMENT (EVENT-WISE) -->
+      <div id="tab-mst-registrations" class="tab-content">
+        <div id="mst-regs-list-view" class="card">
+          <div class="card-header">
+            <div>
+              <h3 class="card-title">📋 Event-Wise Registered Students</h3>
+              <p style="color: var(--slate-600); font-size: 0.85rem;">Click any event below to open its college-by-college registered student list (3 slots max per college for single items).</p>
+            </div>
+            <button onclick="loadMasterRegistrations()" class="btn btn-outline btn-sm">🔄 Refresh</button>
+          </div>
+          <div class="table-responsive">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Code</th>
+                  <th>Event Name</th>
+                  <th>Category</th>
+                  <th>Type</th>
+                  <th>Schedule &amp; Venue</th>
+                  <th>Registrations</th>
+                  <th>Admitted</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="mst-registrations-table-body"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Next Page View: Selected Event Registered Students by College -->
+        <div id="mst-regs-roster-view" style="display: none;">
+          <div id="mst-regs-roster-container"></div>
+        </div>
+      </div>
+
+      <!-- TAB 13: LEADERBOARD -->
+      <div id="tab-mst-leaderboard" class="tab-content">
+        <div class="card">
+          <div class="card-header" style="flex-wrap: wrap; gap: 8px;">
+            <h3 class="card-title">🏆 Real-Time Festival Standings</h3>
+            <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+              <button type="button" onclick="Meliora.downloadPdf('/api/public/leaderboard/pdf?type=college', 'meliora_leaderboard_college.pdf')" class="btn btn-gold btn-sm">📄 Download Leaderboard PDF</button>
+              <button type="button" onclick="Meliora.downloadPdf('/api/public/leaderboard/pdf?type=individual', 'meliora_individual_results.pdf')" class="btn btn-primary btn-sm">📄 Individual Result PDF</button>
+              <button type="button" onclick="Meliora.downloadPdf('/api/public/results/pdf', 'meliora_overall_results.pdf')" class="btn btn-outline btn-sm">📄 Event Results PDF</button>
+              <button onclick="loadMasterLeaderboard()" class="btn btn-outline btn-sm">🔄 Refresh</button>
+            </div>
+          </div>
+          <div class="table-responsive">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th rowspan="2" class="pt-col-rank" style="width: 70px; vertical-align: middle;">Rank</th>
+                  <th rowspan="2" class="pt-col-college" style="vertical-align: middle;">College</th>
+                  <th colspan="3" class="pt-head-single" style="text-align: center;">Single Items</th>
+                  <th colspan="3" class="pt-head-group" style="text-align: center;">Group Items</th>
+                  <th colspan="3" class="pt-head-grades" style="text-align: center;">Grades</th>
+                  <th rowspan="2" class="pt-head-total" style="text-align: right; font-weight: 800; vertical-align: middle;">Total</th>
+                </tr>
+                <tr>
+                  <th class="pt-subhead-single" style="text-align: center; font-size: 0.78rem;">1st Prize</th>
+                  <th class="pt-subhead-single" style="text-align: center; font-size: 0.78rem;">2nd Prize</th>
+                  <th class="pt-subhead-single pt-subhead-single-last" style="text-align: center; font-size: 0.78rem;">3rd Prize</th>
+                  <th class="pt-subhead-group" style="text-align: center; font-size: 0.78rem;">1st Prize</th>
+                  <th class="pt-subhead-group" style="text-align: center; font-size: 0.78rem;">2nd Prize</th>
+                  <th class="pt-subhead-group pt-subhead-group-last" style="text-align: center; font-size: 0.78rem;">3rd Prize</th>
+                  <th class="pt-subhead-grades" style="text-align: center; font-size: 0.78rem;">Grade A</th>
+                  <th class="pt-subhead-grades" style="text-align: center; font-size: 0.78rem;">Grade B</th>
+                  <th class="pt-subhead-grades pt-subhead-grades-last" style="text-align: center; font-size: 0.78rem;">Grade C</th>
+                </tr>
+              </thead>
+              <tbody id="mst-leaderboard-table-body"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- MODALS -->
+    <!-- Create / Edit College Modal -->
+    <div id="modal-create-college" class="modal-overlay">
+      <div class="modal-container" style="max-width: 500px;">
+        <h3 class="card-title" id="modal-college-title" style="margin-bottom: 1rem;">Add Participating College</h3>
+        <form id="form-create-college">
+          <input type="hidden" id="col-edit-id" value="">
+          <div class="form-group">
+            <label class="form-label">College Code (Unique) *</label>
+            <input type="text" id="new-col-code" class="form-input" placeholder="e.g. SHC" required
+              style="text-transform: uppercase;">
+          </div>
+          <div class="form-group">
+            <label class="form-label">College Name *</label>
+            <input type="text" id="new-col-name" class="form-input" placeholder="e.g. Sacred Heart College" required>
+          </div>
+          <div class="form-group">
+            <label class="form-label">City / Eparchy *</label>
+            <input type="text" id="new-col-city" class="form-input" placeholder="e.g. Thevara" required>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Contact Email</label>
+            <input type="email" id="new-col-email" class="form-input">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Contact Phone</label>
+            <input type="text" id="new-col-phone" class="form-input">
+          </div>
+          <div style="display: flex; justify-content: flex-end; gap: 10px; margin-top: 1.5rem;">
+            <button type="button" onclick="document.getElementById('modal-create-college').classList.remove('active')"
+              class="btn btn-outline btn-sm">Cancel</button>
+            <button type="submit" id="btn-save-college" class="btn btn-primary btn-sm">Save College</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- Create / Edit Event Modal -->
+    <div id="modal-create-event" class="modal-overlay">
+      <div class="modal-container" style="max-width: 640px;">
+        <h3 class="card-title" id="modal-event-title" style="margin-bottom: 1rem;">Create Festival Event</h3>
+        <form id="form-create-event">
+          <input type="hidden" id="ev-edit-id" value="">
+          <div class="grid-2">
+            <div class="form-group">
+              <label class="form-label">Event Code *</label>
+              <input type="text" id="ev-code" class="form-input" placeholder="e.g. LIT-06" required
+                style="text-transform: uppercase;">
+            </div>
+            <div class="form-group">
+              <label class="form-label">Event Name *</label>
+              <input type="text" id="ev-name" class="form-input" placeholder="e.g. Essay Writing" required>
+            </div>
+          </div>
+          <div class="grid-3">
+            <div class="form-group">
+              <label class="form-label">Fest Category *</label>
+              <select id="ev-cat" class="form-select" required>
+                <option value="literary">Literary Fest – Day 1</option>
+                <option value="arts">Arts Fest – Day 2</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Item Type *</label>
+              <select id="ev-type" class="form-select" required>
+                <option value="individual">Individual</option>
+                <option value="group">Group</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Registration Status *</label>
+              <select id="ev-status" class="form-select" required>
+                <option value="open">Open</option>
+                <option value="closed">Closed</option>
+                <option value="upcoming">Upcoming</option>
+              </select>
+            </div>
+          </div>
+          <div class="grid-3">
+            <div class="form-group">
+              <label class="form-label">Date *</label>
+              <input type="date" id="ev-date" class="form-input" value="2026-11-20" required>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Time *</label>
+              <input type="text" id="ev-time" class="form-input" value="10:00 AM" required>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Venue / Location *</label>
+              <input type="text" id="ev-venue" class="form-input" placeholder="e.g. Auditorium Hall C" required>
+            </div>
+          </div>
+          <div class="grid-2">
+            <div class="form-group">
+              <label class="form-label">Fee (₹)</label>
+              <input type="number" step="10" id="ev-fee" class="form-input" value="100.0">
+            </div>
+            <div class="form-group">
+              <label class="form-label">Max Team Size (For Group)</label>
+              <input type="number" id="ev-team-size" class="form-input" value="1">
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Description</label>
+            <textarea id="ev-desc" class="form-textarea" rows="2"></textarea>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Rules</label>
+            <textarea id="ev-rules" class="form-textarea" rows="2"></textarea>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Instructions</label>
+            <textarea id="ev-instructions" class="form-textarea" rows="2"></textarea>
+          </div>
+          <div style="display: flex; justify-content: flex-end; gap: 10px; margin-top: 1.5rem;">
+            <button type="button" onclick="document.getElementById('modal-create-event').classList.remove('active')"
+              class="btn btn-outline btn-sm">Cancel</button>
+            <button type="submit" id="btn-save-event" class="btn btn-primary btn-sm">Save Event</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- Create / Edit Support Contact Modal -->
+    <div id="modal-support-contact" class="modal-overlay">
+      <div class="modal-container" style="max-width: 500px;">
+        <h3 class="card-title" id="modal-support-title" style="margin-bottom: 1rem;">Add Support Contact</h3>
+        <form id="form-support-contact">
+          <input type="hidden" id="sup-edit-id" value="">
+          <div class="form-group">
+            <label class="form-label">Contact Name *</label>
+            <input type="text" id="sup-name" class="form-input" placeholder="e.g. Fr. John Doe" required>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Role / Title *</label>
+            <input type="text" id="sup-role" class="form-input" placeholder="e.g. Festival Helpdesk Coordinator" required>
+          </div>
+          <div class="grid-2">
+            <div class="form-group">
+              <label class="form-label">Phone *</label>
+              <input type="text" id="sup-phone" class="form-input" placeholder="e.g. +91 98765 43210" required>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Email</label>
+              <input type="email" id="sup-email" class="form-input" placeholder="e.g. help@meliora.org">
+            </div>
+          </div>
+          <div class="grid-2">
+            <div class="form-group">
+              <label class="form-label">Available Hours</label>
+              <input type="text" id="sup-hours" class="form-input" placeholder="e.g. 9:00 AM - 6:00 PM">
+            </div>
+            <div class="form-group">
+              <label class="form-label">Display Order</label>
+              <input type="number" id="sup-order" class="form-input" value="1" min="1">
+            </div>
+          </div>
+          <div style="display: flex; justify-content: flex-end; gap: 10px; margin-top: 1.5rem;">
+            <button type="button" onclick="document.getElementById('modal-support-contact').classList.remove('active')"
+              class="btn btn-outline btn-sm">Cancel</button>
+            <button type="submit" id="btn-save-support" class="btn btn-primary btn-sm">Save Contact</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- Create / Edit College Portal User Modal -->
+    <div id="modal-create-admin" class="modal-overlay">
+      <div class="modal-container" style="max-width: 470px;">
+        <h3 class="card-title" id="modal-admin-title" style="margin-bottom: 1rem;">Create College Portal User</h3>
+        <form id="form-create-admin">
+          <input type="hidden" id="adm-edit-id" value="">
+          <div class="form-group">
+            <label class="form-label">Login Username *</label>
+            <input type="text" id="adm-new-user" class="form-input" placeholder="e.g. alphonsa_admin" required>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Admin Name / Desk Title *</label>
+            <input type="text" id="adm-new-name" class="form-input" placeholder="e.g. Alphonsa College Coordinator" required>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Assigned College *</label>
+            <select id="adm-college-id" class="form-select" required>
+              <option value="">-- Select College --</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label" id="adm-pass-label">Password *</label>
+            <input type="password" id="adm-new-pass" class="form-input" required>
+          </div>
+          <div style="display: flex; justify-content: flex-end; gap: 10px; margin-top: 1.5rem;">
+            <button type="button" onclick="document.getElementById('modal-create-admin').classList.remove('active')"
+              class="btn btn-outline btn-sm">Cancel</button>
+            <button type="submit" id="btn-save-admin" class="btn btn-primary btn-sm">Create User</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- Screenshot Image Viewer Modal -->
+    <div id="modal-view-screenshot" class="modal-overlay">
+      <div class="modal-container" style="max-width: 600px; text-align: center;">
+        <h3 class="card-title" id="shot-modal-title" style="margin-bottom: 10px;">Payment Proof</h3>
+        <img id="shot-modal-img" src="" alt="Proof"
+          style="max-width: 100%; max-height: 480px; border-radius: 8px; border: 1px solid #cbd5e1; margin-bottom: 15px;">
+        <div style="display: flex; justify-content: center; gap: 10px;">
+          <button onclick="document.getElementById('modal-view-screenshot').classList.remove('active')"
+            class="btn btn-outline btn-sm">Close</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Upload Payment QR Modal -->
+    <div id="modal-upload-payment-qr" class="modal-overlay">
+      <div class="modal-container" style="max-width: 580px;">
+        <div class="card-header" style="margin-bottom: 1rem;">
+          <h3 class="card-title">📤 Upload &amp; Activate Payment QR Code</h3>
+          <button onclick="closeUploadPaymentQRModal()"
+            style="border: none; background: none; font-size: 20px; cursor: pointer;">&times;</button>
+        </div>
+
+        <form id="form-upload-payment-qr" onsubmit="event.preventDefault(); submitActivatePaymentQR();">
+          <div class="form-group">
+            <label class="form-label">Select QR Code Image (GPay / PhonePe / BHIM) *</label>
+            <input type="file" id="qr-upload-file-input" class="form-input"
+              accept="image/png, image/jpeg, image/jpg, image/webp" required onchange="handleQRFileSelect(event)">
+            <small style="color: var(--slate-600); font-size: 0.78rem;">
+              Supported image formats: PNG, JPG, JPEG, WEBP (Maximum size: 5 MB).
+            </small>
+          </div>
+
+          <!-- Live Preview before Activation -->
+          <div id="qr-live-preview-box"
+            style="display: none; background: var(--slate-50); border: 2px dashed var(--gold-primary); border-radius: 10px; padding: 1.25rem; text-align: center; margin-bottom: 1.25rem;">
+            <div style="font-size: 0.8rem; font-weight: 700; color: var(--navy-primary); margin-bottom: 8px;">
+              🔍 Preview Before Activation
+            </div>
+            <img id="qr-upload-preview-img" src="" alt="Preview"
+              style="max-width: 200px; max-height: 200px; border-radius: 8px; border: 1px solid #cbd5e1; box-shadow: var(--shadow-sm); margin: 0 auto 10px;">
+            <div id="qr-upload-preview-meta" style="font-size: 0.78rem; color: var(--slate-600);"></div>
+          </div>
+
+          <div class="grid-2">
+            <div class="form-group">
+              <label class="form-label">QR Version Tag *</label>
+              <input type="text" id="qr-upload-version" class="form-input" placeholder="e.g. v1.1" required>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Associated UPI ID *</label>
+              <input type="text" id="qr-upload-upi" class="form-input" placeholder="e.g. meliora.artsfest@csmbank"
+                required>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">Admin Notes / Remarks</label>
+            <input type="text" id="qr-upload-notes" class="form-input"
+              placeholder="e.g. Official Google Pay QR for Festival Secretariat">
+          </div>
+
+          <div class="security-banner" style="margin-top: 10px; margin-bottom: 1.25rem; font-size: 0.8rem;">
+            <span>ℹ️</span>
+            <div>
+              <strong>QR Replacement Rule:</strong> Activating this QR will immediately replace the current official
+              festival QR on all future student payment pages. The previous QR remains saved in history.
+            </div>
+          </div>
+
+          <div style="display: flex; justify-content: flex-end; gap: 10px;">
+            <button type="button" onclick="closeUploadPaymentQRModal()" class="btn btn-outline btn-sm">Cancel</button>
+            <button type="submit" id="btn-submit-activate-qr" class="btn btn-gold btn-sm">
+              🚀 Activate New QR
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- Confirm Student Edit Modal -->
+    <div id="modal-confirm-student-edit" class="modal-overlay">
+      <div class="modal-container" style="max-width: 520px;">
+        <h3 class="card-title" style="margin-bottom: 0.75rem; color: var(--navy-primary);">
+          ⚠️ Confirm Student Details Update
+        </h3>
+        <p style="color: var(--slate-600); font-size: 0.85rem; margin-bottom: 1rem;">
+          Please review the field modifications for student <strong id="confirm-edt-reg-no"></strong> before saving:
+        </p>
+
+        <div id="confirm-edt-diff-container" style="max-height: 240px; overflow-y: auto; margin-bottom: 1.25rem;">
+          <!-- Diff items dynamically generated -->
+        </div>
+
+        <div id="confirm-edt-college-notice"
+          style="display: none; background: #fffbeb; border-left: 4px solid #f59e0b; padding: 10px; border-radius: 4px; font-size: 0.8rem; color: #92400e; margin-bottom: 1.25rem;">
+          <strong>College Change Notice:</strong> Transferring this student's college will automatically update their
+          registered individual events to the new college and will check college quotas.
+        </div>
+
+        <div style="display: flex; justify-content: flex-end; gap: 10px;">
+          <button type="button"
+            onclick="document.getElementById('modal-confirm-student-edit').classList.remove('active')"
+            class="btn btn-outline btn-sm">
+            Go Back &amp; Edit
+          </button>
+          <button type="button" onclick="proceedSaveStudentEdit()" id="btn-confirm-save-proceed"
+            class="btn btn-gold btn-sm">
+            ✓ Yes, Save Changes
+          </button>
+        </div>
+      </div>
+    </div>
+
+  </main>
+
+  <script src="/static/js/api.js?v=2041"></script>
+  <script src="/static/js/roster.js?v=2041"></script>
+  <script src="/static/js/master.js?v=2041"></script>
+</body>
+
+</html>

@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>College Portal – MELIORA 2K27 | കലോത്സവം</title>
+  <link rel="stylesheet" href="/static/css/meliora.css?v=2041">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link
+    href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800;900&family=Noto+Serif+Malayalam:wght@600;700;800;900&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+    rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+    }
+
+    .tab-content {
+      display: none;
+    }
+
+    .tab-content.active {
+      display: block;
+    }
+  </style>
+</head>
+
+<body>
+  <!-- Global CSM Official Logo Background Watermark (20% Transparency) -->
+  <div class="csm-global-watermark" aria-hidden="true"></div>
+
+  <!-- Top Navbar -->
+  <header class="navbar">
+    <div class="nav-container">
+      <div class="topbar-left">
+        <a href="/" class="topbar-csm-link" title="Catholic Students Movement">
+          <img src="/static/images/csm_logo.png" alt="CSM Official Emblem" class="brand-csm-emblem">
+        </a>
+      </div>
+
+      <div class="topbar-center">
+        <a href="/" class="topbar-center-link">
+          <h1 class="topbar-fest-title">MELIORA 2K27</h1>
+          <span class="topbar-center-subtitle">CATHOLIC STUDENTS MOVEMENT • COLLEGE PORTAL</span>
+        </a>
+      </div>
+
+      <div class="topbar-right">
+        <span class="topbar-portal-badge admin">🏫 College Portal</span>
+        <div id="admin-nav-user" style="display: none; align-items: center; gap: 10px;">
+          <span id="nav-admin-name" class="topbar-user-pill"></span>
+          <button id="admin-logout-btn" class="btn-topbar-logout">
+            🚪 Logout
+          </button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="main-wrapper">
+
+    <!-- 1. COLLEGE PORTAL LOGIN VIEW -->
+    <div id="admin-login-view" style="display: none;">
+      <div class="auth-card">
+        <div class="auth-card-header">
+          <div style="font-size: 32px; margin-bottom: 6px;">🏫</div>
+          <span class="auth-card-badge">CSM INTER-EPARCHIAL • MELIORA 2K27</span>
+          <h2 class="auth-card-title">College Portal Login</h2>
+          <p class="auth-card-subtitle">Sign in with your college portal username and password assigned by the Master Administrator.</p>
+        </div>
+
+        <div class="auth-card-body">
+          <div id="admin-login-err"
+            style="display: none; background: var(--danger-bg); color: var(--danger-text); padding: 12px 14px; border-radius: 8px; font-size: 0.88rem; margin-bottom: 1.25rem; border-left: 4px solid var(--crimson-primary);">
+          </div>
+
+          <form id="admin-login-form">
+            <div class="form-group">
+              <label class="form-label" for="admin-user">Username *</label>
+              <input type="text" id="admin-user" class="form-input" placeholder="e.g. college_admin" required
+                style="font-weight: 600;">
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="admin-pass">Password *</label>
+              <input type="password" id="admin-pass" class="form-input" placeholder="••••••••" required>
+            </div>
+            <button type="submit" id="admin-login-btn" class="btn btn-gold"
+              style="width: 100%; padding: 0.8rem; margin-top: 10px; font-size: 0.95rem; font-weight: 800; font-family: 'Cinzel', serif; letter-spacing: 1.5px; text-transform: uppercase;">
+              Sign In to College Portal →
+            </button>
+          </form>
+        </div>
+      </div>
+    </div>
+
+    <!-- 2. COLLEGE PORTAL DASHBOARD -->
+    <div id="admin-dashboard-view" style="display: none;">
+
+      <!-- Scoped College Identity Banner -->
+      <div id="college-scope-banner" class="card"
+        style="margin-bottom: 1.25rem; padding: 1.1rem 1.5rem; border-left: 5px solid var(--gold-primary); display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
+        <div>
+          <span style="font-size: 0.72rem; font-weight: 800; text-transform: uppercase; letter-spacing: 1.2px; color: var(--gold-dark); display: block;">
+            Assigned Institution
+          </span>
+          <h2 id="college-banner-title" style="margin: 2px 0 0; font-size: 1.35rem; color: var(--navy-primary);">
+            College Portal
+          </h2>
+        </div>
+        <span id="college-banner-coordinator" class="badge badge-grade">College Coordinator Desk</span>
+      </div>
+
+      <!-- Top Tabs Header -->
+      <nav class="tabs-header">
+        <button class="tab-btn active" data-tab="tab-adm-stats">📊 Dashboard</button>
+        <button class="tab-btn" data-tab="tab-adm-events">📋 Event Registrations</button>
+        <button class="tab-btn" data-tab="tab-adm-participants">👥 College Students</button>
+        <button class="tab-btn" data-tab="tab-adm-results">🏅 Overall &amp; Event-wise Results</button>
+        <button class="tab-btn" data-tab="tab-adm-leaderboards">🏆 Leaderboard</button>
+      </nav>
+
+      <!-- TAB 1: DASHBOARD STATS & COLLEGE REGISTRATIONS -->
+      <div id="tab-adm-stats" class="tab-content active">
+        <div class="grid-4" style="margin-bottom: 1.5rem;">
+          <div class="stat-box">
+            <div class="stat-icon" style="background: #eff6ff; color: #2563eb;">🎓</div>
+            <div>
+              <div class="stat-val" id="stat-total-students">0</div>
+              <div class="stat-lbl">College Students</div>
+            </div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-icon" style="background: #fdf2f8; color: #db2777;">🎤</div>
+            <div>
+              <div class="stat-val" id="stat-ind-regs">0</div>
+              <div class="stat-lbl">Single Item Entries</div>
+            </div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-icon" style="background: #fffbeb; color: #d97706;">👥</div>
+            <div>
+              <div class="stat-val" id="stat-grp-regs">0</div>
+              <div class="stat-lbl">Group Team Entries</div>
+            </div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-icon" style="background: #ecfdf5; color: #059669;">📝</div>
+            <div>
+              <div class="stat-val" id="stat-total-regs">0</div>
+              <div class="stat-lbl">Total Registrations</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header" style="flex-wrap: wrap; gap: 8px;">
+            <div>
+              <h3 class="card-title">📝 Event Registrations from Your College</h3>
+              <p style="font-size: 0.85rem; color: var(--slate-600);">All confirmed individual and group event entries registered by students of your college.</p>
+            </div>
+            <button onclick="loadAdminStats()" class="btn btn-outline btn-sm">🔄 Refresh</button>
+          </div>
+          <div class="table-responsive">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Reg Code</th>
+                  <th>Participant / Team</th>
+                  <th>Student ID</th>
+                  <th>Event</th>
+                  <th>Type</th>
+                  <th>Registered On</th>
+                </tr>
+              </thead>
+              <tbody id="college-registrations-body"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 2: EVENTS & COLLEGE ROSTER -->
+      <div id="tab-adm-events" class="tab-content">
+        <div id="adm-events-list-view" class="card">
+          <div class="card-header">
+            <div>
+              <h3 class="card-title">📋 Event-wise Registrations for Your College</h3>
+              <p style="color: var(--slate-600); font-size: 0.85rem;">Click any event below to view your college's registered students (3 slots max per single item, 1 team per group item) and download CSV/PDF.</p>
+            </div>
+            <button onclick="loadAdminEvents()" class="btn btn-outline btn-sm">🔄 Refresh</button>
+          </div>
+
+          <div class="table-responsive">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Code</th>
+                  <th>Event Name</th>
+                  <th>Category</th>
+                  <th>Type</th>
+                  <th>Schedule</th>
+                  <th>College Entries</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="admin-events-table-body"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Next Page View: Selected Event Registered Students (Scoped to College) -->
+        <div id="event-college-roster-view" style="display: none;">
+          <div id="adm-roster-page-container"></div>
+        </div>
+      </div>
+
+      <!-- TAB 3: COLLEGE STUDENTS & PARTICIPATIONS -->
+      <div id="tab-adm-participants" class="tab-content">
+        <div class="card">
+          <div class="card-header" style="flex-wrap: wrap; gap: 10px;">
+            <div>
+              <h3 class="card-title">👥 Registered Students from Your College</h3>
+              <p style="font-size: 0.85rem; color: var(--slate-600);">Showing students and their registered events for your college only.</p>
+            </div>
+            <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+              <input type="text" id="college-student-search" class="form-input" placeholder="Search by name or Reg No..." style="max-width: 240px;" oninput="filterCollegeStudents(this.value)">
+              <button onclick="loadAdminParticipants()" class="btn btn-outline btn-sm">🔄 Refresh</button>
+            </div>
+          </div>
+          <div class="table-responsive">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Reg No</th>
+                  <th>Student Name</th>
+                  <th>Gender</th>
+                  <th>Contact</th>
+                  <th>Individual Events</th>
+                  <th>Group Events</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody id="admin-participants-table-body"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 4: OVERALL & EVENT-WISE RESULTS -->
+      <div id="tab-adm-results" class="tab-content">
+        <div class="card">
+          <div class="card-header" style="flex-wrap: wrap; gap: 10px;">
+            <div>
+              <h3 class="card-title">🏅 Overall &amp; Event-wise Results</h3>
+              <p style="font-size: 0.85rem; color: var(--slate-600);">View the complete festival results table or filter by a specific event.</p>
+            </div>
+            <div style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center;">
+              <select id="adm-result-event-filter" class="form-select" style="max-width: 280px;" onchange="renderAdminFilteredResults()">
+                <option value="">All Events (Overall Table)</option>
+              </select>
+              <button type="button" onclick="downloadAdminResultsPdf()" class="btn btn-gold btn-sm">📄 Download Results PDF</button>
+              <button onclick="loadAdminOverallResults()" class="btn btn-outline btn-sm">🔄 Refresh</button>
+            </div>
+          </div>
+          <div id="admin-overall-results-container"></div>
+        </div>
+      </div>
+
+      <!-- TAB 5: LEADERBOARDS -->
+      <div id="tab-adm-leaderboards" class="tab-content">
+        <div class="card">
+          <div class="card-header" style="flex-wrap: wrap; gap: 8px;">
+            <h3 class="card-title">🏆 Overall Leaderboards</h3>
+            <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+              <button class="btn btn-outline btn-sm active" id="adm-btn-lb-col"
+                onclick="switchAdminLb('college')">College Standings</button>
+              <button class="btn btn-outline btn-sm" id="adm-btn-lb-male" onclick="switchAdminLb('male')">Male
+                Individual</button>
+              <button class="btn btn-outline btn-sm" id="adm-btn-lb-fem" onclick="switchAdminLb('female')">Female
+                Individual</button>
+              <button type="button" onclick="downloadAdminLeaderboardPdf()" class="btn btn-gold btn-sm">📄 Download PDF</button>
+              <button type="button" onclick="Meliora.downloadPdf('/api/public/leaderboard/pdf?type=individual', 'meliora_individual_results.pdf')" class="btn btn-primary btn-sm">📄 Individual Result PDF</button>
+            </div>
+          </div>
+          <div class="table-responsive">
+            <table class="data-table">
+              <tbody id="admin-leaderboard-body"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+  </main>
+
+  <script src="/static/js/api.js?v=2041"></script>
+  <script src="/static/js/roster.js?v=2041"></script>
+  <script src="/static/js/admin.js?v=2041"></script>
+</body>
+
+</html>

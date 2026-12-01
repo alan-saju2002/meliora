@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Student Registration – MELIORA 2K27 | കലോത്സവം</title>
+  <link rel="stylesheet" href="/static/css/meliora.css?v=2034">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link
+    href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800;900&family=Gayathri:wght@700&family=Noto+Serif+Malayalam:wght@600;700;800;900&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+    rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+    }
+
+    .main-wrapper {
+      animation: pageReveal 0.65s cubic-bezier(0.16, 1, 0.3, 1) both;
+    }
+
+    @keyframes pageReveal {
+      from {
+        opacity: 0.2;
+        transform: translateY(18px);
+      }
+
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .reg-card {
+      max-width: 620px;
+      margin: 2.5rem auto;
+      background: rgba(255, 255, 255, 0.88);
+      border-radius: var(--radius-lg);
+      border: 1px solid var(--slate-200);
+      box-shadow: 0 16px 40px rgba(7, 13, 30, 0.08);
+      overflow: hidden;
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      position: relative;
+      z-index: 1;
+    }
+
+    .reg-header {
+      background: rgba(248, 250, 252, 0.82);
+      color: #0b1935;
+      padding: 2.2rem 2rem 1.8rem;
+      text-align: center;
+      border-bottom: 2.5px solid var(--gold-primary);
+    }
+
+    .reg-body {
+      padding: 2.2rem;
+    }
+
+    .success-box {
+      background: #f8fafc;
+      border: 2px dashed #cbd5e1;
+      border-radius: 12px;
+      padding: 2rem;
+      text-align: center;
+      margin: 1.5rem 0;
+    }
+  </style>
+</head>
+
+<body>
+  <!-- Global CSM Official Logo Background Watermark (20% Transparency) -->
+  <div class="csm-global-watermark" aria-hidden="true"></div>
+
+  <!-- Header -->
+  <header class="navbar">
+    <div class="nav-container">
+      <div class="topbar-left">
+        <a href="/" class="topbar-csm-link" title="Catholic Students Movement">
+          <img src="/static/images/csm_logo.png" alt="CSM Official Emblem" class="brand-csm-emblem">
+        </a>
+      </div>
+
+      <div class="topbar-center">
+        <a href="/" class="topbar-center-link">
+          <h1 class="topbar-fest-title">MELIORA 2K27</h1>
+          <span class="topbar-center-subtitle">CATHOLIC STUDENTS MOVEMENT</span>
+        </a>
+      </div>
+
+      <div class="topbar-right">
+        <span class="topbar-portal-badge student">🎓 Student Registration</span>
+        <a href="/student" class="btn-topbar-action">
+          Existing Student Login →
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <main class="main-wrapper">
+    <div class="reg-card">
+      <div class="reg-header">
+        <div
+          style="font-size: 1.05rem; text-transform: uppercase; letter-spacing: 3px; color: #a16207; font-weight: 800; font-family: 'Cinzel', serif; margin-bottom: 6px; text-align: center;">
+          MELIORA 2K27
+        </div>
+        <h2
+          style="font-size: 1.85rem; margin: 0; font-weight: 900; font-family: 'Cinzel', serif; color: #0b1935; text-align: center;">
+          STUDENT REGISTRATION
+        </h2>
+      </div>
+
+      <div class="reg-body">
+        <!-- Registration Closed Notice (Shown when Master closes registration) -->
+        <div id="reg-closed-banner" style="display: none; text-align: center; padding: 2rem 1rem;">
+          <div style="font-size: 2.5rem; margin-bottom: 0.75rem;">🔒</div>
+          <h3 style="color: var(--crimson-primary); margin-bottom: 0.5rem;">Registrations Closed</h3>
+          <p id="reg-closed-message" style="color: var(--slate-700); font-size: 0.95rem; margin-bottom: 1.5rem;"></p>
+          <div style="display: flex; justify-content: center; gap: 10px; flex-wrap: wrap;">
+            <a href="/student" class="btn btn-primary btn-sm">Existing Student Login →</a>
+            <a href="/" class="btn btn-outline btn-sm">Return Home</a>
+          </div>
+        </div>
+
+        <!-- Error alert -->
+        <div id="error-alert"
+          style="display: none; background: var(--danger-bg); color: var(--danger-text); padding: 12px 16px; border-radius: 8px; margin-bottom: 1.5rem; font-size: 0.9rem; border-left: 4px solid var(--crimson-primary);">
+        </div>
+
+        <!-- Registration Form -->
+        <form id="student-reg-form">
+          <div class="form-group">
+            <label class="form-label" for="name">Full Name (as per College ID) *</label>
+            <input type="text" id="name" class="form-input" placeholder="Enter Full Name" required>
+          </div>
+
+          <div class="grid-2">
+            <div class="form-group">
+              <label class="form-label" for="phone">Phone Number (10 Digits) *</label>
+              <input type="tel" id="phone" class="form-input" placeholder="Enter 10-Digit Mobile Number" required>
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="gender">Gender *</label>
+              <select id="gender" class="form-select" required>
+                <option value="">Select Gender</option>
+                <option value="Male">Male</option>
+                <option value="Female">Female</option>
+                <option value="Other">Other</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="college_id">College *</label>
+            <select id="college_id" class="form-select" required>
+              <option value="">Select College</option>
+            </select>
+          </div>
+
+          <button type="submit" id="submit-btn" class="btn btn-gold"
+            style="width: 100%; padding: 0.8rem; font-size: 1rem; margin-top: 1.5rem;">
+            Complete Registration
+          </button>
+        </form>
+
+        <!-- Registration Success View (Hidden Initially) -->
+        <div id="success-view" style="display: none;">
+          <div style="text-align: center; margin-bottom: 1.5rem;">
+            <div
+              style="width: 64px; height: 64px; border-radius: 50%; background: #ecfdf5; color: #059669; display: flex; align-items: center; justify-content: center; font-size: 32px; margin: 0 auto 1rem;">
+              ✓
+            </div>
+            <h3 style="font-size: 1.6rem; color: var(--navy-primary); margin-bottom: 6px; letter-spacing: 1px;">MELIORA
+              REGISTRATION SUCCESSFUL!</h3>
+            <p style="color: var(--slate-700); font-size: 1rem; font-weight: 600;">
+              Your registration number is your student login ID.
+            </p>
+          </div>
+
+          <div class="success-box">
+            <div
+              style="font-size: 0.8rem; font-weight: 700; color: var(--slate-600); text-transform: uppercase; letter-spacing: 1.5px; margin-bottom: 6px;">
+              Permanent Registration Number
+            </div>
+            <div id="disp-reg-no"
+              style="font-size: 3.5rem; font-weight: 900; color: var(--gold-dark); letter-spacing: 3px; font-family: monospace;">
+              A101
+            </div>
+            <div style="font-size: 0.82rem; color: var(--slate-600); margin-top: 6px;">
+              Use your Name, College, and Registration Number to log in to your student dashboard. Never share this pass.
+            </div>
+          </div>
+
+          <table class="data-table" style="margin-bottom: 1.5rem;">
+            <tr>
+              <th style="width: 40%;">Student Name</th>
+              <td id="disp-name" style="font-weight: 700;">-</td>
+            </tr>
+            <tr>
+              <th>College</th>
+              <td id="disp-college">-</td>
+            </tr>
+            <tr>
+              <th>Phone Number</th>
+              <td id="disp-phone">-</td>
+            </tr>
+          </table>
+
+          <div style="display: flex; gap: 10px;">
+            <button id="login-direct-btn" class="btn btn-primary" style="flex: 1; padding: 0.8rem;">
+              Continue to Student Login →
+            </button>
+            <a href="/" class="btn btn-outline" style="padding: 0.8rem;">Return Home</a>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </main>
+
+  <script src="/static/js/api.js?v=2040"></script>
+  <script>
+    let registeredSessionToken = "";
+
+    async function loadColleges() {
+      const select = document.getElementById("college_id");
+      try {
+        const data = await Meliora.get("/api/public/colleges");
+        select.innerHTML = '<option value="">Select College</option>' +
+          (data.colleges || []).map(c => `<option value="${c.id}">${c.name}</option>`).join("");
+      } catch (err) {
+        select.innerHTML = '<option value="">Failed to load colleges</option>';
+      }
+    }
+
+    document.getElementById("student-reg-form").onsubmit = async (e) => {
+      e.preventDefault();
+      const errBox = document.getElementById("error-alert");
+      const btn = document.getElementById("submit-btn");
+      errBox.style.display = "none";
+
+      const payload = {
+        name: document.getElementById("name").value.trim(),
+        phone: document.getElementById("phone").value.trim(),
+        gender: document.getElementById("gender").value,
+        college_id: parseInt(document.getElementById("college_id").value)
+      };
+
+      btn.disabled = true;
+      btn.innerText = "Registering & generating sequence number...";
+
+      try {
+        const resp = await Meliora.post("/api/student/register", payload);
+
+        // Show success view
+        document.getElementById("student-reg-form").style.display = "none";
+        document.getElementById("success-view").style.display = "block";
+
+        document.getElementById("disp-reg-no").innerText = resp.student.reg_no;
+        document.getElementById("disp-name").innerText = resp.student.name;
+        document.getElementById("disp-college").innerText = resp.student.college_name;
+        document.getElementById("disp-phone").innerText = resp.student.phone;
+
+        registeredSessionToken = resp.session_token;
+        Meliora.setToken(resp.session_token);
+        Meliora.setUser(resp.student);
+
+        Meliora.toast(`Registered successfully as ${resp.student.reg_no}!`, "success");
+      } catch (err) {
+        errBox.innerText = err.message;
+        errBox.style.display = "block";
+        btn.disabled = false;
+        btn.innerText = "Complete Registration";
+      }
+    };
+
+    document.getElementById("login-direct-btn").onclick = () => {
+      window.location.href = "/student";
+    };
+
+    async function checkRegistrationOpen() {
+      try {
+        const data = await Meliora.get("/api/public/festival-settings");
+        const s = data.settings || {};
+        if (s.registration_open === false) {
+          document.getElementById("student-reg-form").style.display = "none";
+          document.getElementById("reg-closed-message").innerText =
+            s.registration_closed_message || "Registrations are currently closed by the festival administration.";
+          document.getElementById("reg-closed-banner").style.display = "block";
+        }
+      } catch (e) {}
+    }
+
+    document.addEventListener("DOMContentLoaded", () => {
+      checkRegistrationOpen();
+      loadColleges();
+    });
+  </script>
+</body>
+
+</html>

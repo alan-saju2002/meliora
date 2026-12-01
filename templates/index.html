@@ -1,0 +1,472 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>കലോത്സവം – MELIORA 2K27 | CSM Inter-Eparchial Arts Fest</title>
+  <link rel="stylesheet" href="/static/css/meliora.css?v=2034">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link
+    href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800;900&family=Gayathri:wght@700&family=Noto+Serif+Malayalam:wght@600;700;800;900&family=Manjari:wght@400;700;900&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+    rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+    }
+
+    .font-malayalam {
+      font-family: 'Noto Serif Malayalam', 'Gayathri', 'Manjari', serif;
+    }
+
+    .hero-malayalam-subtitle {
+      font-family: 'Noto Serif Malayalam', 'Gayathri', 'Manjari', sans-serif;
+      font-size: 1.45rem;
+      font-weight: 800;
+      color: #fef08a;
+      letter-spacing: 0.5px;
+      margin-bottom: 0.6rem;
+      text-shadow: 0 2px 10px rgba(0, 0, 0, 0.5);
+    }
+
+    .hero-banner {
+      background: radial-gradient(circle at 50% 45%, #5a0207 0%, #320004 55%, #160002 100%);
+      color: #ffffff;
+      padding: 0 1rem;
+      text-align: center;
+      position: relative;
+      overflow: hidden;
+      border-bottom: 3px solid var(--gold-primary);
+    }
+
+    .hero-pattern {
+      position: absolute;
+      inset: 0;
+      opacity: 0.7;
+      background-image: repeating-linear-gradient(
+        90deg,
+        rgba(0, 0, 0, 0.25) 0px,
+        rgba(0, 0, 0, 0.02) 38px,
+        rgba(155, 12, 18, 0.14) 76px,
+        rgba(0, 0, 0, 0.28) 114px
+      );
+      pointer-events: none;
+    }
+
+    .hero-poster-wrap {
+      max-width: 720px;
+      margin: 0 auto;
+      position: relative;
+      z-index: 2;
+    }
+
+    .hero-poster-img {
+      display: block;
+      margin: 0 auto;
+      width: auto;
+      max-width: 100%;
+      max-height: 480px;
+      height: auto;
+      object-fit: contain;
+      -webkit-mask-image: linear-gradient(to right, transparent 0%, #000 5%, #000 95%, transparent 100%);
+      mask-image: linear-gradient(to right, transparent 0%, #000 5%, #000 95%, transparent 100%);
+    }
+
+    .portal-card {
+      background: #ffffff;
+      border-radius: var(--radius-lg);
+      border: 1px solid var(--slate-200);
+      box-shadow: var(--shadow-md);
+      padding: 2.2rem 1.8rem;
+      text-align: center;
+      transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .portal-card:hover {
+      transform: translateY(-6px);
+      box-shadow: var(--shadow-xl);
+      border-color: var(--gold-vibrant);
+    }
+
+    .topbar-left,
+    .topbar-right {
+      flex: 1.6;
+    }
+
+    .topbar-center {
+      flex: 1.2;
+    }
+
+    .topbar-right {
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+  </style>
+</head>
+
+<body>
+  <!-- Global CSM Official Logo Background Watermark (20% Transparency) -->
+  <div class="csm-global-watermark" aria-hidden="true"></div>
+
+  <!-- Navigation Bar -->
+  <header class="navbar">
+    <div class="nav-container">
+      <div class="topbar-left">
+        <a href="/" class="topbar-csm-link" title="Catholic Students Movement">
+          <img src="/static/images/csm_logo.png" alt="CSM Official Emblem" class="brand-csm-emblem">
+        </a>
+      </div>
+
+      <div class="topbar-center">
+        <a href="/" class="topbar-center-link">
+          <h1 class="topbar-fest-title">MELIORA 2K27</h1>
+          <span class="topbar-center-subtitle">CATHOLIC STUDENTS MOVEMENT</span>
+        </a>
+      </div>
+
+      <div class="topbar-right">
+        <a href="/register" class="btn-topbar-action-gold">Student Registration</a>
+        <a href="/student" class="btn-topbar-action">Student Login</a>
+        <a href="/college" class="btn-topbar-action">College Login</a>
+      </div>
+    </div>
+  </header>
+
+  <!-- Hero Banner -->
+  <section class="hero-banner">
+    <div class="hero-pattern"></div>
+    <div class="hero-poster-wrap">
+      <img
+        src="/static/images/hero_kalolsavam_banner.png"
+        alt="CSM Inter Eparchial Council 2026-2027 – കലോത്സവം – MELIORA 2K27 – 2027 January 16 &amp; January 30"
+        class="hero-poster-img"
+      >
+      <div id="hero-reg-closed-banner" style="display: none; max-width: 620px; margin: 0.75rem auto 1rem; padding: 12px 20px; border-radius: 10px; background: rgba(153, 27, 27, 0.88); border: 1px solid #fca5a5; color: #ffffff; font-weight: 700; font-size: 0.92rem;"></div>
+    </div>
+  </section>
+
+  <main class="main-wrapper" style="margin-top: 2rem;">
+
+    <!-- Official Competition Events Showcase -->
+    <div class="card" style="margin-bottom: 2.5rem; border-top: 4px solid var(--gold-vibrant);">
+      <div class="card-header" style="flex-wrap: wrap; gap: 10px;">
+        <div>
+          <h3 class="card-title">🎭 Official Competition Events</h3>
+          <p id="events-showcase-subtitle" style="color: var(--slate-600); font-size: 0.85rem; margin-top: 3px;">
+            Full schedule, venue, and item limits for MELIORA 2K27.
+          </p>
+        </div>
+        <div style="display: flex; gap: 10px;">
+          <a href="/register" id="btn-register-student-hero" class="btn btn-gold btn-sm">Register as Student →</a>
+        </div>
+      </div>
+
+      <!-- Category Filter Pills -->
+      <div style="display: flex; gap: 8px; margin-bottom: 1.5rem; flex-wrap: wrap;">
+        <button type="button" class="btn btn-primary btn-sm" id="tab-btn-lit"
+          onclick="filterPublicEventsCategory('literary')">
+          📖 Day 1: Literary Fest
+        </button>
+        <button type="button" class="btn btn-outline btn-sm" id="tab-btn-arts-ind"
+          onclick="filterPublicEventsCategory('arts_single')">
+          🎤 Day 2: Arts Fest Single Items
+        </button>
+        <button type="button" class="btn btn-outline btn-sm" id="tab-btn-arts-grp"
+          onclick="filterPublicEventsCategory('arts_group')">
+          👥 Day 2: Arts Fest Group Items
+        </button>
+      </div>
+
+      <!-- Events Grid -->
+      <div class="grid-3" id="public-events-showcase-grid">
+        <div style="text-align: center; padding: 2rem; color: var(--slate-600); grid-column: 1 / -1;">
+          Loading official competition items and fees...
+        </div>
+      </div>
+    </div>
+
+    <!-- Live Festival College Leaderboard Section -->
+    <div class="card">
+      <div class="card-header">
+        <div>
+          <h3 class="card-title">🏆 Overall College Leaderboard</h3>
+          <p style="color: var(--slate-600); font-size: 0.85rem; margin-top: 3px;">
+            Live standings based on published competition results. Changes in scoring configuration update dynamically.
+          </p>
+        </div>
+        <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+          <button type="button" onclick="Meliora.downloadPdf('/api/public/leaderboard/pdf?type=college', 'meliora_leaderboard_college.pdf')" class="btn btn-gold btn-sm">📄 Leaderboard PDF</button>
+          <button type="button" onclick="Meliora.downloadPdf('/api/public/leaderboard/pdf?type=individual', 'meliora_individual_results.pdf')" class="btn btn-primary btn-sm">📄 Individual Result PDF</button>
+          <button onclick="loadPublicLeaderboard()" class="btn btn-outline btn-sm">🔄 Refresh Standings</button>
+        </div>
+      </div>
+
+      <div class="table-responsive">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th rowspan="2" class="pt-col-rank" style="width: 70px; vertical-align: middle;">Rank</th>
+              <th rowspan="2" class="pt-col-college" style="vertical-align: middle;">College</th>
+              <th colspan="3" class="pt-head-single" style="text-align: center;">Single Items</th>
+              <th colspan="3" class="pt-head-group" style="text-align: center;">Group Items</th>
+              <th colspan="3" class="pt-head-grades" style="text-align: center;">Grades</th>
+              <th rowspan="2" class="pt-head-total" style="text-align: right; font-weight: 800; vertical-align: middle;">Total</th>
+            </tr>
+            <tr>
+              <th class="pt-subhead-single" style="text-align: center; font-size: 0.78rem;">1st Prize</th>
+              <th class="pt-subhead-single" style="text-align: center; font-size: 0.78rem;">2nd Prize</th>
+              <th class="pt-subhead-single pt-subhead-single-last" style="text-align: center; font-size: 0.78rem;">3rd Prize</th>
+              <th class="pt-subhead-group" style="text-align: center; font-size: 0.78rem;">1st Prize</th>
+              <th class="pt-subhead-group" style="text-align: center; font-size: 0.78rem;">2nd Prize</th>
+              <th class="pt-subhead-group pt-subhead-group-last" style="text-align: center; font-size: 0.78rem;">3rd Prize</th>
+              <th class="pt-subhead-grades" style="text-align: center; font-size: 0.78rem;">Grade A</th>
+              <th class="pt-subhead-grades" style="text-align: center; font-size: 0.78rem;">Grade B</th>
+              <th class="pt-subhead-grades pt-subhead-grades-last" style="text-align: center; font-size: 0.78rem;">Grade C</th>
+            </tr>
+          </thead>
+          <tbody id="public-leaderboard-body">
+            <tr>
+              <td colspan="12" style="text-align: center; padding: 2rem; color: var(--slate-600); border: 1px solid #94a3b8;">
+                Loading live festival standings...
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Festival Support & Helpdesk -->
+    <div class="card">
+      <div class="card-header">
+        <h3 class="card-title">📞 Helpdesk</h3>
+      </div>
+      <div class="grid-3" id="support-contacts-container">
+        <!-- Rendered by JS -->
+      </div>
+    </div>
+  </main>
+
+  <!-- Footer -->
+  <footer class="footer">
+    <div
+      style="max-width: 1300px; margin: 0 auto; display: flex; flex-direction: column; align-items: center; gap: 8px;">
+      <p style="font-weight: 700; color: #f1f5f9; letter-spacing: 1px;">MELIORA – CSM INTER-EPARCHIAL ARTS FEST</p>
+      <p style="font-size: 0.8rem; color: #94a3b8;">
+        Central Registration &amp; Management Architecture • Permanent Student Identifier System
+      </p>
+      <p style="font-size: 0.75rem; color: #64748b;">
+        © 2026 CSM Secretariat. All rights reserved.
+      </p>
+    </div>
+  </footer>
+
+  <script src="/static/js/api.js?v=2040"></script>
+  <script>
+    async function loadPublicLeaderboard() {
+      const tbody = document.getElementById("public-leaderboard-body");
+      try {
+        const data = await Meliora.get("/api/public/leaderboard/colleges");
+        const list = data.leaderboard || [];
+
+        if (list.length === 0) {
+          tbody.innerHTML = `<tr><td colspan="12" style="text-align: center; padding: 2rem; color: var(--slate-600); border: 1px solid #94a3b8;">No colleges registered yet.</td></tr>`;
+          return;
+        }
+
+        tbody.innerHTML = list.map(c => `
+          <tr>
+            <td class="pt-col-rank">
+              <span class="badge ${c.rank === 1 ? 'badge-1st' : c.rank === 2 ? 'badge-2nd' : c.rank === 3 ? 'badge-3rd' : 'badge-pending'}">
+                #${c.rank}
+              </span>
+            </td>
+            <td class="pt-col-college">
+              <strong>${c.college_name}</strong>
+              <div style="font-size: 0.75rem; color: var(--slate-600);">${c.college_code} • ${c.college_city}</div>
+            </td>
+            <td class="pt-cell-single">${c.single_first || 0}</td>
+            <td class="pt-cell-single">${c.single_second || 0}</td>
+            <td class="pt-cell-single pt-cell-single-last">${c.single_third || 0}</td>
+            <td class="pt-cell-group">${c.group_first || 0}</td>
+            <td class="pt-cell-group">${c.group_second || 0}</td>
+            <td class="pt-cell-group pt-cell-group-last">${c.group_third || 0}</td>
+            <td class="pt-cell-grade pt-cell-grade-a">${c.grade_a_count || 0}</td>
+            <td class="pt-cell-grade pt-cell-grade-b">${c.grade_b_count || 0}</td>
+            <td class="pt-cell-grade pt-cell-grade-c pt-cell-grades-last">${c.grade_c_count || 0}</td>
+            <td class="pt-cell-total">
+              ${c.total_points} pts
+            </td>
+          </tr>
+        `).join("");
+      } catch (err) {
+        tbody.innerHTML = `<tr><td colspan="12" style="text-align: center; color: red; border: 1px solid #94a3b8;">Failed to load leaderboard: ${err.message}</td></tr>`;
+      }
+    }
+
+    async function loadSupportContacts() {
+      const container = document.getElementById("support-contacts-container");
+      try {
+        const data = await Meliora.get("/api/public/support-contacts");
+        const contacts = data.contacts || [];
+        container.innerHTML = contacts.map(c => `
+          <div style="background: var(--slate-50); border: 1px solid var(--slate-200); border-radius: 8px; padding: 1rem;">
+            <div style="font-weight: 700; color: var(--navy-primary); font-size: 0.95rem;">${c.name}</div>
+            <div style="font-size: 0.8rem; color: var(--gold-dark); font-weight: 600; margin-bottom: 6px;">${c.role}</div>
+            <div style="font-size: 0.85rem; color: var(--slate-700);">📱 ${c.phone}</div>
+            ${c.email ? `<div style="font-size: 0.85rem; color: var(--slate-700);">✉️ ${c.email}</div>` : ''}
+            ${c.available_hours ? `<div style="font-size: 0.75rem; color: var(--slate-600); margin-top: 4px;">🕒 ${c.available_hours}</div>` : ''}
+          </div>
+        `).join("");
+      } catch (e) {
+        console.error(e);
+      }
+    }
+
+    let allPublicEvents = [];
+    let publicFestivalSettings = {};
+    let activePublicCategory = "literary";
+
+    function updatePublicCategoryLabels() {
+      const litEv = allPublicEvents.find(e => e.fest_category === "literary");
+      const artsSingleEv = allPublicEvents.find(e => e.fest_category === "arts" && e.item_type === "individual");
+      const artsGroupEv = allPublicEvents.find(e => e.fest_category === "arts" && e.item_type === "group");
+
+      const day1Date = Meliora.extractDateOnlyDDMMYYYY(
+        publicFestivalSettings.day1_date || (litEv && litEv.event_date) || ""
+      );
+      const day2SingleDate = Meliora.extractDateOnlyDDMMYYYY(
+        publicFestivalSettings.day2_date || (artsSingleEv && artsSingleEv.event_date) || ""
+      );
+      const day2GroupDate = Meliora.extractDateOnlyDDMMYYYY(
+        publicFestivalSettings.day2_date || (artsGroupEv && artsGroupEv.event_date) || ""
+      );
+
+      document.getElementById("tab-btn-lit").innerText = `📖 Day 1: Literary Fest${day1Date ? ` (${day1Date})` : ""}`;
+      document.getElementById("tab-btn-arts-ind").innerText = `🎤 Day 2: Arts Fest Single Items${day2SingleDate ? ` (${day2SingleDate})` : ""}`;
+      document.getElementById("tab-btn-arts-grp").innerText = `👥 Day 2: Arts Fest Group Items${day2GroupDate ? ` (${day2GroupDate})` : ""}`;
+    }
+
+    async function loadPublicEvents() {
+      const grid = document.getElementById("public-events-showcase-grid");
+      try {
+        const data = await Meliora.get("/api/public/events");
+        allPublicEvents = data.events || [];
+        updatePublicCategoryLabels();
+        renderPublicEvents();
+      } catch (err) {
+        grid.innerHTML = `<div style="grid-column: 1 / -1; color: red;">Failed to load events: ${err.message}</div>`;
+      }
+    }
+
+    function filterPublicEventsCategory(cat) {
+      activePublicCategory = cat;
+      document.getElementById("tab-btn-lit").className = (cat === 'literary') ? 'btn btn-primary btn-sm' : 'btn btn-outline btn-sm';
+      document.getElementById("tab-btn-arts-ind").className = (cat === 'arts_single') ? 'btn btn-primary btn-sm' : 'btn btn-outline btn-sm';
+      document.getElementById("tab-btn-arts-grp").className = (cat === 'arts_group') ? 'btn btn-primary btn-sm' : 'btn btn-outline btn-sm';
+      renderPublicEvents();
+    }
+
+    function renderPublicEvents() {
+      const grid = document.getElementById("public-events-showcase-grid");
+      let filtered = [];
+      if (activePublicCategory === "literary") {
+        filtered = allPublicEvents.filter(e => e.fest_category === "literary");
+      } else if (activePublicCategory === "arts_single") {
+        filtered = allPublicEvents.filter(e => e.fest_category === "arts" && e.item_type === "individual");
+      } else if (activePublicCategory === "arts_group") {
+        filtered = allPublicEvents.filter(e => e.fest_category === "arts" && e.item_type === "group");
+      }
+
+      if (filtered.length === 0) {
+        grid.innerHTML = `<div style="grid-column: 1 / -1; text-align: center; padding: 2rem; color: var(--slate-600);">No competition events found for this category.</div>`;
+        return;
+      }
+
+      grid.innerHTML = filtered.map(ev => {
+        const isOpen = publicRegOpen && ev.registration_status === "open";
+        return `
+        <div class="event-card" style="background: #ffffff; border: 1px solid var(--slate-200); border-radius: 10px; padding: 1.25rem; display: flex; flex-direction: column; justify-content: space-between;">
+          <div>
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+              <span class="badge ${ev.fest_category === 'literary' ? 'badge-grade' : 'badge-1st'}">${ev.event_code}</span>
+              <span class="badge ${isOpen ? 'badge-open' : 'badge-closed'}">${isOpen ? 'Registration Open' : 'Registration Closed'}</span>
+            </div>
+            <h4 style="font-size: 1.1rem; color: var(--navy-primary); margin-bottom: 6px;">${ev.name}</h4>
+            <p style="font-size: 0.82rem; color: var(--slate-600); margin-bottom: 12px; line-height: 1.4;">
+              ${ev.description || ''}
+            </p>
+            <div style="font-size: 0.78rem; color: var(--slate-700); margin-bottom: 4px;">
+              📅 <strong>${Meliora.formatDateDDMMYYYY(ev.event_date)}</strong> at <strong>${ev.event_time}</strong>
+            </div>
+            <div style="font-size: 0.78rem; color: var(--slate-700); margin-bottom: 8px;">
+              📍 <strong>${ev.venue}</strong>
+            </div>
+            ${ev.item_type === 'group' ? `<div style="font-size: 0.78rem; color: var(--gold-dark); font-weight: 700; margin-bottom: 8px;">👥 Team Size: Max ${ev.max_team_size} members</div>` : ''}
+          </div>
+          <div style="display: flex; justify-content: flex-end; align-items: center; border-top: 1px solid var(--slate-200); padding-top: 10px; margin-top: 10px;">
+            ${isOpen ? `<a href="/register" class="btn btn-primary btn-sm">Register →</a>` : `<span class="badge badge-closed">Closed</span>`}
+          </div>
+        </div>
+      `;
+      }).join("");
+    }
+
+    let publicRegOpen = true;
+    async function loadPublicFestivalSettings() {
+      try {
+        const data = await Meliora.get("/api/public/festival-settings");
+        const s = data.settings || {};
+        publicFestivalSettings = s;
+        publicRegOpen = s.registration_open !== false;
+        const heroTitleEl = document.getElementById("hero-title");
+        const heroSubtitleEl = document.getElementById("hero-subtitle");
+        const heroDay1DateEl = document.getElementById("hero-day1-date");
+        const heroDay1VenueEl = document.getElementById("hero-day1-venue");
+        const heroDay2DateEl = document.getElementById("hero-day2-date");
+        const heroDay2VenueEl = document.getElementById("hero-day2-venue");
+
+        if (s.festival_name) {
+          if (heroTitleEl) heroTitleEl.innerText = s.festival_name;
+          const sub = document.getElementById("events-showcase-subtitle");
+          if (sub) sub.innerText = `Full schedule, venue, and item limits for ${s.festival_name}.`;
+        }
+        if (s.festival_subtitle && heroSubtitleEl) {
+          heroSubtitleEl.innerText = s.festival_subtitle;
+        }
+        if (s.day1_date && heroDay1DateEl) heroDay1DateEl.innerText = Meliora.formatDateDDMMYYYY(s.day1_date);
+        if (s.day1_venue && heroDay1VenueEl) heroDay1VenueEl.innerText = `📍 ${s.day1_venue}`;
+        if (s.day2_date && heroDay2DateEl) heroDay2DateEl.innerText = Meliora.formatDateDDMMYYYY(s.day2_date);
+        if (s.day2_venue && heroDay2VenueEl) heroDay2VenueEl.innerText = `📍 ${s.day2_venue}`;
+        updatePublicCategoryLabels();
+
+        const closedBanner = document.getElementById("hero-reg-closed-banner");
+        const heroRegBtn = document.getElementById("btn-register-student-hero");
+        if (!publicRegOpen) {
+          closedBanner.innerText = `🔒 ${s.registration_closed_message || "Registrations are currently closed."}`;
+          closedBanner.style.display = "block";
+          if (heroRegBtn) {
+            heroRegBtn.innerText = "Registrations Closed";
+            heroRegBtn.className = "btn btn-outline btn-sm";
+            heroRegBtn.removeAttribute("href");
+            heroRegBtn.style.pointerEvents = "none";
+            heroRegBtn.style.opacity = "0.7";
+          }
+        }
+        renderPublicEvents();
+      } catch (e) {}
+    }
+
+    document.addEventListener("DOMContentLoaded", () => {
+      loadPublicFestivalSettings();
+      loadPublicEvents();
+      loadPublicLeaderboard();
+      loadSupportContacts();
+    });
+  </script>
+</body>
+
+</html>

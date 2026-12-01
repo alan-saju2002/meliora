@@ -1,0 +1,1800 @@
+// MELIORA Master Portal Frontend Logic
+
+let currentMaster = null;
+let allEventsList = [];
+let allCollegesList = [];
+let allContactsList = [];
+let allAdminsList = [];
+let activeResultAllocations = [];
+
+document.addEventListener("DOMContentLoaded", async () => {
+  setupMasterTabs();
+  setupMasterLogin();
+  setupCollegeForm();
+  setupEventForm();
+  setupAdminForm();
+  setupScoringForm();
+  setupPaymentConfigForm();
+  setupSupportContactForm();
+  setupFestivalSettingsForm();
+  await checkMasterAuth();
+});
+
+async function checkMasterAuth() {
+  const token = Meliora.getToken();
+  if (!token) {
+    showMasterLogin();
+    return;
+  }
+
+  try {
+    const data = await Meliora.get("/api/master/dashboard");
+    currentMaster = Meliora.getUser();
+    showMasterDashboard();
+    loadMasterDashboard();
+  } catch (err) {
+    Meliora.clearToken();
+    showMasterLogin();
+  }
+}
+
+function showMasterLogin() {
+  document.getElementById("master-login-view").style.display = "block";
+  document.getElementById("master-dashboard-view").style.display = "none";
+  document.getElementById("master-nav-user").style.display = "none";
+}
+
+function showMasterDashboard() {
+  document.getElementById("master-login-view").style.display = "none";
+  document.getElementById("master-dashboard-view").style.display = "block";
+  document.getElementById("master-nav-user").style.display = "flex";
+}
+
+function setupMasterLogin() {
+  const form = document.getElementById("master-login-form");
+  const errBox = document.getElementById("master-login-err");
+  const btn = document.getElementById("master-login-btn");
+
+  form.onsubmit = async (e) => {
+    e.preventDefault();
+    errBox.style.display = "none";
+    btn.disabled = true;
+    btn.innerText = "Authenticating Master Authority...";
+
+    const username = document.getElementById("master-user").value.trim();
+    const password = document.getElementById("master-pass").value;
+
+    try {
+      const resp = await Meliora.post("/api/admin/login", { username, password });
+      if (resp.user.user_type !== "master") {
+        throw new Error("Master privileges required. This account is an Admin account, not a Master account.");
+      }
+
+      Meliora.setToken(resp.session_token);
+      Meliora.setUser(resp.user);
+      currentMaster = resp.user;
+      showMasterDashboard();
+      Meliora.toast("Welcome to Master Control!", "success");
+      loadMasterDashboard();
+    } catch (err) {
+      errBox.innerText = err.message;
+      errBox.style.display = "block";
+      btn.disabled = false;
+      btn.innerText = "Access Master Control";
+    }
+  };
+
+  document.getElementById("master-logout-btn").onclick = async () => {
+    try { await Meliora.post("/api/admin/logout", {}); } catch (e) {}
+    Meliora.clearToken();
+    window.location.reload();
+  };
+}
+
+function setupMasterTabs() {
+  const btns = document.querySelectorAll(".tabs-header .tab-btn");
+  btns.forEach(btn => {
+    btn.onclick = () => {
+      const target = btn.getAttribute("data-tab");
+      switchMasterTab(target);
+    };
+  });
+}
+
+function switchMasterTab(tabId) {
+  document.querySelectorAll(".tabs-header .tab-btn").forEach(b => {
+    b.classList.toggle("active", b.getAttribute("data-tab") === tabId);
+  });
+  document.querySelectorAll(".tab-content").forEach(c => {
+    c.classList.toggle("active", c.id === tabId);
+  });
+
+  if (tabId === "tab-mst-dash") loadMasterDashboard();
+  if (tabId === "tab-mst-colleges") loadMasterColleges();
+  if (tabId === "tab-mst-students") { loadMasterCollegesFilter(); switchStudentSubTab('all'); }
+  if (tabId === "tab-mst-events") {
+    MelioraRoster.closeEventRosterPage("mst-events-list-view", "mst-event-roster-view");
+    loadMasterEvents();
+  }
+  if (tabId === "tab-mst-registrations") {
+    MelioraRoster.closeEventRosterPage("mst-regs-list-view", "mst-regs-roster-view");
+    loadMasterRegistrations();
+  }
+  if (tabId === "tab-mst-payments") { switchPaymentSubTab('manage-qr'); }
+  if (tabId === "tab-mst-results") populateResultEventsDropdown();
+  if (tabId === "tab-mst-scoring") loadScoringConfig();
+  if (tabId === "tab-mst-admins") loadMasterAdmins();
+  if (tabId === "tab-mst-settings") loadPaymentConfig();
+  if (tabId === "tab-mst-contacts") loadMasterContacts();
+  if (tabId === "tab-mst-fest") loadFestivalSettings();
+  if (tabId === "tab-mst-leaderboard") loadMasterLeaderboard();
+  if (tabId === "tab-mst-audit") loadMasterAuditLogs();
+}
+
+function updateRegistrationStatusUI(isOpen) {
+  const dashBadge = document.getElementById("mst-dash-reg-badge");
+  const dashDesc = document.getElementById("mst-dash-reg-desc");
+  const dashBtn = document.getElementById("mst-dash-reg-toggle-btn");
+  const festBadge = document.getElementById("fest-reg-status-badge");
+  const festBtn = document.getElementById("btn-fest-quick-toggle");
+  const festSel = document.getElementById("fest-reg-open-select");
+
+  if (dashBadge) {
+    dashBadge.className = `badge ${isOpen ? "badge-open" : "badge-closed"}`;
+    dashBadge.innerText = isOpen ? "OPEN" : "CLOSED";
+  }
+  if (dashDesc) {
+    dashDesc.innerText = isOpen
+      ? "Students can register and enroll in open events."
+      : "All new student registrations and event enrollments are currently blocked.";
+  }
+  if (dashBtn) {
+    dashBtn.innerText = isOpen ? "🔒 Close Registration" : "🔓 Reopen Registration";
+    dashBtn.style.color = isOpen ? "var(--crimson-primary)" : "#059669";
+    dashBtn.style.borderColor = isOpen ? "var(--crimson-primary)" : "#059669";
+  }
+  if (festBadge) {
+    festBadge.className = `badge ${isOpen ? "badge-open" : "badge-closed"}`;
+    festBadge.innerText = isOpen ? "OPEN" : "CLOSED";
+  }
+  if (festBtn) {
+    festBtn.innerText = isOpen ? "🔒 Close Registration Now" : "🔓 Reopen Registration Now";
+    festBtn.style.color = isOpen ? "var(--crimson-primary)" : "#059669";
+    festBtn.style.borderColor = isOpen ? "var(--crimson-primary)" : "#059669";
+  }
+  if (festSel) {
+    festSel.value = isOpen ? "1" : "0";
+  }
+}
+
+// 1. Overview Dashboard
+async function loadMasterDashboard() {
+  try {
+    const data = await Meliora.get("/api/master/dashboard");
+    const s = data.stats || {};
+
+    document.getElementById("mst-stat-colleges").innerText = s.colleges_count || 0;
+    document.getElementById("mst-stat-students").innerText = s.students_count || 0;
+    document.getElementById("mst-stat-regs").innerText = s.total_registrations || 0;
+    document.getElementById("mst-stat-revenue").innerText = `₹${(s.total_revenue || 0).toLocaleString()}`;
+    updateRegistrationStatusUI(s.registration_open !== false);
+
+    const list = document.getElementById("mst-recent-audits-list");
+    const audits = data.recent_audits || [];
+    if (audits.length === 0) {
+      list.innerHTML = `<span style="color: var(--slate-600);">No audit logs recorded yet.</span>`;
+    } else {
+      list.innerHTML = audits.slice(0, 6).map(a => `
+        <div style="background: var(--slate-50); padding: 8px 12px; border-radius: 6px; border-left: 3px solid var(--navy-secondary);">
+          <div style="display: flex; justify-content: space-between;">
+            <strong style="color: var(--navy-primary);">${a.action}</strong>
+            <small style="color: var(--slate-600);">${Meliora.formatDateTimeDDMMYYYY(a.created_at)}</small>
+          </div>
+          <div style="color: var(--slate-700); font-size: 0.8rem; margin-top: 2px;">${a.details}</div>
+          <div style="font-size: 0.72rem; color: var(--slate-600);">By: <strong>${a.user_name}</strong> (${a.user_type})</div>
+        </div>
+      `).join("");
+    }
+  } catch (err) {
+    Meliora.toast(err.message, "error");
+  }
+}
+
+// 2. Colleges
+async function loadMasterColleges() {
+  const tbody = document.getElementById("mst-colleges-table-body");
+  try {
+    const data = await Meliora.get("/api/master/colleges");
+    allCollegesList = data.colleges || [];
+    tbody.innerHTML = allCollegesList.map(c => `
+      <tr>
+        <td><span class="badge badge-grade">${c.code}</span></td>
+        <td><strong>${c.name}</strong></td>
+        <td>${c.city}</td>
+        <td>${c.contact_phone || '-'}<br><small style="color: var(--slate-600);">${c.contact_email || ''}</small></td>
+        <td><strong>${c.active_students_count}</strong> students</td>
+        <td><strong>${c.ind_registrations_count + c.grp_registrations_count}</strong> regs</td>
+        <td>
+          <div style="display: flex; gap: 6px; flex-wrap: wrap;">
+            <button onclick="openEditCollegeModal(${c.id})" class="btn btn-primary btn-sm">
+              ✏️ Edit
+            </button>
+            <button onclick="confirmDeleteCollege(${c.id})" class="btn btn-outline btn-sm" style="color: var(--crimson-primary);">
+              🗑️ Delete
+            </button>
+          </div>
+        </td>
+      </tr>
+    `).join("");
+  } catch (err) {
+    tbody.innerHTML = `<tr><td colspan="7" style="color: red;">${err.message}</td></tr>`;
+  }
+}
+
+function openCreateCollegeModal() {
+  document.getElementById("form-create-college").reset();
+  document.getElementById("col-edit-id").value = "";
+  document.getElementById("modal-college-title").innerText = "Add Participating College";
+  document.getElementById("btn-save-college").innerText = "Create College";
+  document.getElementById("modal-create-college").classList.add("active");
+}
+
+function openEditCollegeModal(id) {
+  const c = allCollegesList.find(item => item.id === id);
+  if (!c) return;
+  document.getElementById("col-edit-id").value = c.id;
+  document.getElementById("new-col-code").value = c.code || "";
+  document.getElementById("new-col-name").value = c.name || "";
+  document.getElementById("new-col-city").value = c.city || "";
+  document.getElementById("new-col-email").value = c.contact_email || "";
+  document.getElementById("new-col-phone").value = c.contact_phone || "";
+  document.getElementById("modal-college-title").innerText = `Edit College (${c.code})`;
+  document.getElementById("btn-save-college").innerText = "Save Changes";
+  document.getElementById("modal-create-college").classList.add("active");
+}
+
+function setupCollegeForm() {
+  const form = document.getElementById("form-create-college");
+  form.onsubmit = async (e) => {
+    e.preventDefault();
+    const editId = document.getElementById("col-edit-id").value;
+    const payload = {
+      code: document.getElementById("new-col-code").value.trim().toUpperCase(),
+      name: document.getElementById("new-col-name").value.trim(),
+      city: document.getElementById("new-col-city").value.trim(),
+      contact_email: document.getElementById("new-col-email").value.trim(),
+      contact_phone: document.getElementById("new-col-phone").value.trim()
+    };
+
+    try {
+      if (editId) {
+        const resp = await Meliora.put(`/api/master/colleges/${editId}`, payload);
+        Meliora.toast(resp.message || "College updated successfully!", "success");
+      } else {
+        await Meliora.post("/api/master/colleges", payload);
+        Meliora.toast("College created successfully!", "success");
+      }
+      document.getElementById("modal-create-college").classList.remove("active");
+      form.reset();
+      document.getElementById("col-edit-id").value = "";
+      loadMasterColleges();
+    } catch (err) {
+      Meliora.toast(err.message, "error");
+    }
+  };
+}
+
+function confirmDeleteCollege(id) {
+  const c = allCollegesList.find(item => item.id === id);
+  const name = c ? c.name : `ID ${id}`;
+  Meliora.confirm(
+    "Delete College",
+    `Are you sure you want to delete college '${name}'? This action cannot be undone. Colleges with registered students cannot be deleted.`,
+    async () => {
+      try {
+        await Meliora.delete(`/api/master/colleges/${id}`);
+        Meliora.toast(`College '${name}' deleted.`, "success");
+        loadMasterColleges();
+      } catch (err) {
+        Meliora.toast(err.message, "error");
+      }
+    },
+    true,
+    "Delete College"
+  );
+}
+
+// 3. Students
+async function loadMasterCollegesFilter() {
+  const sel = document.getElementById("mst-student-college-filter");
+  try {
+    const data = await Meliora.get("/api/public/colleges");
+    sel.innerHTML = '<option value="">All Colleges</option>' +
+      (data.colleges || []).map(c => `<option value="${c.id}">${c.name}</option>`).join("");
+  } catch (e) {}
+}
+
+// 3. STUDENT MANAGEMENT SUB-TABS & OPERATIONS
+let activeEditingStudent = null;
+
+function switchStudentSubTab(tab) {
+  document.querySelectorAll(".std-subview").forEach(el => el.style.display = "none");
+  document.querySelectorAll(".subnav-btn[id^='btn-sub-std-']").forEach(b => b.classList.remove("active"));
+
+  const targetView = document.getElementById(`subview-std-${tab}`);
+  const targetBtn = document.getElementById(`btn-sub-std-${tab}`);
+  if (targetView) targetView.style.display = "block";
+  if (targetBtn) targetBtn.classList.add("active");
+
+  if (tab === "all") loadMasterStudents();
+  if (tab === "history") loadAllStudentEditHistory();
+  if (tab === "edit") loadMasterCollegesForStudentEdit();
+}
+
+async function loadMasterCollegesForStudentEdit() {
+  const sel = document.getElementById("edt-student-college");
+  if (!sel) return;
+  try {
+    const data = await Meliora.get("/api/public/colleges");
+    sel.innerHTML = '<option value="">-- Select College --</option>' +
+      (data.colleges || []).map(c => `<option value="${c.id}">${c.name} (${c.code}) - ${c.city}</option>`).join("");
+  } catch (e) {}
+}
+
+async function loadMasterStudents() {
+  const search = document.getElementById("mst-student-search-input").value.trim();
+  const collegeId = document.getElementById("mst-student-college-filter").value;
+  const tbody = document.getElementById("mst-students-table-body");
+
+  let url = `/api/master/students?search=${encodeURIComponent(search)}`;
+  if (collegeId) url += `&college_id=${collegeId}`;
+
+  try {
+    const data = await Meliora.get(url);
+    const list = data.students || [];
+
+    if (list.length === 0) {
+      tbody.innerHTML = `<tr><td colspan="7" style="text-align: center; padding: 2rem; color: var(--slate-600);">No students found matching query.</td></tr>`;
+      return;
+    }
+
+    tbody.innerHTML = list.map(s => `
+      <tr>
+        <td><span class="badge badge-1st" style="font-family: monospace;">${s.reg_no}</span></td>
+        <td><strong>${s.name}</strong></td>
+        <td>${s.college_name} (${s.college_code})</td>
+        <td>${s.gender}</td>
+        <td>${s.phone}<br><small style="color: var(--slate-600);">${s.email || '-'}</small></td>
+        <td><strong>${s.ind_count + s.grp_count}</strong> items</td>
+        <td>
+          <button onclick="openEditStudentById(${s.id})" class="btn btn-primary btn-sm" style="margin-right: 4px;">
+            ✏️ Edit Details
+          </button>
+          <button onclick="confirmDeleteStudent(${s.id}, '${s.reg_no}', '${s.name}')" class="btn btn-outline btn-sm" style="color: var(--crimson-primary);">
+            🗑️ Delete
+          </button>
+        </td>
+      </tr>
+    `).join("");
+  } catch (err) {
+    tbody.innerHTML = `<tr><td colspan="7" style="color: red;">${err.message}</td></tr>`;
+  }
+}
+
+function openEditStudentById(studentId) {
+  switchStudentSubTab("edit");
+  loadStudentForEditing(studentId);
+}
+
+async function loadStudentForEditing(targetId) {
+  let studentId = targetId;
+  const errorBox = document.getElementById("edt-error-alert");
+  const successBox = document.getElementById("edt-success-alert");
+  const warningBox = document.getElementById("edt-warning-alert");
+  if (errorBox) errorBox.style.display = "none";
+  if (successBox) successBox.style.display = "none";
+  if (warningBox) warningBox.style.display = "none";
+
+  if (!studentId) {
+    const lookupInput = document.getElementById("edt-lookup-reg-no").value.trim();
+    if (!lookupInput) {
+      Meliora.toast("Please enter a Registration Number (e.g. A101) to fetch.", "error");
+      return;
+    }
+    // Search by query to obtain ID
+    try {
+      const searchResp = await Meliora.get(`/api/master/students/search?q=${encodeURIComponent(lookupInput)}`);
+      const students = searchResp.students || [];
+      if (students.length === 0) {
+        Meliora.toast(`No student found with query '${lookupInput}'.`, "error");
+        return;
+      }
+      studentId = students[0].id;
+    } catch (e) {
+      Meliora.toast(e.message, "error");
+      return;
+    }
+  }
+
+  await loadMasterCollegesForStudentEdit();
+
+  try {
+    const data = await Meliora.get(`/api/master/students/${studentId}/details`);
+    const student = data.student;
+    activeEditingStudent = student;
+
+    document.getElementById("edt-student-id").value = student.id;
+    document.getElementById("edt-disp-reg-no").innerText = student.reg_no;
+    document.getElementById("edt-disp-status").innerText = student.status.toUpperCase();
+    document.getElementById("edt-student-name").value = student.name;
+    document.getElementById("edt-student-phone").value = student.phone;
+    document.getElementById("edt-student-gender").value = student.gender;
+    document.getElementById("edt-student-college").value = student.college_id;
+    document.getElementById("edt-student-email").value = student.email || "";
+
+    // Populate enrolled events table
+    const evBody = document.getElementById("edt-student-events-body");
+    const indRegs = data.individual_registrations || [];
+    const grpRegs = data.group_registrations || [];
+    const allRegs = [...indRegs, ...grpRegs];
+
+    if (allRegs.length === 0) {
+      evBody.innerHTML = `<tr><td colspan="6" style="text-align: center; color: var(--slate-600);">No event registrations found for this student.</td></tr>`;
+    } else {
+      evBody.innerHTML = [
+        ...indRegs.map(ir => `
+          <tr>
+            <td><span class="badge badge-grade">${ir.fest_category.toUpperCase()}</span></td>
+            <td><strong>${ir.event_name}</strong> (${ir.event_code})</td>
+            <td>Individual</td>
+            <td>₹${ir.fee}</td>
+            <td>${ir.venue} (${Meliora.formatDateDDMMYYYY(ir.event_date)})</td>
+            <td><span class="badge ${ir.status === 'confirmed' ? 'badge-confirmed' : 'badge-reversed'}">${ir.status}</span></td>
+          </tr>
+        `),
+        ...grpRegs.map(gr => `
+          <tr>
+            <td><span class="badge badge-grade">${gr.fest_category.toUpperCase()}</span></td>
+            <td><strong>${gr.event_name}</strong> - Team '${gr.team_name}'</td>
+            <td>Group (${gr.role})</td>
+            <td>₹${gr.fee}</td>
+            <td>${gr.venue} (${Meliora.formatDateDDMMYYYY(gr.event_date)})</td>
+            <td><span class="badge ${gr.status === 'confirmed' ? 'badge-confirmed' : 'badge-reversed'}">${gr.status}</span></td>
+          </tr>
+        `)
+      ].join("");
+    }
+
+    // Populate student specific edit history
+    const histBody = document.getElementById("edt-student-history-body");
+    const history = data.edit_history || [];
+    if (history.length === 0) {
+      histBody.innerHTML = `<tr><td colspan="5" style="text-align: center; color: var(--slate-600);">No administrative field changes recorded for this student yet.</td></tr>`;
+    } else {
+      histBody.innerHTML = history.map(h => `
+        <tr>
+          <td><small>${Meliora.formatDateTimeDDMMYYYY(h.modified_at)}</small></td>
+          <td><strong>${h.field_changed}</strong></td>
+          <td style="color: var(--crimson-primary); text-decoration: line-through;">${h.previous_value}</td>
+          <td style="color: var(--success-text); font-weight: 700;">${h.updated_value}</td>
+          <td><span class="badge badge-grade">${h.modified_by}</span></td>
+        </tr>
+      `).join("");
+    }
+
+    document.getElementById("edt-student-editor-section").style.display = "block";
+    Meliora.toast(`Loaded student details for ${student.reg_no}`, "success");
+  } catch (err) {
+    Meliora.toast(err.message, "error");
+  }
+}
+
+function promptConfirmStudentEdit() {
+  if (!activeEditingStudent) {
+    Meliora.toast("No student currently loaded.", "error");
+    return;
+  }
+
+  const newName = document.getElementById("edt-student-name").value.trim();
+  const newPhone = document.getElementById("edt-student-phone").value.trim();
+  const newGender = document.getElementById("edt-student-gender").value;
+  const newCollegeId = parseInt(document.getElementById("edt-student-college").value);
+  const newCollegeText = document.getElementById("edt-student-college").options[document.getElementById("edt-student-college").selectedIndex].text;
+  const newEmail = document.getElementById("edt-student-email").value.trim().toLowerCase();
+
+  const diffs = [];
+  if (activeEditingStudent.name !== newName) {
+    diffs.push({ field: "Full Name", old: activeEditingStudent.name, next: newName });
+  }
+  if (activeEditingStudent.phone !== newPhone) {
+    diffs.push({ field: "Phone Number", old: activeEditingStudent.phone, next: newPhone });
+  }
+  if (activeEditingStudent.gender !== newGender) {
+    diffs.push({ field: "Gender", old: activeEditingStudent.gender, next: newGender });
+  }
+  if (activeEditingStudent.college_id !== newCollegeId) {
+    diffs.push({ field: "College", old: activeEditingStudent.college_name, next: newCollegeText });
+  }
+  if ((activeEditingStudent.email || "").toLowerCase() !== newEmail) {
+    diffs.push({ field: "Email Address", old: activeEditingStudent.email || "-", next: newEmail || "-" });
+  }
+
+  if (diffs.length === 0) {
+    Meliora.toast("No changes detected to save.", "info");
+    return;
+  }
+
+  document.getElementById("confirm-edt-reg-no").innerText = activeEditingStudent.reg_no;
+  const diffBox = document.getElementById("confirm-edt-diff-container");
+  diffBox.innerHTML = diffs.map(d => `
+    <div class="field-change-item">
+      <strong>${d.field}:</strong>
+      <div>
+        <span class="diff-old">${d.old}</span> ➔ <span class="diff-new">${d.next}</span>
+      </div>
+    </div>
+  `).join("");
+
+  const colNotice = document.getElementById("confirm-edt-college-notice");
+  colNotice.style.display = (activeEditingStudent.college_id !== newCollegeId) ? "block" : "none";
+
+  document.getElementById("modal-confirm-student-edit").classList.add("active");
+}
+
+async function proceedSaveStudentEdit() {
+  document.getElementById("modal-confirm-student-edit").classList.remove("active");
+  const saveBtn = document.getElementById("btn-save-student-edit");
+  saveBtn.disabled = true;
+  saveBtn.innerText = "Saving Modifications...";
+
+  const studentId = activeEditingStudent.id;
+  const payload = {
+    name: document.getElementById("edt-student-name").value.trim(),
+    phone: document.getElementById("edt-student-phone").value.trim(),
+    gender: document.getElementById("edt-student-gender").value,
+    college_id: parseInt(document.getElementById("edt-student-college").value),
+    email: document.getElementById("edt-student-email").value.trim().toLowerCase(),
+    reg_no: activeEditingStudent.reg_no // Protected: must match or error
+  };
+
+  const errAlert = document.getElementById("edt-error-alert");
+  const successAlert = document.getElementById("edt-success-alert");
+  const warnAlert = document.getElementById("edt-warning-alert");
+  if (errAlert) errAlert.style.display = "none";
+  if (successAlert) successAlert.style.display = "none";
+  if (warnAlert) warnAlert.style.display = "none";
+
+  try {
+    const resp = await Meliora.put(`/api/master/students/${studentId}/edit`, payload);
+
+    saveBtn.disabled = false;
+    saveBtn.innerText = "💾 Save Changes";
+
+    // Show success notification matching prompt requirements
+    if (successAlert) {
+      successAlert.innerText = `✓ ${resp.message}`;
+      successAlert.style.display = "block";
+    }
+
+    if (resp.college_warnings && resp.college_warnings.length > 0) {
+      if (warnAlert) {
+        warnAlert.innerHTML = `<strong>⚠️ College Quota Alerts:</strong><br>` + resp.college_warnings.map(w => `• ${w}`).join("<br>");
+        warnAlert.style.display = "block";
+      }
+    }
+
+    Meliora.toast(resp.message, "success");
+    // Reload student details to refresh edit history and registered events
+    await loadStudentForEditing(studentId);
+  } catch (err) {
+    saveBtn.disabled = false;
+    saveBtn.innerText = "💾 Save Changes";
+    if (errAlert) {
+      errAlert.innerText = `Error: ${err.message}`;
+      errAlert.style.display = "block";
+    }
+    Meliora.toast(err.message, "error");
+  }
+}
+
+function cancelStudentEdit() {
+  if (activeEditingStudent) {
+    loadStudentForEditing(activeEditingStudent.id);
+  }
+}
+
+// Advanced Search Form
+async function executeAdvancedStudentSearch() {
+  const regNo = document.getElementById("srch-reg-no").value.trim();
+  const name = document.getElementById("srch-name").value.trim();
+  const college = document.getElementById("srch-college").value.trim();
+  const phone = document.getElementById("srch-phone").value.trim();
+  const email = document.getElementById("srch-email").value.trim();
+
+  let params = new URLSearchParams();
+  if (regNo) params.set("reg_no", regNo);
+  if (name) params.set("name", name);
+  if (college) params.set("college", college);
+  if (phone) params.set("phone", phone);
+  if (email) params.set("email", email);
+
+  const container = document.getElementById("srch-results-container");
+  const tbody = document.getElementById("srch-results-tbody");
+  const countSpan = document.getElementById("srch-results-count");
+
+  try {
+    const data = await Meliora.get(`/api/master/students/search?${params.toString()}`);
+    const results = data.students || [];
+
+    countSpan.innerText = results.length;
+    container.style.display = "block";
+
+    if (results.length === 0) {
+      tbody.innerHTML = `<tr><td colspan="8" style="text-align: center; color: var(--slate-600); padding: 1.5rem;">No matching student registrations found.</td></tr>`;
+      return;
+    }
+
+    tbody.innerHTML = results.map(s => `
+      <tr>
+        <td><span class="badge badge-1st" style="font-family: monospace;">${s.reg_no}</span></td>
+        <td><strong>${s.name}</strong></td>
+        <td>${s.college_name} (${s.college_code})</td>
+        <td>${s.gender}</td>
+        <td>${s.phone}</td>
+        <td>${s.email || '-'}</td>
+        <td><strong>${s.ind_count + s.grp_count}</strong> items</td>
+        <td>
+          <button onclick="openEditStudentById(${s.id})" class="btn btn-primary btn-sm">
+            ✏️ Edit Details
+          </button>
+        </td>
+      </tr>
+    `).join("");
+  } catch (err) {
+    Meliora.toast(err.message, "error");
+  }
+}
+
+function clearAdvancedStudentSearch() {
+  document.getElementById("srch-reg-no").value = "";
+  document.getElementById("srch-name").value = "";
+  document.getElementById("srch-college").value = "";
+  document.getElementById("srch-phone").value = "";
+  document.getElementById("srch-email").value = "";
+  document.getElementById("srch-results-container").style.display = "none";
+}
+
+// Global Student Edit History
+async function loadAllStudentEditHistory() {
+  const tbody = document.getElementById("mst-global-edit-history-body");
+  if (!tbody) return;
+
+  try {
+    const data = await Meliora.get("/api/master/students/edit-history");
+    const history = data.history || [];
+
+    if (history.length === 0) {
+      tbody.innerHTML = `<tr><td colspan="7" style="text-align: center; color: var(--slate-600); padding: 2rem;">No student details modifications recorded yet.</td></tr>`;
+      return;
+    }
+
+    tbody.innerHTML = history.map(h => `
+      <tr>
+        <td><small>${Meliora.formatDateTimeDDMMYYYY(h.modified_at)}</small></td>
+        <td><span class="badge badge-1st" style="font-family: monospace;">${h.reg_no}</span></td>
+        <td><strong>${h.current_student_name || '-'}</strong></td>
+        <td><strong>${h.field_changed}</strong></td>
+        <td style="color: var(--crimson-primary); text-decoration: line-through;">${h.previous_value}</td>
+        <td style="color: var(--success-text); font-weight: 700;">${h.updated_value}</td>
+        <td><span class="badge badge-grade">${h.modified_by}</span></td>
+      </tr>
+    `).join("");
+  } catch (err) {
+    tbody.innerHTML = `<tr><td colspan="7" style="color: red;">${err.message}</td></tr>`;
+  }
+}
+
+function confirmDeleteStudent(id, regNo, name) {
+  Meliora.confirm(
+    "Delete Student Registration",
+    `Are you sure you want to delete student ${name} (${regNo})? Note: The registration number ${regNo} will NEVER be reused, preserving sequence integrity.`,
+    async () => {
+      try {
+        await Meliora.delete(`/api/master/students/${id}`);
+        Meliora.toast(`Student ${regNo} deleted.`, "success");
+        loadMasterStudents();
+        loadMasterDashboard();
+      } catch (err) {
+        Meliora.toast(err.message, "error");
+      }
+    },
+    true,
+    "Delete Student"
+  );
+}
+
+// 4. Events
+async function loadMasterEvents() {
+  const tbody = document.getElementById("mst-events-table-body");
+  try {
+    const data = await Meliora.get("/api/admin/events");
+    allEventsList = data.events || [];
+
+    tbody.innerHTML = allEventsList.map(ev => {
+      const regCount = ev.item_type === 'individual' ? (ev.ind_count || 0) : (ev.grp_count || 0);
+      return `
+      <tr>
+        <td><span class="badge badge-grade">${ev.event_code}</span></td>
+        <td>
+          <strong style="cursor: pointer; color: var(--navy-primary); text-decoration: underline;" onclick="openMasterEventRoster(${ev.id}, 'events')">${ev.name}</strong>
+          <div style="font-size: 0.75rem; color: var(--slate-600);">${regCount} registered</div>
+        </td>
+        <td>${ev.fest_category.toUpperCase()}</td>
+        <td>${ev.item_type.toUpperCase()} ${ev.item_type === 'group' ? `(Max ${ev.max_team_size})` : ''}</td>
+        <td>${Meliora.formatDateDDMMYYYY(ev.event_date)} at ${ev.event_time}<br><small style="color: var(--slate-600);">📍 ${ev.venue}</small></td>
+        <td>₹${ev.fee}</td>
+        <td><span class="badge ${ev.registration_status === 'open' ? 'badge-open' : 'badge-closed'}">${ev.registration_status}</span></td>
+        <td>
+          <div style="display: flex; gap: 6px; flex-wrap: wrap;">
+            <button onclick="openMasterEventRoster(${ev.id}, 'events')" class="btn btn-gold btn-sm">
+              👥 Students
+            </button>
+            <button onclick="openEditEventModal(${ev.id})" class="btn btn-primary btn-sm">
+              ✏️ Edit
+            </button>
+            <button onclick="toggleEventRegistration(${ev.id})" class="btn btn-outline btn-sm" style="color: ${ev.registration_status === 'open' ? 'var(--crimson-primary)' : '#059669'};">
+              ${ev.registration_status === 'open' ? '🔒 Close' : '🔓 Open'}
+            </button>
+            <button onclick="confirmDeleteEvent(${ev.id})" class="btn btn-outline btn-sm" style="color: var(--crimson-primary);">
+              🗑️ Delete
+            </button>
+          </div>
+        </td>
+      </tr>
+    `;
+    }).join("");
+  } catch (err) {
+    tbody.innerHTML = `<tr><td colspan="8" style="color: red;">${err.message}</td></tr>`;
+  }
+}
+
+async function loadMasterRegistrations() {
+  const tbody = document.getElementById("mst-registrations-table-body");
+  if (!tbody) return;
+  try {
+    const data = await Meliora.get("/api/admin/events");
+    const events = data.events || [];
+    if (events.length === 0) {
+      tbody.innerHTML = `<tr><td colspan="8" style="text-align: center; padding: 2rem;">No events found.</td></tr>`;
+      return;
+    }
+    tbody.innerHTML = events.map(ev => {
+      const regCount = ev.item_type === 'individual' ? (ev.ind_count || 0) : (ev.grp_count || 0);
+      return `
+      <tr onclick="openMasterEventRoster(${ev.id}, 'registrations')" style="cursor: pointer;">
+        <td><span class="badge badge-grade">${ev.event_code}</span></td>
+        <td><strong>${ev.name}</strong></td>
+        <td>${ev.fest_category.toUpperCase()}</td>
+        <td>${ev.item_type.toUpperCase()}</td>
+        <td>${Meliora.formatDateDDMMYYYY(ev.event_date)} at ${ev.event_time}<br><small style="color: var(--slate-600);">📍 ${ev.venue}</small></td>
+        <td><strong>${regCount}</strong> registered</td>
+        <td><span class="badge badge-admitted">${ev.admission_count || 0}</span></td>
+        <td>
+          <button type="button" onclick="event.stopPropagation(); openMasterEventRoster(${ev.id}, 'registrations')" class="btn btn-primary btn-sm">
+            👥 View Students →
+          </button>
+        </td>
+      </tr>
+    `;
+    }).join("");
+  } catch (err) {
+    tbody.innerHTML = `<tr><td colspan="8" style="color: red;">${err.message}</td></tr>`;
+  }
+}
+
+async function openMasterEventRoster(eventId, sourceTab = "events") {
+  const isRegs = sourceTab === "registrations";
+  await MelioraRoster.openEventRosterPage({
+    eventId,
+    listViewId: isRegs ? "mst-regs-list-view" : "mst-events-list-view",
+    rosterViewId: isRegs ? "mst-regs-roster-view" : "mst-event-roster-view",
+    containerId: isRegs ? "mst-regs-roster-container" : "mst-roster-page-container"
+  });
+}
+
+function openCreateEventModal() {
+  document.getElementById("form-create-event").reset();
+  document.getElementById("ev-edit-id").value = "";
+  document.getElementById("ev-status").value = "open";
+  document.getElementById("ev-date").value = "2026-11-20";
+  document.getElementById("ev-time").value = "10:00 AM";
+  document.getElementById("ev-fee").value = "100.0";
+  document.getElementById("ev-team-size").value = "1";
+  document.getElementById("modal-event-title").innerText = "Create Festival Event";
+  document.getElementById("btn-save-event").innerText = "Save Event";
+  document.getElementById("modal-create-event").classList.add("active");
+}
+
+function openEditEventModal(id) {
+  const ev = allEventsList.find(item => item.id === id);
+  if (!ev) return;
+  document.getElementById("ev-edit-id").value = ev.id;
+  document.getElementById("ev-code").value = ev.event_code || "";
+  document.getElementById("ev-name").value = ev.name || "";
+  document.getElementById("ev-cat").value = ev.fest_category || "literary";
+  document.getElementById("ev-type").value = ev.item_type || "individual";
+  document.getElementById("ev-status").value = ev.registration_status || "open";
+  document.getElementById("ev-date").value = ev.event_date || "";
+  document.getElementById("ev-time").value = ev.event_time || "";
+  document.getElementById("ev-venue").value = ev.venue || "";
+  document.getElementById("ev-fee").value = ev.fee != null ? ev.fee : 0;
+  document.getElementById("ev-team-size").value = ev.max_team_size || 1;
+  document.getElementById("ev-desc").value = ev.description || "";
+  document.getElementById("ev-rules").value = ev.rules || "";
+  document.getElementById("ev-instructions").value = ev.instructions || "";
+  document.getElementById("modal-event-title").innerText = `Edit Event (${ev.event_code})`;
+  document.getElementById("btn-save-event").innerText = "Update Event";
+  document.getElementById("modal-create-event").classList.add("active");
+}
+
+function setupEventForm() {
+  const form = document.getElementById("form-create-event");
+  form.onsubmit = async (e) => {
+    e.preventDefault();
+    const editId = document.getElementById("ev-edit-id").value;
+    const payload = {
+      event_code: document.getElementById("ev-code").value.trim().toUpperCase(),
+      name: document.getElementById("ev-name").value.trim(),
+      fest_category: document.getElementById("ev-cat").value,
+      item_type: document.getElementById("ev-type").value,
+      registration_status: document.getElementById("ev-status").value,
+      event_date: document.getElementById("ev-date").value,
+      event_time: document.getElementById("ev-time").value.trim(),
+      venue: document.getElementById("ev-venue").value.trim(),
+      fee: parseFloat(document.getElementById("ev-fee").value || 0),
+      max_team_size: parseInt(document.getElementById("ev-team-size").value || 1),
+      description: document.getElementById("ev-desc").value.trim(),
+      rules: document.getElementById("ev-rules").value.trim(),
+      instructions: document.getElementById("ev-instructions").value.trim()
+    };
+
+    try {
+      if (editId) {
+        const resp = await Meliora.put(`/api/master/events/${editId}`, payload);
+        Meliora.toast(resp.message || "Event updated successfully!", "success");
+      } else {
+        await Meliora.post("/api/master/events", payload);
+        Meliora.toast("Event created successfully!", "success");
+      }
+      document.getElementById("modal-create-event").classList.remove("active");
+      form.reset();
+      document.getElementById("ev-edit-id").value = "";
+      loadMasterEvents();
+    } catch (err) {
+      Meliora.toast(err.message, "error");
+    }
+  };
+}
+
+async function toggleEventRegistration(id) {
+  const ev = allEventsList.find(item => item.id === id);
+  if (!ev) return;
+  const nextStatus = ev.registration_status === "open" ? "closed" : "open";
+  try {
+    const resp = await Meliora.put(`/api/master/events/${id}/status`, { registration_status: nextStatus });
+    Meliora.toast(resp.message, "info");
+    loadMasterEvents();
+  } catch (err) {
+    Meliora.toast(err.message, "error");
+  }
+}
+
+async function bulkSetEventsRegistration(status) {
+  const label = status === "closed" ? "CLOSE" : "OPEN";
+  Meliora.confirm(
+    `${label} All Event Registrations`,
+    `Are you sure you want to set ALL events to ${label}?`,
+    async () => {
+      try {
+        const resp = await Meliora.post("/api/master/events/bulk-status", { registration_status: status });
+        Meliora.toast(resp.message, "success");
+        loadMasterEvents();
+      } catch (err) {
+        Meliora.toast(err.message, "error");
+      }
+    },
+    status === "closed",
+    `${label} All`
+  );
+}
+
+function confirmDeleteEvent(id) {
+  const ev = allEventsList.find(item => item.id === id);
+  const name = ev ? ev.name : `ID ${id}`;
+  Meliora.confirm(
+    "Delete Event",
+    `Are you sure you want to delete event '${name}'? Events with active confirmed registrations cannot be deleted.`,
+    async () => {
+      try {
+        await Meliora.delete(`/api/master/events/${id}`);
+        Meliora.toast(`Event '${name}' deleted.`, "success");
+        loadMasterEvents();
+      } catch (err) {
+        Meliora.toast(err.message, "error");
+      }
+    },
+    true,
+    "Delete Event"
+  );
+}
+
+// 5. PAYMENT MANAGEMENT (QR CODES, HISTORY & SUBMISSIONS)
+function switchPaymentSubTab(tab) {
+  document.querySelectorAll(".pay-subview").forEach(el => el.style.display = "none");
+  document.querySelectorAll(".subnav-btn[id^='btn-sub-pay-']").forEach(b => b.classList.remove("active"));
+
+  const targetView = document.getElementById(`subview-pay-${tab}`);
+  const targetBtn = document.getElementById(`btn-sub-pay-${tab}`);
+  if (targetView) targetView.style.display = "block";
+  if (targetBtn) targetBtn.classList.add("active");
+
+  if (tab === "manage-qr") loadActivePaymentQR();
+  if (tab === "qr-history") loadPaymentQRHistory();
+  if (tab === "submissions") loadMasterPayments();
+  if (tab === "settings") loadPaymentConfig();
+}
+
+async function loadActivePaymentQR() {
+  try {
+    const data = await Meliora.get("/api/master/payment-qr/active");
+    const qr = data.active_qr || {};
+
+    const img = document.getElementById("active-qr-preview-img");
+    if (img && qr.image_path) {
+      img.src = qr.image_path;
+    }
+    const badge = document.getElementById("active-qr-badge-version");
+    if (badge) badge.innerText = qr.version_number || "v1.0";
+
+    const upi = document.getElementById("active-qr-disp-upi");
+    if (upi) upi.innerText = qr.upi_id || "meliora.artsfest@csmbank";
+
+    const uploadDate = document.getElementById("active-qr-disp-upload-date");
+    if (uploadDate) uploadDate.innerText = qr.upload_date || "-";
+
+    const actDate = document.getElementById("active-qr-disp-act-date");
+    if (actDate) actDate.innerText = qr.activation_date || "-";
+
+    const uploader = document.getElementById("active-qr-disp-uploader");
+    if (uploader) uploader.innerText = qr.uploaded_by || "System Master";
+
+    const notes = document.getElementById("active-qr-disp-notes");
+    if (notes) notes.innerText = qr.notes || "Official festival payment QR";
+  } catch (err) {
+    Meliora.toast(err.message, "error");
+  }
+}
+
+async function loadPaymentQRHistory() {
+  const tbody = document.getElementById("mst-payment-qr-history-body");
+  if (!tbody) return;
+
+  try {
+    const data = await Meliora.get("/api/master/payment-qr/history");
+    const history = data.history || [];
+
+    if (history.length === 0) {
+      tbody.innerHTML = `<tr><td colspan="9" style="text-align: center; color: var(--slate-600); padding: 2rem;">No payment QR history recorded.</td></tr>`;
+      return;
+    }
+
+    tbody.innerHTML = history.map(r => `
+      <tr>
+        <td><span class="badge ${r.is_active ? 'badge-1st' : 'badge-grade'}" style="font-family: monospace;">${r.version_number}</span></td>
+        <td>
+          <img src="${r.image_path}" alt="QR" style="max-width: 50px; max-height: 50px; border-radius: 4px; border: 1px solid #cbd5e1; cursor: pointer;" onclick="openScreenshotModal('${r.image_path}', 'Payment QR ${r.version_number}')">
+        </td>
+        <td><strong>${r.upi_id || '-'}</strong></td>
+        <td>${r.uploaded_by}</td>
+        <td><small>${r.upload_date}</small></td>
+        <td><small>${r.activation_date || '-'}</small></td>
+        <td>
+          <span class="badge ${r.is_active ? 'badge-confirmed' : 'badge-pending'}">
+            ${r.is_active ? 'Active' : 'Inactive'}
+          </span>
+        </td>
+        <td><small style="color: var(--slate-600);">${r.notes || '-'}</small></td>
+        <td>
+          ${!r.is_active ? `
+            <button onclick="confirmReactivateQR(${r.id}, '${r.version_number}')" class="btn btn-gold btn-sm">
+              ⚡ Re-activate
+            </button>
+          ` : `
+            <span style="font-size: 0.8rem; font-weight: 700; color: #10b981;">✓ Current</span>
+          `}
+        </td>
+      </tr>
+    `).join("");
+  } catch (err) {
+    tbody.innerHTML = `<tr><td colspan="9" style="color: red;">${err.message}</td></tr>`;
+  }
+}
+
+let selectedQRFile = null;
+
+function openUploadPaymentQRModal() {
+  selectedQRFile = null;
+  const fileInput = document.getElementById("qr-upload-file-input");
+  if (fileInput) fileInput.value = "";
+
+  const previewBox = document.getElementById("qr-live-preview-box");
+  if (previewBox) previewBox.style.display = "none";
+
+  // Fetch active QR details to suggest next version and default UPI
+  Meliora.get("/api/master/payment-qr/active").then(data => {
+    const qr = data.active_qr || {};
+    const curVer = qr.version_number || "v1.0";
+    let nextVer = "v1.1";
+    try {
+      const numPart = curVer.replace(/^v/i, "");
+      const [maj, min] = numPart.split(".");
+      nextVer = `v${maj}.${parseInt(min || 0) + 1}`;
+    } catch (e) {}
+
+    document.getElementById("qr-upload-version").value = nextVer;
+    document.getElementById("qr-upload-upi").value = qr.upi_id || "meliora.artsfest@csmbank";
+    document.getElementById("qr-upload-notes").value = `Activated on ${Meliora.formatDateDDMMYYYY(new Date().toISOString())}`;
+  }).catch(() => {
+    document.getElementById("qr-upload-version").value = "v1.1";
+    document.getElementById("qr-upload-upi").value = "meliora.artsfest@csmbank";
+  });
+
+  document.getElementById("modal-upload-payment-qr").classList.add("active");
+}
+
+function closeUploadPaymentQRModal() {
+  document.getElementById("modal-upload-payment-qr").classList.remove("active");
+  selectedQRFile = null;
+}
+
+function handleQRFileSelect(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+
+  const validTypes = ["image/png", "image/jpeg", "image/jpg", "image/webp"];
+  if (!validTypes.includes(file.type)) {
+    Meliora.toast("Invalid image format! Please choose PNG, JPG, or WEBP.", "error");
+    event.target.value = "";
+    return;
+  }
+
+  if (file.size > 5 * 1024 * 1024) {
+    Meliora.toast("File exceeds 5 MB limit. Please select a smaller image file.", "error");
+    event.target.value = "";
+    return;
+  }
+
+  selectedQRFile = file;
+  const reader = new FileReader();
+  reader.onload = function(e) {
+    const previewImg = document.getElementById("qr-upload-preview-img");
+    const previewMeta = document.getElementById("qr-upload-preview-meta");
+    const previewBox = document.getElementById("qr-live-preview-box");
+
+    previewImg.src = e.target.result;
+    previewMeta.innerText = `${file.name} (${(file.size / 1024).toFixed(1)} KB, ${file.type})`;
+    previewBox.style.display = "block";
+  };
+  reader.readAsDataURL(file);
+}
+
+async function submitActivatePaymentQR() {
+  if (!selectedQRFile) {
+    Meliora.toast("Please select a QR code image to upload.", "error");
+    return;
+  }
+
+  const ver = document.getElementById("qr-upload-version").value.trim();
+  const upi = document.getElementById("qr-upload-upi").value.trim();
+  const notes = document.getElementById("qr-upload-notes").value.trim();
+
+  if (!ver || !upi) {
+    Meliora.toast("Version tag and UPI ID are required.", "error");
+    return;
+  }
+
+  const submitBtn = document.getElementById("btn-submit-activate-qr");
+  submitBtn.disabled = true;
+  submitBtn.innerText = "Uploading & Activating QR...";
+
+  try {
+    // 1. Upload the image file
+    const formData = new FormData();
+    formData.append("qr_image", selectedQRFile);
+    formData.append("upi_id", upi);
+    formData.append("notes", notes);
+
+    const uploadResp = await Meliora.postMultipart("/api/master/payment-qr/upload", formData);
+    const prev = uploadResp.preview;
+
+    // 2. Activate the newly uploaded QR
+    const activatePayload = {
+      temp_filename: prev.temp_filename,
+      version_number: ver,
+      upi_id: upi,
+      notes: notes
+    };
+    const actResp = await Meliora.post("/api/master/payment-qr/activate", activatePayload);
+
+    submitBtn.disabled = false;
+    submitBtn.innerText = "🚀 Activate New QR";
+    closeUploadPaymentQRModal();
+
+    Meliora.toast(actResp.message, "success");
+    await loadActivePaymentQR();
+    await loadPaymentQRHistory();
+  } catch (err) {
+    submitBtn.disabled = false;
+    submitBtn.innerText = "🚀 Activate New QR";
+    Meliora.toast(err.message, "error");
+  }
+}
+
+function confirmReactivateQR(qrId, versionNumber) {
+  Meliora.confirm(
+    "Re-activate Payment QR Code",
+    `Are you sure you want to reactivate QR version '${versionNumber}' as the official festival payment QR? All future student payment pages will immediately display this QR.`,
+    async () => {
+      try {
+        const resp = await Meliora.post("/api/master/payment-qr/activate", { qr_id: qrId });
+        Meliora.toast(resp.message, "success");
+        await loadActivePaymentQR();
+        await loadPaymentQRHistory();
+      } catch (err) {
+        Meliora.toast(err.message, "error");
+      }
+    },
+    false,
+    "Re-activate QR"
+  );
+}
+
+// 5. Payment Screenshot Proofs & Reversals
+async function loadMasterPayments() {
+  const tbody = document.getElementById("mst-payments-table-body");
+  if (!tbody) return;
+
+  try {
+    const data = await Meliora.get("/api/master/payments");
+    const list = data.payments || [];
+
+    if (list.length === 0) {
+      tbody.innerHTML = `<tr><td colspan="9" style="text-align: center; padding: 2rem;">No payment submissions recorded.</td></tr>`;
+      return;
+    }
+
+    tbody.innerHTML = list.map(p => `
+      <tr>
+        <td><code>${p.payment_code}</code></td>
+        <td>
+          <strong>${p.participant_name}</strong>
+          <div style="font-size: 0.75rem; color: var(--slate-600); font-family: monospace;">${p.reg_no}</div>
+        </td>
+        <td>${p.college_name || '-'}</td>
+        <td>${p.event_name} (${p.event_code})</td>
+        <td style="font-weight: 700;">₹${p.amount}</td>
+        <td><span class="badge badge-grade" style="font-family: monospace;">${p.qr_version || 'v1.0'}</span></td>
+        <td>
+          <img src="${p.screenshot_path}" alt="Proof" class="screenshot-thumb" onclick="openScreenshotModal('${p.screenshot_path}', '${p.payment_code} - ${p.participant_name}')">
+        </td>
+        <td>
+          <span class="badge ${p.payment_status === 'confirmed' ? 'badge-confirmed' : 'badge-reversed'}">
+            ${p.payment_status}
+          </span>
+          ${p.reversal_reason ? `<div style="font-size: 0.72rem; color: var(--crimson-primary); margin-top: 2px;">Reason: ${p.reversal_reason}</div>` : ''}
+        </td>
+        <td>
+          ${p.payment_status === 'confirmed' ? `
+            <button onclick="promptReversePayment(${p.id}, '${p.payment_code}', '${p.participant_name}')" class="btn btn-outline btn-sm" style="color: var(--crimson-primary);">
+              ↩️ Reverse Registration
+            </button>
+          ` : `
+            <span style="font-size: 0.8rem; color: var(--slate-600);">Reversed</span>
+          `}
+        </td>
+      </tr>
+    `).join("");
+  } catch (err) {
+    tbody.innerHTML = `<tr><td colspan="9" style="color: red;">${err.message}</td></tr>`;
+  }
+}
+
+function openScreenshotModal(src, title) {
+  document.getElementById("shot-modal-title").innerText = title;
+  document.getElementById("shot-modal-img").src = src;
+  document.getElementById("modal-view-screenshot").classList.add("active");
+}
+
+function promptReversePayment(id, code, name) {
+  const reason = prompt(`Enter reason for reversing payment ${code} (${name}):\n(e.g. Transaction reference invalid / Image unreadable)`);
+  if (!reason || !reason.trim()) return;
+
+  Meliora.confirm(
+    "Confirm Reversal",
+    `Are you sure you want to reverse payment ${code}? This will immediately revoke the participant's event registration, invalidate their QR admission pass, and record an audit log entry.`,
+    async () => {
+      try {
+        await Meliora.post(`/api/master/payments/${id}/reverse`, { reversal_reason: reason.trim() });
+        Meliora.toast(`Payment ${code} and registration reversed.`, "success");
+        loadMasterPayments();
+        loadMasterDashboard();
+      } catch (err) {
+        Meliora.toast(err.message, "error");
+      }
+    },
+    true,
+    "Reverse Registration"
+  );
+}
+
+// 6. Result Publishing Engine
+async function populateResultEventsDropdown() {
+  const sel = document.getElementById("mst-result-event-select");
+  try {
+    const data = await Meliora.get("/api/public/events");
+    allEventsList = data.events || [];
+    sel.innerHTML = '<option value="">-- Choose Competition Event --</option>' +
+      allEventsList.map(e => `<option value="${e.id}">${e.name} (${e.event_code}) - ${e.fest_category.toUpperCase()}</option>`).join("");
+  } catch (e) {}
+}
+
+async function loadEventResultsEditor() {
+  const eventId = document.getElementById("mst-result-event-select").value;
+  const view = document.getElementById("mst-results-editor-view");
+
+  if (!eventId) {
+    view.style.display = "none";
+    return;
+  }
+
+  try {
+    const data = await Meliora.get(`/api/master/events/${eventId}/results-editor`);
+    const ev = data.event;
+    activeResultAllocations = data.entries || [];
+
+    document.getElementById("editor-event-name").innerText = `${ev.name} (${ev.event_code})`;
+    document.getElementById("editor-event-meta").innerText = `${ev.fest_category.toUpperCase()} • ${ev.item_type.toUpperCase()} • ${activeResultAllocations.length} Registered`;
+
+    const pill = document.getElementById("editor-status-pill");
+    const unpubBtn = document.getElementById("btn-unpublish-result");
+    if (data.is_published) {
+      pill.innerHTML = `<span class="badge badge-open" style="font-size: 0.85rem; padding: 4px 12px;">✓ Published to Public Standings</span>`;
+      unpubBtn.style.display = "inline-block";
+    } else {
+      pill.innerHTML = `<span class="badge badge-upcoming" style="font-size: 0.85rem; padding: 4px 12px;">Draft (Not Visible on Leaderboard)</span>`;
+      unpubBtn.style.display = "none";
+    }
+
+    const tbody = document.getElementById("mst-result-allocations-body");
+    if (activeResultAllocations.length === 0) {
+      tbody.innerHTML = `<tr><td colspan="6" style="text-align: center; padding: 2rem;">No confirmed participants for this event yet.</td></tr>`;
+    } else {
+      tbody.innerHTML = activeResultAllocations.map((a, idx) => `
+        <tr>
+          <td><strong>${a.college_name}</strong> (${a.college_code})</td>
+          <td>
+            <strong>${a.participant_name}</strong>
+            ${a.members ? `<div style="font-size: 0.75rem; color: var(--slate-600);">${a.members.map(m => m.name).join(", ")}</div>` : ''}
+          </td>
+          <td><code>${a.reg_no}</code></td>
+          <td>
+            <select class="form-select alloc-grade" data-idx="${idx}">
+              <option value="None" ${a.grade === 'None' ? 'selected' : ''}>None</option>
+              <option value="A" ${a.grade === 'A' ? 'selected' : ''}>Grade A</option>
+              <option value="B" ${a.grade === 'B' ? 'selected' : ''}>Grade B</option>
+              <option value="C" ${a.grade === 'C' ? 'selected' : ''}>Grade C</option>
+              <option value="D" ${a.grade === 'D' ? 'selected' : ''}>Grade D</option>
+            </select>
+          </td>
+          <td>
+            <select class="form-select alloc-position" data-idx="${idx}">
+              <option value="None" ${a.position === 'None' ? 'selected' : ''}>No Prize</option>
+              <option value="First" ${a.position === 'First' ? 'selected' : ''}>🥇 First Prize</option>
+              <option value="Second" ${a.position === 'Second' ? 'selected' : ''}>🥈 Second Prize</option>
+              <option value="Third" ${a.position === 'Third' ? 'selected' : ''}>🥉 Third Prize</option>
+            </select>
+          </td>
+          <td style="text-align: right; font-weight: 700;">
+            ${a.points || 0} pts
+          </td>
+        </tr>
+      `).join("");
+    }
+
+    view.style.display = "block";
+  } catch (err) {
+    Meliora.toast(err.message, "error");
+  }
+}
+
+async function saveResults(action) {
+  const eventId = document.getElementById("mst-result-event-select").value;
+  if (!eventId) return;
+
+  if (action === "unpublish") {
+    try {
+      await Meliora.post(`/api/master/events/${eventId}/save-results`, { action: "unpublish" });
+      Meliora.toast("Results unpublished back to draft.", "info");
+      loadEventResultsEditor();
+    } catch (e) { Meliora.toast(e.message, "error"); }
+    return;
+  }
+
+  // Collect allocations from DOM
+  const gradeSelects = document.querySelectorAll(".alloc-grade");
+  const posSelects = document.querySelectorAll(".alloc-position");
+
+  const prizesChosen = { "First": 0, "Second": 0, "Third": 0 };
+  const allocations = [];
+
+  for (let i = 0; i < gradeSelects.length; i++) {
+    const idx = parseInt(gradeSelects[i].getAttribute("data-idx"));
+    const grade = gradeSelects[i].value;
+    const pos = posSelects[i].value;
+
+    if (pos !== "None") {
+      prizesChosen[pos] = (prizesChosen[pos] || 0) + 1;
+      if (prizesChosen[pos] > 1) {
+        Meliora.toast(`DUPLICATE PRIZE: Only one participant/team can receive ${pos} Prize!`, "error");
+        return;
+      }
+    }
+
+    const orig = activeResultAllocations[idx];
+    allocations.push({
+      registration_id: orig.registration_id,
+      student_id: orig.student_id,
+      college_id: orig.college_id,
+      grade: grade,
+      position: pos
+    });
+  }
+
+  try {
+    const resp = await Meliora.post(`/api/master/events/${eventId}/save-results`, {
+      action: action,
+      allocations: allocations
+    });
+    Meliora.toast(resp.message, "success");
+    loadEventResultsEditor();
+  } catch (err) {
+    Meliora.toast(err.message, "error");
+  }
+}
+
+// 7. Scoring Configuration
+async function loadScoringConfig() {
+  try {
+    const data = await Meliora.get("/api/master/scoring");
+    const cfg = data.config || {};
+
+    document.getElementById("pts-first").value = cfg.first_prize_points;
+    document.getElementById("pts-second").value = cfg.second_prize_points;
+    document.getElementById("pts-third").value = cfg.third_prize_points;
+    document.getElementById("pts-grade-a").value = cfg.grade_a_points;
+    document.getElementById("pts-grade-b").value = cfg.grade_b_points;
+    document.getElementById("pts-grade-c").value = cfg.grade_c_points;
+    document.getElementById("pts-grade-d").value = cfg.grade_d_points;
+    document.getElementById("pts-cumulative").checked = Boolean(cfg.cumulative_grade_points);
+  } catch (err) {
+    Meliora.toast(err.message, "error");
+  }
+}
+
+function setupScoringForm() {
+  const form = document.getElementById("scoring-config-form");
+  form.onsubmit = async (e) => {
+    e.preventDefault();
+    const payload = {
+      first_prize_points: parseFloat(document.getElementById("pts-first").value),
+      second_prize_points: parseFloat(document.getElementById("pts-second").value),
+      third_prize_points: parseFloat(document.getElementById("pts-third").value),
+      grade_a_points: parseFloat(document.getElementById("pts-grade-a").value),
+      grade_b_points: parseFloat(document.getElementById("pts-grade-b").value),
+      grade_c_points: parseFloat(document.getElementById("pts-grade-c").value),
+      grade_d_points: parseFloat(document.getElementById("pts-grade-d").value),
+      cumulative_grade_points: document.getElementById("pts-cumulative").checked
+    };
+
+    try {
+      const resp = await Meliora.post("/api/master/scoring", payload);
+      Meliora.toast(resp.message, "success");
+    } catch (err) {
+      Meliora.toast(err.message, "error");
+    }
+  };
+}
+
+// 8. College Portal Admin Accounts
+async function loadMasterAdmins() {
+  const tbody = document.getElementById("mst-admins-table-body");
+  try {
+    const data = await Meliora.get("/api/master/admins");
+    allAdminsList = data.admins || [];
+    tbody.innerHTML = allAdminsList.map(a => `
+      <tr>
+        <td><strong>${a.username}</strong></td>
+        <td>${a.full_name}</td>
+        <td>
+          ${a.college_name
+            ? `<span class="badge badge-grade">${a.college_name} (${a.college_code})</span>`
+            : `<span class="badge badge-closed">Not Assigned</span>`}
+        </td>
+        <td><span class="badge ${a.is_active ? 'badge-open' : 'badge-closed'}">${a.is_active ? 'Active' : 'Disabled'}</span></td>
+        <td>${Meliora.formatDateTimeDDMMYYYY(a.created_at)}</td>
+        <td>
+          <div style="display: flex; gap: 6px; flex-wrap: wrap;">
+            <button onclick="openEditAdminModal(${a.id})" class="btn btn-primary btn-sm">✏️ Edit</button>
+            <button onclick="toggleAdminStatus(${a.id})" class="btn btn-outline btn-sm">
+              ${a.is_active ? 'Deactivate' : 'Activate'}
+            </button>
+          </div>
+        </td>
+      </tr>
+    `).join("");
+  } catch (err) {
+    tbody.innerHTML = `<tr><td colspan="6" style="color: red;">${err.message}</td></tr>`;
+  }
+}
+
+async function populateAdminCollegeDropdown(selectedId = "") {
+  const select = document.getElementById("adm-college-id");
+  if (!select) return;
+  try {
+    const data = await Meliora.get("/api/public/colleges");
+    const list = data.colleges || [];
+    select.innerHTML = '<option value="">-- Select College --</option>' +
+      list.map(c => `<option value="${c.id}">${c.name} (${c.code})</option>`).join("");
+    if (selectedId) select.value = String(selectedId);
+  } catch (err) {
+    Meliora.toast("Failed to load colleges: " + err.message, "error");
+  }
+}
+
+async function openCreateAdminModal() {
+  document.getElementById("form-create-admin").reset();
+  document.getElementById("adm-edit-id").value = "";
+  document.getElementById("adm-new-user").disabled = false;
+  document.getElementById("adm-new-pass").required = true;
+  document.getElementById("adm-pass-label").innerText = "Password *";
+  document.getElementById("modal-admin-title").innerText = "Create College Portal User";
+  document.getElementById("btn-save-admin").innerText = "Create User";
+  await populateAdminCollegeDropdown("");
+  document.getElementById("modal-create-admin").classList.add("active");
+}
+
+async function openEditAdminModal(id) {
+  const a = allAdminsList.find(item => item.id === id);
+  if (!a) return;
+  document.getElementById("adm-edit-id").value = a.id;
+  document.getElementById("adm-new-user").value = a.username;
+  document.getElementById("adm-new-user").disabled = false;
+  document.getElementById("adm-new-name").value = a.full_name || "";
+  document.getElementById("adm-new-pass").value = "";
+  document.getElementById("adm-new-pass").required = false;
+  document.getElementById("adm-pass-label").innerText = "New Password (leave blank to keep current)";
+  document.getElementById("modal-admin-title").innerText = `Edit College Portal User (${a.username})`;
+  document.getElementById("btn-save-admin").innerText = "Save Changes";
+  await populateAdminCollegeDropdown(a.college_id || "");
+  document.getElementById("modal-create-admin").classList.add("active");
+}
+
+function setupAdminForm() {
+  const form = document.getElementById("form-create-admin");
+  form.onsubmit = async (e) => {
+    e.preventDefault();
+    const editId = document.getElementById("adm-edit-id").value;
+    const collegeId = document.getElementById("adm-college-id").value;
+    if (!collegeId) {
+      Meliora.toast("Please assign a college to this user.", "error");
+      return;
+    }
+    const payload = {
+      username: document.getElementById("adm-new-user").value.trim().toLowerCase(),
+      full_name: document.getElementById("adm-new-name").value.trim(),
+      college_id: parseInt(collegeId, 10),
+      password: document.getElementById("adm-new-pass").value
+    };
+
+    try {
+      if (editId) {
+        const resp = await Meliora.put(`/api/master/admins/${editId}`, payload);
+        Meliora.toast(resp.message || "College Portal user updated.", "success");
+      } else {
+        await Meliora.post("/api/master/admins", payload);
+        Meliora.toast("College Portal user created.", "success");
+      }
+      document.getElementById("modal-create-admin").classList.remove("active");
+      form.reset();
+      document.getElementById("adm-edit-id").value = "";
+      loadMasterAdmins();
+    } catch (err) {
+      Meliora.toast(err.message, "error");
+    }
+  };
+}
+
+async function toggleAdminStatus(id) {
+  try {
+    const resp = await Meliora.put(`/api/master/admins/${id}/toggle`, {});
+    Meliora.toast(resp.message, "info");
+    loadMasterAdmins();
+  } catch (err) {
+    Meliora.toast(err.message, "error");
+  }
+}
+
+// 9. Payment Gateway Configuration
+async function loadPaymentConfig() {
+  try {
+    const data = await Meliora.get("/api/master/payment-config");
+    const s = data.settings || {};
+    document.getElementById("cfg-upi-id").value = s.upi_id || "";
+    document.getElementById("cfg-account-name").value = s.account_name || "";
+    document.getElementById("cfg-bank-name").value = s.bank_name || "";
+    document.getElementById("cfg-account-no").value = s.account_number || "";
+    document.getElementById("cfg-ifsc").value = s.ifsc_code || "";
+    document.getElementById("cfg-qr-path").value = s.official_qr_image || "/static/images/default_qr.svg";
+    document.getElementById("cfg-instructions").value = s.payment_instructions || "";
+  } catch (e) {}
+}
+
+function setupPaymentConfigForm() {
+  const form = document.getElementById("payment-config-form");
+  form.onsubmit = async (e) => {
+    e.preventDefault();
+    const payload = {
+      upi_id: document.getElementById("cfg-upi-id").value.trim(),
+      account_name: document.getElementById("cfg-account-name").value.trim(),
+      bank_name: document.getElementById("cfg-bank-name").value.trim(),
+      account_number: document.getElementById("cfg-account-no").value.trim(),
+      ifsc_code: document.getElementById("cfg-ifsc").value.trim(),
+      official_qr_image: document.getElementById("cfg-qr-path").value.trim(),
+      payment_instructions: document.getElementById("cfg-instructions").value.trim()
+    };
+
+    try {
+      await Meliora.post("/api/master/payment-config", payload);
+      Meliora.toast("Payment configuration updated.", "success");
+    } catch (err) {
+      Meliora.toast(err.message, "error");
+    }
+  };
+}
+
+// 10. Support Contacts
+async function loadMasterContacts() {
+  const tbody = document.getElementById("mst-contacts-table-body");
+  try {
+    const data = await Meliora.get("/api/master/support-contacts");
+    allContactsList = data.contacts || [];
+    tbody.innerHTML = allContactsList.map(c => `
+      <tr>
+        <td><strong>${c.name}</strong></td>
+        <td>${c.role}</td>
+        <td>${c.phone}</td>
+        <td>${c.email || '-'}</td>
+        <td>${c.available_hours || '-'}</td>
+        <td>
+          <div style="display: flex; gap: 6px;">
+            <button onclick="openEditSupportModal(${c.id})" class="btn btn-primary btn-sm">✏️ Edit</button>
+            <button onclick="deleteSupportContact(${c.id})" class="btn btn-outline btn-sm" style="color: var(--crimson-primary);">🗑️</button>
+          </div>
+        </td>
+      </tr>
+    `).join("");
+  } catch (err) {
+    tbody.innerHTML = `<tr><td colspan="6" style="color: red;">${err.message}</td></tr>`;
+  }
+}
+
+function openCreateSupportModal() {
+  document.getElementById("form-support-contact").reset();
+  document.getElementById("sup-edit-id").value = "";
+  document.getElementById("sup-order").value = "1";
+  document.getElementById("modal-support-title").innerText = "Add Support Contact";
+  document.getElementById("btn-save-support").innerText = "Add Contact";
+  document.getElementById("modal-support-contact").classList.add("active");
+}
+
+function openEditSupportModal(id) {
+  const c = allContactsList.find(item => item.id === id);
+  if (!c) return;
+  document.getElementById("sup-edit-id").value = c.id;
+  document.getElementById("sup-name").value = c.name || "";
+  document.getElementById("sup-role").value = c.role || "";
+  document.getElementById("sup-phone").value = c.phone || "";
+  document.getElementById("sup-email").value = c.email || "";
+  document.getElementById("sup-hours").value = c.available_hours || "";
+  document.getElementById("sup-order").value = c.display_order || 1;
+  document.getElementById("modal-support-title").innerText = "Edit Support Contact";
+  document.getElementById("btn-save-support").innerText = "Save Changes";
+  document.getElementById("modal-support-contact").classList.add("active");
+}
+
+function setupSupportContactForm() {
+  const form = document.getElementById("form-support-contact");
+  if (!form) return;
+  form.onsubmit = async (e) => {
+    e.preventDefault();
+    const editId = document.getElementById("sup-edit-id").value;
+    const payload = {
+      name: document.getElementById("sup-name").value.trim(),
+      role: document.getElementById("sup-role").value.trim(),
+      phone: document.getElementById("sup-phone").value.trim(),
+      email: document.getElementById("sup-email").value.trim(),
+      available_hours: document.getElementById("sup-hours").value.trim(),
+      display_order: parseInt(document.getElementById("sup-order").value || 1)
+    };
+
+    try {
+      if (editId) {
+        const resp = await Meliora.put(`/api/master/support-contacts/${editId}`, payload);
+        Meliora.toast(resp.message || "Support contact updated.", "success");
+      } else {
+        await Meliora.post("/api/master/support-contacts", payload);
+        Meliora.toast("Support contact created.", "success");
+      }
+      document.getElementById("modal-support-contact").classList.remove("active");
+      form.reset();
+      document.getElementById("sup-edit-id").value = "";
+      loadMasterContacts();
+    } catch (err) {
+      Meliora.toast(err.message, "error");
+    }
+  };
+}
+
+async function deleteSupportContact(id) {
+  try {
+    await Meliora.delete(`/api/master/support-contacts/${id}`);
+    Meliora.toast("Support contact removed.", "info");
+    loadMasterContacts();
+  } catch (err) {
+    Meliora.toast(err.message, "error");
+  }
+}
+
+// 10B. Festival Details, Dates, Locations & Global Registration Control
+async function loadFestivalSettings() {
+  try {
+    const data = await Meliora.get("/api/master/festival-settings");
+    const s = data.settings || {};
+    document.getElementById("fest-cfg-name").value = s.festival_name || "MELIORA 2K27";
+    document.getElementById("fest-cfg-subtitle").value = s.festival_subtitle || "";
+    document.getElementById("fest-cfg-day1-date").value = Meliora.formatDateDDMMYYYY(s.day1_date || "");
+    document.getElementById("fest-cfg-day1-venue").value = s.day1_venue || "";
+    document.getElementById("fest-cfg-day2-date").value = Meliora.formatDateDDMMYYYY(s.day2_date || "");
+    document.getElementById("fest-cfg-day2-venue").value = s.day2_venue || "";
+    document.getElementById("fest-reg-closed-msg").value = s.registration_closed_message || "";
+    updateRegistrationStatusUI(s.registration_open !== false);
+  } catch (err) {
+    Meliora.toast(err.message, "error");
+  }
+}
+
+async function saveFestivalSettings() {
+  const payload = {
+    festival_name: document.getElementById("fest-cfg-name").value.trim(),
+    festival_subtitle: document.getElementById("fest-cfg-subtitle").value.trim(),
+    day1_date: Meliora.formatDateDDMMYYYY(document.getElementById("fest-cfg-day1-date").value.trim()),
+    day1_venue: document.getElementById("fest-cfg-day1-venue").value.trim(),
+    day2_date: Meliora.formatDateDDMMYYYY(document.getElementById("fest-cfg-day2-date").value.trim()),
+    day2_venue: document.getElementById("fest-cfg-day2-venue").value.trim(),
+    registration_open: document.getElementById("fest-reg-open-select").value === "1",
+    registration_closed_message: document.getElementById("fest-reg-closed-msg").value.trim()
+  };
+
+  try {
+    const resp = await Meliora.put("/api/master/festival-settings", payload);
+    Meliora.toast(resp.message || "Festival settings saved.", "success");
+    updateRegistrationStatusUI(payload.registration_open);
+  } catch (err) {
+    Meliora.toast(err.message, "error");
+  }
+}
+
+function setupFestivalSettingsForm() {
+  const form = document.getElementById("fest-settings-form");
+  if (!form) return;
+  form.onsubmit = async (e) => {
+    e.preventDefault();
+    await saveFestivalSettings();
+  };
+}
+
+async function toggleGlobalRegistration() {
+  try {
+    const resp = await Meliora.post("/api/master/registration/toggle", {});
+    updateRegistrationStatusUI(resp.registration_open);
+    Meliora.toast(resp.message, resp.registration_open ? "success" : "info");
+  } catch (err) {
+    Meliora.toast(err.message, "error");
+  }
+}
+
+// 11. Audit Logs
+async function loadMasterAuditLogs() {
+  const search = document.getElementById("mst-audit-search").value.trim();
+  const tbody = document.getElementById("mst-audit-table-body");
+
+  try {
+    const data = await Meliora.get(`/api/master/audit-logs?search=${encodeURIComponent(search)}`);
+    const logs = data.logs || [];
+
+    if (logs.length === 0) {
+      tbody.innerHTML = `<tr><td colspan="6" style="text-align: center; padding: 2rem;">No audit records found.</td></tr>`;
+      return;
+    }
+
+    tbody.innerHTML = logs.map(l => `
+      <tr>
+        <td><small>${Meliora.formatDateTimeDDMMYYYY(l.created_at)}</small></td>
+        <td><span class="badge ${l.user_type === 'master' ? 'badge-1st' : l.user_type === 'admin' ? 'badge-open' : 'badge-grade'}">${l.user_type}</span></td>
+        <td><strong>${l.user_name || '-'}</strong></td>
+        <td><code>${l.action}</code></td>
+        <td>${l.target_entity} ${l.target_id ? `(${l.target_id})` : ''}</td>
+        <td style="font-size: 0.8rem; max-width: 320px; word-break: break-word;">${l.details}</td>
+      </tr>
+    `).join("");
+  } catch (err) {
+    tbody.innerHTML = `<tr><td colspan="6" style="color: red;">${err.message}</td></tr>`;
+  }
+}
+
+// 12. Festival Leaderboard
+function downloadMasterEventResultsPdf() {
+  const sel = document.getElementById("mst-result-event-select");
+  const eventId = sel ? sel.value : "";
+  if (!eventId) {
+    Meliora.toast("Please select an event first.", "info");
+    return;
+  }
+  Meliora.downloadPdf(`/api/master/events/${eventId}/results/pdf`, `meliora_event_${eventId}_results.pdf`);
+}
+
+async function loadMasterLeaderboard() {
+  const tbody = document.getElementById("mst-leaderboard-table-body");
+  if (!tbody) return;
+
+  try {
+    const data = await Meliora.get("/api/public/leaderboard/colleges");
+    const list = data.leaderboard || [];
+
+    if (list.length === 0) {
+      tbody.innerHTML = `<tr><td colspan="12" style="text-align: center; padding: 2rem; color: var(--slate-600);">No results published yet.</td></tr>`;
+      return;
+    }
+
+    tbody.innerHTML = list.map(c => `
+      <tr>
+        <td class="pt-col-rank"><span class="badge ${c.rank === 1 ? 'badge-1st' : c.rank === 2 ? 'badge-2nd' : c.rank === 3 ? 'badge-3rd' : 'badge-pending'}">#${c.rank}</span></td>
+        <td class="pt-col-college"><strong>${c.college_name}</strong> (${c.college_code})</td>
+        <td class="pt-cell-single">${c.single_first || 0}</td>
+        <td class="pt-cell-single">${c.single_second || 0}</td>
+        <td class="pt-cell-single pt-cell-single-last">${c.single_third || 0}</td>
+        <td class="pt-cell-group">${c.group_first || 0}</td>
+        <td class="pt-cell-group">${c.group_second || 0}</td>
+        <td class="pt-cell-group pt-cell-group-last">${c.group_third || 0}</td>
+        <td class="pt-cell-grade pt-cell-grade-a">${c.grade_a_count || 0}</td>
+        <td class="pt-cell-grade pt-cell-grade-b">${c.grade_b_count || 0}</td>
+        <td class="pt-cell-grade pt-cell-grade-c pt-cell-grades-last">${c.grade_c_count || 0}</td>
+        <td class="pt-cell-total">${c.total_points} pts</td>
+      </tr>
+    `).join("");
+  } catch (err) {
+    tbody.innerHTML = `<tr><td colspan="12" style="color: red; text-align: center;">Failed to load leaderboard: ${err.message}</td></tr>`;
+  }
+}
+
+

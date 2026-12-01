@@ -1,0 +1,640 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Student Portal – MELIORA 2K27 | കലോത്സവം</title>
+  <link rel="stylesheet" href="/static/css/meliora.css?v=2034">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800;900&family=Noto+Serif+Malayalam:wght@600;700;800;900&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    body { font-family: 'Plus Jakarta Sans', sans-serif; }
+    .tab-content { display: none; }
+    .tab-content.active { display: block; }
+    .event-card {
+      background: #ffffff;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--slate-200);
+      padding: 1.25rem;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      transition: all 0.2s ease;
+    }
+    .event-card:hover {
+      box-shadow: var(--shadow-md);
+      border-color: var(--navy-accent);
+    }
+    .qr-container {
+      background: #ffffff;
+      padding: 1.5rem;
+      border-radius: 12px;
+      border: 2px dashed #cbd5e1;
+      display: inline-block;
+      text-align: center;
+      margin: 1rem 0;
+    }
+  </style>
+</head>
+<body>
+  <!-- Global CSM Official Logo Background Watermark (20% Transparency) -->
+  <div class="csm-global-watermark" aria-hidden="true"></div>
+
+  <!-- Top Navbar -->
+  <header class="navbar">
+    <div class="nav-container">
+      <div class="topbar-left">
+        <a href="/" class="topbar-csm-link" title="Catholic Students Movement">
+          <img src="/static/images/csm_logo.png" alt="CSM Official Emblem" class="brand-csm-emblem">
+        </a>
+      </div>
+
+      <div class="topbar-center">
+        <a href="/" class="topbar-center-link">
+          <h1 class="topbar-fest-title">MELIORA 2K27</h1>
+          <span class="topbar-center-subtitle">CATHOLIC STUDENTS MOVEMENT • STUDENT PORTAL</span>
+        </a>
+      </div>
+
+      <div class="topbar-right">
+        <span class="topbar-portal-badge student">🎓 Student Portal</span>
+        <div id="student-nav-user" style="display: none; align-items: center; gap: 10px;">
+          <span id="nav-student-name" class="topbar-user-pill"></span>
+          <button id="logout-btn" class="btn-topbar-logout">
+            🚪 Logout
+          </button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="main-wrapper">
+
+    <!-- 1. LOGIN VIEW (Shown when unauthenticated) -->
+    <div id="student-login-view" style="display: none;">
+      <div class="auth-card" style="background: #ffffff; box-shadow: 0 16px 40px rgba(15, 23, 42, 0.12); border: 1px solid var(--slate-200);">
+        <div class="auth-card-header" style="background: #ffffff !important; padding: 2.2rem 1.8rem 1.6rem; text-align: center; border-bottom: 2px solid rgba(212, 175, 55, 0.35);">
+          <div style="margin-bottom: 0.65rem;">
+            <img src="/static/images/csm_logo_clean.png" alt="CSM Official Emblem"
+              style="width: 76px; height: 76px; border-radius: 50%; box-shadow: 0 4px 14px rgba(0,0,0,0.08); border: 2.5px solid var(--gold-primary); background: #ffffff; display: inline-block;">
+          </div>
+          <div style="margin-bottom: 0.5rem;">
+            <span class="auth-card-badge" style="background: #ffffff; border: 1.5px solid var(--gold-primary); border-radius: 20px; padding: 4px 16px; color: var(--navy-primary); font-weight: 800; font-size: 0.74rem; letter-spacing: 2.5px; display: inline-block; box-shadow: 0 2px 6px rgba(0,0,0,0.05);">CSM INTER-EPARCHIAL</span>
+          </div>
+          <div style="margin: 0.6rem auto 0.7rem; max-width: 290px;">
+            <img src="/static/images/kalolsavam_acrylic_paint.png" alt="കലോത്സവം"
+              style="max-width: 100%; height: auto; display: block; margin: 0 auto; filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.1));">
+          </div>
+          <div style="display: flex; align-items: center; justify-content: center; gap: 12px; margin: 0.4rem auto 0.6rem; max-width: 220px; color: var(--gold-dark); font-size: 0.8rem; letter-spacing: 3px;">
+            <span style="flex: 1; height: 1.5px; background: linear-gradient(90deg, transparent, rgba(180, 83, 9, 0.45), transparent);"></span>
+            ✤ ✦ ✤
+            <span style="flex: 1; height: 1.5px; background: linear-gradient(90deg, transparent, rgba(180, 83, 9, 0.45), transparent);"></span>
+          </div>
+          <h2 style="font-family: 'Cinzel', serif; font-size: 1.5rem; font-weight: 900; letter-spacing: 6px; color: var(--navy-primary); text-transform: uppercase; margin: 0;">
+            MELIORA 2K27
+          </h2>
+        </div>
+        <div class="auth-card-body">
+          <div id="login-error" style="display: none; background: var(--danger-bg); color: var(--danger-text); padding: 12px 14px; border-radius: 8px; margin-bottom: 1.25rem; font-size: 0.88rem; border-left: 4px solid var(--crimson-primary);"></div>
+
+          <form id="student-login-form">
+            <div class="form-group">
+              <label class="form-label" for="login-name">Student Name *</label>
+              <input type="text" id="login-name" class="form-input" placeholder="Enter your registered full name" required style="font-size: 0.92rem; font-weight: 500;">
+            </div>
+
+            <div class="form-group">
+              <label class="form-label" for="login-college-id">College *</label>
+              <select id="login-college-id" class="form-select" required>
+                <option value="">Select College</option>
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label" for="login-reg-no">Registration Number *</label>
+              <input type="text" id="login-reg-no" class="form-input" placeholder="Enter Registration Number (e.g. A101)" required style="font-size: 0.92rem; font-weight: 500;">
+            </div>
+
+            <button type="submit" id="login-submit-btn" class="btn btn-primary" style="width: 100%; padding: 0.75rem; margin-top: 1.25rem;">
+              Sign In to Dashboard →
+            </button>
+
+            <div style="text-align: center; margin-top: 1.25rem; font-size: 0.85rem; color: var(--slate-600);">
+              Not registered yet? <a href="/register" style="color: var(--navy-secondary); font-weight: 700;">Register as New Student</a>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+
+    <!-- 2. DASHBOARD VIEW (Shown when authenticated) -->
+    <div id="student-dashboard-view" style="display: none;">
+
+      <!-- Student Profile Card Banner -->
+      <div class="card" style="background: linear-gradient(135deg, #ffffff 0%, var(--slate-50) 100%);">
+        <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 15px;">
+          <div>
+            <div style="display: flex; align-items: center; gap: 10px;">
+              <span class="badge badge-1st" id="profile-reg-no" style="font-size: 1.1rem; padding: 4px 12px; letter-spacing: 1px;">A101</span>
+              <h2 id="profile-name" style="font-size: 1.6rem; color: var(--navy-primary); margin: 0;">Student Name</h2>
+            </div>
+            <div style="color: var(--slate-600); font-size: 0.9rem; margin-top: 5px;">
+              🏛️ <strong id="profile-college">College Name</strong> • <span id="profile-gender">Gender</span>
+            </div>
+          </div>
+          <div style="text-align: right;">
+            <div style="font-size: 0.75rem; color: var(--slate-600); text-transform: uppercase; font-weight: 700;">Festival Status</div>
+            <span class="badge badge-confirmed" style="font-size: 0.85rem; padding: 5px 12px;">Active Participant</span>
+          </div>
+        </div>
+
+        <div class="security-banner" style="margin-top: 1.25rem; margin-bottom: 0;">
+          <span>🔒</span>
+          <div>
+            <strong>Protected Session:</strong> You are logged in with Registration Number <span id="security-reg-no" style="font-weight: 800;"></span>. Client requests are verified by a secure session token.
+          </div>
+        </div>
+      </div>
+
+      <!-- Global Registration Closed Notice -->
+      <div id="student-reg-closed-banner" style="display: none; background: var(--danger-bg); color: var(--danger-text); border-left: 4px solid var(--crimson-primary); padding: 12px 16px; border-radius: 8px; margin-top: 1rem; font-weight: 600; font-size: 0.92rem;"></div>
+
+      <!-- 9 Tab Navigation Header -->
+      <nav class="tabs-header">
+        <button class="tab-btn active" data-tab="tab-home">🏠 Home</button>
+        <button class="tab-btn" data-tab="tab-literary">📚 Literary Fest (Day 1)</button>
+        <button class="tab-btn" data-tab="tab-arts">🎨 Arts Fest (Day 2)</button>
+        <button class="tab-btn" data-tab="tab-my-items">📋 My Items</button>
+        <button class="tab-btn" data-tab="tab-my-results">🏅 My Results</button>
+        <button class="tab-btn" data-tab="tab-overall-results">🏆 Overall Results</button>
+        <button class="tab-btn" data-tab="tab-leaderboard">📊 Leaderboard</button>
+        <button class="tab-btn" data-tab="tab-view-qr">📱 View My QR</button>
+        <button class="tab-btn" data-tab="tab-help">📞 Help &amp; Support</button>
+      </nav>
+
+      <!-- TAB 1: HOME -->
+      <div id="tab-home" class="tab-content active">
+        <div class="grid-3" style="margin-bottom: 1.5rem;">
+          <div class="stat-box">
+            <div class="stat-icon" style="background: #eff6ff; color: #2563eb;">📚</div>
+            <div>
+              <div class="stat-val" id="stat-literary-count">0 / 2</div>
+              <div class="stat-lbl">Literary Fest Events</div>
+            </div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-icon" style="background: #ecfdf5; color: #059669;">🎨</div>
+            <div>
+              <div class="stat-val" id="stat-arts-count">0 / 2</div>
+              <div class="stat-lbl">Arts Individual Items</div>
+            </div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-icon" style="background: #fffbeb; color: #d97706;">👥</div>
+            <div>
+              <div class="stat-val" id="stat-group-count">0 / 2</div>
+              <div class="stat-lbl">Arts Group Items</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-header">
+              <h3 class="card-title">🚀 Quick Actions</h3>
+            </div>
+            <div style="display: flex; flex-direction: column; gap: 10px;">
+              <button onclick="switchTab('tab-literary')" class="btn btn-outline" style="justify-content: flex-start;">
+                📖 Register for Literary Fest (Day 1)
+              </button>
+              <button onclick="switchTab('tab-arts')" class="btn btn-outline" style="justify-content: flex-start;">
+                🎭 Register for Arts Fest (Solo or Group)
+              </button>
+              <button onclick="switchTab('tab-my-items')" class="btn btn-outline" style="justify-content: flex-start;">
+                🎫 View My Event Admission QR Passes
+              </button>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <h3 class="card-title">📜 Participation Rules &amp; Limits</h3>
+            </div>
+            <ul style="font-size: 0.88rem; color: var(--slate-700); padding-left: 1.25rem; line-height: 1.6;">
+              <li><strong>Literary Fest:</strong> Maximum 2 individual events per student. Maximum 3 students per college per event. Registration Fee: ₹30 per item.</li>
+              <li><strong>Arts Fest Individual:</strong> Maximum 2 individual events per student. Maximum 3 students per college per event. Registration Fee: ₹30 per item.</li>
+              <li><strong>Arts Fest Group:</strong> Maximum 2 group events per student. Exactly 1 team per college per group event. All team members must belong to your college. Registration Fee: ₹100 per team.</li>
+              <li>Participation limits across Literary and Arts are maintained <em>independently</em>.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 2: LITERARY FEST -->
+      <div id="tab-literary" class="tab-content">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h3 class="card-title">📚 Literary Fest – Day 1</h3>
+              <p id="lit-tab-subtitle" style="font-size: 0.85rem; color: var(--slate-600);">Schedule &amp; Venue • Registration Fee: ₹30 per item</p>
+            </div>
+            <span class="badge badge-open">Limit: Max 2 Individual Items</span>
+          </div>
+          <div id="literary-events-grid" class="grid-2">
+            <!-- Rendered by JS -->
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 3: ARTS FEST -->
+      <div id="tab-arts" class="tab-content">
+        <!-- Individual Arts Items -->
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h3 class="card-title">🎨 Arts Fest – Day 2 (Individual Items)</h3>
+              <p id="arts-ind-tab-subtitle" style="font-size: 0.85rem; color: var(--slate-600);">Schedule &amp; Venue • Registration Fee: ₹30 per item</p>
+            </div>
+            <span class="badge badge-open">Limit: Max 2 Individual Items</span>
+          </div>
+          <div id="arts-individual-grid" class="grid-2">
+            <!-- Rendered by JS -->
+          </div>
+        </div>
+
+        <!-- Group Arts Items -->
+        <div class="card" style="margin-top: 1.5rem;">
+          <div class="card-header">
+            <div>
+              <h3 class="card-title">👥 Arts Fest – Day 2 (Group Items)</h3>
+              <p id="arts-grp-tab-subtitle" style="font-size: 0.85rem; color: var(--slate-600);">Schedule &amp; Venue • Registration Fee: ₹100 per team</p>
+            </div>
+            <span class="badge badge-open">Limit: Max 2 Group Items • 1 Team Per College</span>
+          </div>
+          <div id="arts-group-grid" class="grid-2">
+            <!-- Rendered by JS -->
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 4: MY ITEMS -->
+      <div id="tab-my-items" class="tab-content">
+        <div class="card">
+          <div class="card-header">
+            <h3 class="card-title">📋 My Registered Items &amp; Admission Passes</h3>
+            <button onclick="loadMyItems()" class="btn btn-outline btn-sm">🔄 Refresh Items</button>
+          </div>
+          
+          <h4 style="font-size: 1.05rem; color: var(--navy-primary); margin: 1rem 0 0.5rem;">Individual Event Registrations</h4>
+          <div class="table-responsive" style="margin-bottom: 2rem;">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Event</th>
+                  <th>Date &amp; Venue</th>
+                  <th>Fee</th>
+                  <th>Payment Proof</th>
+                  <th>Admission Pass</th>
+                  <th>Action</th>
+                </tr>
+              </thead>
+              <tbody id="my-individual-items-body"></tbody>
+            </table>
+          </div>
+
+          <h4 style="font-size: 1.05rem; color: var(--navy-primary); margin: 1.5rem 0 0.5rem;">Group Event Registrations</h4>
+          <div class="table-responsive">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Team &amp; Event</th>
+                  <th>Your Role</th>
+                  <th>Team Members</th>
+                  <th>Date &amp; Venue</th>
+                  <th>Payment Proof</th>
+                  <th>Team QR Pass</th>
+                  <th>Action</th>
+                </tr>
+              </thead>
+              <tbody id="my-group-items-body"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 5: MY RESULTS -->
+      <div id="tab-my-results" class="tab-content">
+        <div class="card">
+          <div class="card-header" style="flex-wrap: wrap; gap: 8px;">
+            <h3 class="card-title">🏅 My Competition Results</h3>
+            <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+              <span id="my-total-score-pill" class="badge badge-1st" style="font-size: 0.9rem; padding: 4px 14px;">
+                Total Points: 0
+              </span>
+              <button type="button" onclick="Meliora.downloadPdf('/api/student/my-results/pdf', 'meliora_my_results.pdf')" class="btn btn-gold btn-sm">
+                📄 Download My Results PDF
+              </button>
+            </div>
+          </div>
+          <div class="table-responsive">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Event</th>
+                  <th>Category</th>
+                  <th>Grade</th>
+                  <th>Prize Position</th>
+                  <th>Points Awarded</th>
+                  <th>Published On</th>
+                </tr>
+              </thead>
+              <tbody id="my-results-body"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 6: OVERALL RESULTS -->
+      <div id="tab-overall-results" class="tab-content">
+        <div class="card">
+          <div class="card-header" style="flex-wrap: wrap; gap: 8px;">
+            <div>
+              <h3 class="card-title">🏆 Overall Festival Results</h3>
+              <p style="font-size: 0.85rem; color: var(--slate-600);">Published winners and college rankings across all events</p>
+            </div>
+            <div style="display: flex; gap: 8px;">
+              <button type="button" onclick="Meliora.downloadPdf('/api/public/results/pdf', 'meliora_overall_results.pdf')" class="btn btn-gold btn-sm">📄 Download Results PDF</button>
+              <button onclick="loadOverallResults()" class="btn btn-outline btn-sm">🔄 Refresh</button>
+            </div>
+          </div>
+          <div id="overall-results-container"></div>
+        </div>
+      </div>
+
+      <!-- TAB 7: LEADERBOARD -->
+      <div id="tab-leaderboard" class="tab-content">
+        <div class="card">
+          <div class="card-header" style="flex-wrap: wrap; gap: 8px;">
+            <h3 class="card-title">📊 Festival Leaderboards</h3>
+            <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+              <button class="btn btn-outline btn-sm active" id="btn-lb-college" onclick="switchLeaderboardView('college')">Colleges</button>
+              <button class="btn btn-outline btn-sm" id="btn-lb-male" onclick="switchLeaderboardView('male')">Male Students</button>
+              <button class="btn btn-outline btn-sm" id="btn-lb-female" onclick="switchLeaderboardView('female')">Female Students</button>
+              <button type="button" onclick="downloadStudentLeaderboardPdf()" class="btn btn-gold btn-sm">📄 Download PDF</button>
+            </div>
+          </div>
+
+          <!-- College Leaderboard View -->
+          <div id="lb-view-college" class="table-responsive">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th rowspan="2" class="pt-col-rank" style="width: 70px; vertical-align: middle;">Rank</th>
+                  <th rowspan="2" class="pt-col-college" style="vertical-align: middle;">College</th>
+                  <th colspan="3" class="pt-head-single" style="text-align: center;">Single Items</th>
+                  <th colspan="3" class="pt-head-group" style="text-align: center;">Group Items</th>
+                  <th colspan="3" class="pt-head-grades" style="text-align: center;">Grades</th>
+                  <th rowspan="2" class="pt-head-total" style="text-align: right; vertical-align: middle;">Total</th>
+                </tr>
+                <tr>
+                  <th class="pt-subhead-single" style="text-align: center; font-size: 0.78rem;">1st Prize</th>
+                  <th class="pt-subhead-single" style="text-align: center; font-size: 0.78rem;">2nd Prize</th>
+                  <th class="pt-subhead-single pt-subhead-single-last" style="text-align: center; font-size: 0.78rem;">3rd Prize</th>
+                  <th class="pt-subhead-group" style="text-align: center; font-size: 0.78rem;">1st Prize</th>
+                  <th class="pt-subhead-group" style="text-align: center; font-size: 0.78rem;">2nd Prize</th>
+                  <th class="pt-subhead-group pt-subhead-group-last" style="text-align: center; font-size: 0.78rem;">3rd Prize</th>
+                  <th class="pt-subhead-grades" style="text-align: center; font-size: 0.78rem;">Grade A</th>
+                  <th class="pt-subhead-grades" style="text-align: center; font-size: 0.78rem;">Grade B</th>
+                  <th class="pt-subhead-grades pt-subhead-grades-last" style="text-align: center; font-size: 0.78rem;">Grade C</th>
+                </tr>
+              </thead>
+              <tbody id="lb-college-body"></tbody>
+            </table>
+          </div>
+
+          <!-- Male Student Leaderboard View -->
+          <div id="lb-view-male" class="table-responsive" style="display: none;">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th style="width: 70px;">Rank</th>
+                  <th>Student Name</th>
+                  <th>Reg No</th>
+                  <th>College</th>
+                  <th style="text-align: center;">Prizes</th>
+                  <th style="text-align: right;">Total Points</th>
+                </tr>
+              </thead>
+              <tbody id="lb-male-body"></tbody>
+            </table>
+          </div>
+
+          <!-- Female Student Leaderboard View -->
+          <div id="lb-view-female" class="table-responsive" style="display: none;">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th style="width: 70px;">Rank</th>
+                  <th>Student Name</th>
+                  <th>Reg No</th>
+                  <th>College</th>
+                  <th style="text-align: center;">Prizes</th>
+                  <th style="text-align: right;">Total Points</th>
+                </tr>
+              </thead>
+              <tbody id="lb-female-body"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 8: VIEW MY QR -->
+      <div id="tab-view-qr" class="tab-content">
+        <div class="card" style="text-align: center;">
+          <h3 class="card-title" style="margin-bottom: 0.5rem;">📱 Official Admission QR Passes</h3>
+          <p style="color: var(--slate-600); font-size: 0.9rem; max-width: 500px; margin: 0 auto 1.5rem;">
+            Show your event pass at the entry gate and stage desk. Each pass is tied to a secure random token.
+          </p>
+          <div id="passes-qr-cards-container" class="grid-2"></div>
+        </div>
+      </div>
+
+      <!-- TAB 9: HELP & SUPPORT -->
+      <div id="tab-help" class="tab-content">
+        <div class="card">
+          <div class="card-header">
+            <h3 class="card-title">📞 Help &amp; Support Secretariat</h3>
+          </div>
+          <p style="color: var(--slate-600); font-size: 0.92rem; margin-bottom: 1.5rem;">
+            For queries regarding event rules, registration reversals, stage timings, or payment proof, contact the officials below.
+          </p>
+          <div class="grid-3" id="student-support-contacts"></div>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- MODAL 1: Individual Registration & Payment Proof Upload -->
+    <div id="payment-modal" class="modal-overlay">
+      <div class="modal-container">
+        <div class="card-header" style="margin-bottom: 1rem;">
+          <h3 class="card-title" id="modal-event-name">Event Registration &amp; Payment</h3>
+          <button onclick="closePaymentModal()" style="border: none; background: none; font-size: 20px; cursor: pointer;">&times;</button>
+        </div>
+
+        <div style="background: var(--slate-50); border: 1px solid var(--slate-200); border-radius: 8px; padding: 1rem; margin-bottom: 1.25rem;">
+          <div style="display: flex; justify-content: space-between; align-items: center;">
+            <span style="font-size: 0.9rem; color: var(--slate-700);">Registration Fee:</span>
+            <span id="modal-event-fee" style="font-size: 1.35rem; font-weight: 800; color: var(--navy-primary);">₹0.00</span>
+          </div>
+          <div id="modal-event-venue" style="font-size: 0.82rem; color: var(--slate-600); margin-top: 4px;"></div>
+        </div>
+
+        <!-- Official Payment QR & Instructions -->
+        <div style="text-align: center; margin-bottom: 1.25rem;">
+          <div style="font-size: 0.85rem; font-weight: 700; color: var(--navy-primary); margin-bottom: 6px;">
+            Official Festival UPI Payment QR
+          </div>
+          <img id="modal-payment-qr-img" src="/static/images/default_qr.svg" alt="Festival UPI QR" style="max-width: 220px; border-radius: 8px; border: 1px solid #cbd5e1; box-shadow: var(--shadow-sm);">
+          <div id="modal-upi-id" style="font-size: 0.85rem; font-weight: 700; color: var(--gold-dark); margin-top: 6px;">
+            UPI: meliora.artsfest@csmbank
+          </div>
+        </div>
+
+        <!-- Payment Screenshot Upload Form -->
+        <form id="individual-payment-form">
+          <input type="hidden" id="modal-event-id">
+          
+          <div class="form-group">
+            <label class="form-label" for="payment_screenshot">Upload Payment Screenshot Proof *</label>
+            <input type="file" id="payment_screenshot" class="form-input" accept="image/png, image/jpeg, image/jpg, image/webp" required>
+            <small style="color: var(--slate-600); font-size: 0.78rem;">
+              Accepted formats: PNG, JPG, WebP (Max size: 5 MB).
+            </small>
+          </div>
+
+          <div id="screenshot-preview-container" style="display: none; text-align: center; margin-bottom: 1rem;">
+            <img id="screenshot-preview-img" src="" alt="Screenshot Preview" style="max-height: 180px; border-radius: 6px; border: 1px solid #cbd5e1;">
+          </div>
+
+          <!-- Mandatory Confirmation Disclaimer -->
+          <div style="background: #fffbeb; border-left: 4px solid #f59e0b; padding: 10px; border-radius: 4px; font-size: 0.8rem; color: #92400e; margin-bottom: 1.25rem;">
+            <strong>Important Notice:</strong> Automatic confirmation confirms the submission of your uploaded payment proof and grants your event registration. Independent bank transaction verification is not claimed. The master administrator retains the right to inspect and reverse any registration if payment proof is found invalid.
+          </div>
+
+          <div style="display: flex; justify-content: flex-end; gap: 10px;">
+            <button type="button" onclick="closePaymentModal()" class="btn btn-outline btn-sm">Cancel</button>
+            <button type="submit" id="modal-submit-btn" class="btn btn-gold btn-sm">Submit Payment &amp; Confirm Registration</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- MODAL 2: Group Registration Form & Payment -->
+    <div id="group-modal" class="modal-overlay">
+      <div class="modal-container" style="max-width: 720px;">
+        <div class="card-header" style="margin-bottom: 1rem;">
+          <div>
+            <h3 class="card-title" id="group-modal-event-name">Group Event Registration</h3>
+            <span id="group-modal-size-limit" class="badge badge-open" style="margin-top: 4px;"></span>
+          </div>
+          <button onclick="closeGroupModal()" style="border: none; background: none; font-size: 20px; cursor: pointer;">&times;</button>
+        </div>
+
+        <form id="group-registration-form">
+          <input type="hidden" id="group-modal-event-id">
+
+          <div class="grid-2">
+            <div class="form-group">
+              <label class="form-label" for="group-team-name">Team Name *</label>
+              <input type="text" id="group-team-name" class="form-input" placeholder="e.g. Celestial Choral Harmonies" required>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Team Leader</label>
+              <input type="text" id="group-leader-disp" class="form-input" readonly style="background: var(--slate-100); font-weight: 600;">
+            </div>
+          </div>
+
+          <!-- Team Members dynamic roster -->
+          <div style="border: 1px solid var(--slate-200); border-radius: 8px; padding: 1rem; margin-bottom: 1.25rem; background: var(--slate-50);">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.75rem;">
+              <span style="font-weight: 700; color: var(--navy-primary); font-size: 0.9rem;">Team Members (Registration Numbers)</span>
+              <button type="button" onclick="addGroupMemberInput()" class="btn btn-outline btn-sm">+ Add Member</button>
+            </div>
+            <p style="font-size: 0.8rem; color: var(--slate-600); margin-bottom: 10px;">
+              Enter the Registration Number (e.g. A102) for each team participant. All members must belong to your college.
+            </p>
+            <div id="group-members-list" style="display: flex; flex-direction: column; gap: 8px;">
+              <!-- Dynamic inputs -->
+            </div>
+            <button type="button" onclick="verifyGroupMembers()" class="btn btn-primary btn-sm" style="margin-top: 10px;">
+              ✓ Verify All Members Against Database
+            </button>
+            <div id="group-validation-feedback" style="margin-top: 8px; font-size: 0.85rem;"></div>
+          </div>
+
+          <!-- Payment Section -->
+          <div style="background: #ffffff; border: 1px solid var(--slate-200); border-radius: 8px; padding: 1rem; margin-bottom: 1.25rem;">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+              <span style="font-size: 0.9rem; font-weight: 600;">Team Registration Fee:</span>
+              <span id="group-modal-fee" style="font-size: 1.35rem; font-weight: 800; color: var(--navy-primary);">₹0.00</span>
+            </div>
+            <div style="text-align: center; margin: 10px 0;">
+              <img src="/static/images/default_qr.svg" alt="Festival UPI QR" style="max-width: 170px; border-radius: 6px; border: 1px solid #cbd5e1;">
+              <div style="font-size: 0.82rem; font-weight: 700; color: var(--gold-dark); margin-top: 4px;">
+                UPI: meliora.artsfest@csmbank
+              </div>
+            </div>
+
+            <div class="form-group" style="margin-top: 10px;">
+              <label class="form-label" for="group_payment_screenshot">Upload Team Payment Proof Screenshot *</label>
+              <input type="file" id="group_payment_screenshot" class="form-input" accept="image/png, image/jpeg, image/jpg, image/webp" required>
+            </div>
+          </div>
+
+          <!-- Disclaimer -->
+          <div style="background: #fffbeb; border-left: 4px solid #f59e0b; padding: 10px; border-radius: 4px; font-size: 0.8rem; color: #92400e; margin-bottom: 1.25rem;">
+            <strong>Confirmation Notice:</strong> Automatic confirmation confirms the submitted proof. Generates ONE team registration QR pass. Every verified member will see this registration under "My Items".
+          </div>
+
+          <div style="display: flex; justify-content: flex-end; gap: 10px;">
+            <button type="button" onclick="closeGroupModal()" class="btn btn-outline btn-sm">Cancel</button>
+            <button type="submit" id="group-modal-submit-btn" class="btn btn-gold btn-sm">Submit Team &amp; Confirm Registration</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- MODAL 3: QR Pass Detail & Download -->
+    <div id="qr-detail-modal" class="modal-overlay">
+      <div class="modal-container" style="max-width: 440px; text-align: center;">
+        <h3 class="card-title" id="qr-modal-title">Official Admission Pass</h3>
+        <p id="qr-modal-sub" style="font-size: 0.85rem; color: var(--slate-600); margin-top: 4px;"></p>
+
+        <div class="qr-container">
+          <div id="qr-svg-holder"></div>
+          <div id="qr-modal-token" style="font-size: 0.85rem; font-weight: 800; color: var(--navy-primary); letter-spacing: 1px; margin-top: 10px;"></div>
+        </div>
+
+        <div style="background: var(--slate-50); border: 1px solid var(--slate-200); border-radius: 8px; padding: 10px; font-size: 0.82rem; color: var(--slate-700); text-align: left; margin-bottom: 1.25rem;">
+          <div><strong>Participant:</strong> <span id="qr-modal-participant"></span></div>
+          <div><strong>Event:</strong> <span id="qr-modal-event"></span></div>
+          <div><strong>Schedule:</strong> <span id="qr-modal-schedule"></span></div>
+          <div><strong>Venue:</strong> <span id="qr-modal-venue"></span></div>
+        </div>
+
+        <div style="display: flex; justify-content: center; gap: 10px;">
+          <button id="qr-download-btn" class="btn btn-primary btn-sm">📥 Download SVG Pass</button>
+          <button onclick="closeQrModal()" class="btn btn-outline btn-sm">Close</button>
+        </div>
+      </div>
+    </div>
+
+  </main>
+
+  <script src="/static/js/api.js?v=2040"></script>
+  <script src="/static/js/student.js?v=2040"></script>
+</body>
+</html>
+
