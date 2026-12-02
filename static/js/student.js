@@ -3,6 +3,7 @@
 let currentStudent = null;
 let currentEvents = [];
 let festivalSettings = {};
+let studentLimits = {};
 
 document.addEventListener("DOMContentLoaded", async () => {
   setupTabs();
@@ -144,6 +145,7 @@ async function loadEvents() {
     const data = await Meliora.get("/api/student/events");
     currentEvents = data.events || [];
     festivalSettings = data.festival_settings || {};
+    studentLimits = data.student_limits || {};
 
     const closedBanner = document.getElementById("student-reg-closed-banner");
     if (closedBanner) {
@@ -195,17 +197,61 @@ function renderEventGrids() {
   artsGrpGrid.innerHTML = artsGrpEvents.map(e => renderEventCard(e, true)).join("");
 }
 
+function getCollegeSlotInfo(ev) {
+  const isGroup = ev.item_type === "group";
+  const maxLimit = Number(ev.college_max_limit || (isGroup ? 1 : 3));
+  const used = Number(ev.college_registered_count || 0);
+  const full = Boolean(ev.college_slot_full) || used >= maxLimit;
+  return { used, maxLimit, full, isGroup };
+}
+
+function getStudentCategoryLimitInfo(ev) {
+  const isGroup = ev.item_type === "group";
+  let key = "arts_individual";
+  let label = "Arts Individual";
+  let fallbackUsed = currentEvents.filter(e => e.fest_category === "arts" && e.item_type === "individual" && e.is_registered).length;
+  if (isGroup) {
+    key = "arts_group";
+    label = "Arts Group";
+    fallbackUsed = currentEvents.filter(e => e.item_type === "group" && e.is_registered).length;
+  } else if (ev.fest_category === "literary") {
+    key = "literary_individual";
+    label = "Literary Fest";
+    fallbackUsed = currentEvents.filter(e => e.fest_category === "literary" && e.item_type === "individual" && e.is_registered).length;
+  }
+  const lim = studentLimits[key] || {};
+  const maxLimit = Number(lim.max || 2);
+  const used = lim.used != null ? Number(lim.used) : fallbackUsed;
+  const reached = !ev.is_registered && (Boolean(ev.student_limit_reached) || used >= maxLimit);
+  return { used, maxLimit, reached, label };
+}
+
 function renderEventCard(ev, isGroup = false) {
   const isRegistered = ev.is_registered;
   const globalClosed = festivalSettings.registration_open === 0 || festivalSettings.registration_open === false;
   const isClosed = ev.registration_status !== "open" || globalClosed;
+  const { used, maxLimit, full: isCollegeSlotFull } = getCollegeSlotInfo(ev);
+  const studentLim = getStudentCategoryLimitInfo(ev);
+  const isStudentLimitReached = studentLim.reached;
+  const isDisabled = !isRegistered && (isClosed || isCollegeSlotFull || isStudentLimitReached);
   const feeText = ev.fee > 0 ? `₹${ev.fee.toFixed(2)}` : "Free";
+
+  let statusBadgeHtml = `<span class="badge ${ev.registration_status === 'open' ? 'badge-open' : 'badge-closed'}">${ev.registration_status}</span>`;
+  if (!isRegistered && !isClosed && isCollegeSlotFull) {
+    statusBadgeHtml = `<span class="badge badge-closed">Slots Full (${used}/${maxLimit})</span>`;
+  } else if (!isRegistered && !isClosed && isStudentLimitReached) {
+    statusBadgeHtml = `<span class="badge badge-closed">Limit Reached (${studentLim.used}/${studentLim.maxLimit})</span>`;
+  }
 
   let actionButton = "";
   if (isRegistered) {
     actionButton = `<span class="badge badge-confirmed" style="padding: 6px 14px; font-size: 0.82rem;">✓ Confirmed</span>`;
   } else if (isClosed) {
     actionButton = `<span class="badge badge-closed" style="padding: 6px 14px; font-size: 0.82rem;">Closed</span>`;
+  } else if (isCollegeSlotFull) {
+    actionButton = `<button type="button" class="btn btn-outline btn-sm" disabled style="opacity: 0.65; cursor: not-allowed;">🚫 Slots Full (${used}/${maxLimit})</button>`;
+  } else if (isStudentLimitReached) {
+    actionButton = `<button type="button" class="btn btn-outline btn-sm" disabled style="opacity: 0.65; cursor: not-allowed;">🚫 Limit Reached (${studentLim.used}/${studentLim.maxLimit})</button>`;
   } else if (isGroup) {
     actionButton = `<button onclick="openGroupModal(${ev.id})" class="btn btn-gold btn-sm">Register Team →</button>`;
   } else {
@@ -213,11 +259,11 @@ function renderEventCard(ev, isGroup = false) {
   }
 
   return `
-    <div class="event-card">
+    <div class="event-card" style="${isDisabled && !isClosed ? 'opacity: 0.78; background: #f8fafc;' : ''}">
       <div>
         <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 6px;">
           <span class="badge ${ev.fest_category === 'literary' ? 'badge-grade' : 'badge-1st'}">${ev.event_code}</span>
-          <span class="badge ${ev.registration_status === 'open' ? 'badge-open' : 'badge-closed'}">${ev.registration_status}</span>
+          ${statusBadgeHtml}
         </div>
         <h4 style="font-size: 1.15rem; color: var(--navy-primary); margin-bottom: 6px;">${ev.name}</h4>
         <p style="font-size: 0.82rem; color: var(--slate-600); margin-bottom: 12px; line-height: 1.4;">
@@ -226,12 +272,15 @@ function renderEventCard(ev, isGroup = false) {
         <div style="font-size: 0.8rem; color: var(--slate-700); margin-bottom: 4px;">
           📅 <strong>${Meliora.formatDateDDMMYYYY(ev.event_date)}</strong> at <strong>${ev.event_time}</strong>
         </div>
-        <div style="font-size: 0.8rem; color: var(--slate-700); margin-bottom: 12px;">
+        <div style="font-size: 0.8rem; color: var(--slate-700); margin-bottom: 6px;">
           📍 Venue: <strong>${ev.venue}</strong>
+        </div>
+        <div style="font-size: 0.8rem; font-weight: 700; color: ${isCollegeSlotFull ? 'var(--crimson-primary)' : 'var(--slate-700)'}; margin-bottom: 10px;">
+          🏛️ College Slots: ${used} / ${maxLimit} ${isCollegeSlotFull ? '(Limit Reached)' : `(${maxLimit - used} left)`}
         </div>
         ${isGroup ? `<div style="font-size: 0.8rem; color: var(--gold-dark); font-weight: 600; margin-bottom: 12px;">👥 Team Size: Max ${ev.max_team_size} members</div>` : ''}
       </div>
-      <div style="display: flex; justify-content: space-between; align-items: center; border-top: 1px solid var(--slate-200); padding-top: 10px; margin-top: 8px;">
+      <div style="display: flex; justify-content: space-between; align-items: center; border-top: 1px solid var(--slate-200); padding-top: 10px; margin-top: 8px; gap: 8px; flex-wrap: wrap;">
         <span style="font-weight: 800; font-size: 1.15rem; color: var(--navy-primary);">${feeText}</span>
         ${actionButton}
       </div>
@@ -274,6 +323,16 @@ function setupImagePreview() {
 function openPaymentModal(eventId) {
   const ev = currentEvents.find(e => e.id === eventId);
   if (!ev) return;
+  const slotInfo = getCollegeSlotInfo(ev);
+  if (!ev.is_registered && slotInfo.full) {
+    Meliora.toast(`College slots full (${slotInfo.used}/${slotInfo.maxLimit}) for '${ev.name}'.`, "error");
+    return;
+  }
+  const limInfo = getStudentCategoryLimitInfo(ev);
+  if (limInfo.reached) {
+    Meliora.toast(`Registration limit reached (${limInfo.used}/${limInfo.maxLimit}) for ${limInfo.label}.`, "error");
+    return;
+  }
 
   document.getElementById("modal-event-id").value = ev.id;
   document.getElementById("modal-event-name").innerText = `${ev.name} (${ev.event_code})`;
@@ -338,6 +397,16 @@ function setupPaymentForm() {
 function openGroupModal(eventId) {
   const ev = currentEvents.find(e => e.id === eventId);
   if (!ev) return;
+  const slotInfo = getCollegeSlotInfo(ev);
+  if (!ev.is_registered && slotInfo.full) {
+    Meliora.toast(`College team slot full (${slotInfo.used}/${slotInfo.maxLimit}) for '${ev.name}'.`, "error");
+    return;
+  }
+  const limInfo = getStudentCategoryLimitInfo(ev);
+  if (limInfo.reached) {
+    Meliora.toast(`Registration limit reached (${limInfo.used}/${limInfo.maxLimit}) for ${limInfo.label}.`, "error");
+    return;
+  }
 
   document.getElementById("group-modal-event-id").value = ev.id;
   document.getElementById("group-modal-event-name").innerText = `${ev.name} (${ev.event_code})`;

@@ -6,7 +6,7 @@ from pathlib import Path
 from datetime import datetime
 from aiohttp import web
 
-from ..config import ALLOWED_EXTENSIONS, MAX_FILE_SIZE, PAYMENT_UPLOADS_DIR
+from ..config import ALLOWED_EXTENSIONS, MAX_FILE_SIZE, PAYMENT_UPLOADS_DIR, LIMITS
 from ..database import get_db_connection, get_next_registration_number, log_audit
 from ..auth import create_session, delete_session, require_student, hash_password, verify_password
 from ..validation import (
@@ -331,6 +331,16 @@ async def get_student_events(request: web.Request):
         """, (student_id,))
         grp_regs = {r["event_id"]: dict(r) for r in cursor.fetchall()}
 
+        lit_used = sum(1 for e in events if e["fest_category"] == "literary" and e["item_type"] == "individual" and e["id"] in ind_regs)
+        arts_ind_used = sum(1 for e in events if e["fest_category"] == "arts" and e["item_type"] == "individual" and e["id"] in ind_regs)
+        arts_grp_used = sum(1 for e in events if e["item_type"] == "group" and e["id"] in grp_regs)
+
+        student_limits = {
+            "literary_individual": {"used": lit_used, "max": LIMITS["literary_individual_per_student"]},
+            "arts_individual": {"used": arts_ind_used, "max": LIMITS["arts_individual_per_student"]},
+            "arts_group": {"used": arts_grp_used, "max": LIMITS["arts_group_per_student"]},
+        }
+
         for ev in events:
             eid = ev["id"]
             ev["is_registered"] = False
@@ -351,16 +361,33 @@ async def get_student_events(request: web.Request):
                     WHERE event_id = ? AND college_id = ? AND status = 'confirmed';
                 """, (eid, college_id))
                 ev["college_registered_count"] = cursor.fetchone()[0]
+                ev["college_max_limit"] = (
+                    LIMITS["literary_per_college_per_event"]
+                    if ev["fest_category"] == "literary"
+                    else LIMITS["arts_individual_per_college_per_event"]
+                )
             else:
                 cursor.execute("""
                     SELECT COUNT(*) FROM group_registrations 
                     WHERE event_id = ? AND college_id = ? AND status = 'confirmed';
                 """, (eid, college_id))
                 ev["college_registered_count"] = cursor.fetchone()[0]
+                ev["college_max_limit"] = LIMITS["arts_group_teams_per_college_per_event"]
+
+            ev["college_slot_full"] = ev["college_registered_count"] >= ev["college_max_limit"]
+
+            if ev["item_type"] == "group":
+                cat_lim = student_limits["arts_group"]
+            elif ev["fest_category"] == "literary":
+                cat_lim = student_limits["literary_individual"]
+            else:
+                cat_lim = student_limits["arts_individual"]
+            ev["student_limit_reached"] = (not ev["is_registered"]) and (cat_lim["used"] >= cat_lim["max"])
 
         return web.json_response({
             "success": True,
             "events": events,
+            "student_limits": student_limits,
             "festival_settings": {
                 "upi_id": fest_settings.get("upi_id"),
                 "account_name": fest_settings.get("account_name"),
