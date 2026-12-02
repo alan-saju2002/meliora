@@ -130,8 +130,18 @@ function switchTab(tabId) {
   });
 
   // Lazy load tab contents
+  if (tabId === "tab-arts") switchStudentArtsView("choice");
   if (tabId === "tab-my-items" || tabId === "tab-view-qr") loadMyItems();
   if (tabId === "tab-my-results") loadMyResults();
+}
+
+function switchStudentArtsView(view) {
+  const choice = document.getElementById("student-arts-choice-view");
+  const single = document.getElementById("student-arts-single-view");
+  const group = document.getElementById("student-arts-group-view");
+  if (choice) choice.style.display = (view === "choice") ? "block" : "none";
+  if (single) single.style.display = (view === "single") ? "block" : "none";
+  if (group) group.style.display = (view === "group") ? "block" : "none";
 }
 
 async function loadInitialData() {

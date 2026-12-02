@@ -137,7 +137,7 @@
   </header>
 
   <!-- Hero Banner -->
-  <section class="hero-banner">
+  <section class="hero-banner" id="public-hero-section">
     <div class="hero-pattern"></div>
     <div class="hero-poster-wrap">
       <img
@@ -151,13 +151,13 @@
 
   <main class="main-wrapper" style="margin-top: 2rem;">
 
-    <!-- Official Competition Events Showcase -->
-    <div class="card" style="margin-bottom: 2.5rem; border-top: 4px solid var(--gold-vibrant);">
+    <!-- LANDING: Official Competition Events Options (Literary Fest / Arts Fest) -->
+    <div class="card" id="public-events-landing-card" style="margin-bottom: 2.5rem; border-top: 4px solid var(--gold-vibrant);">
       <div class="card-header" style="flex-wrap: wrap; gap: 10px;">
         <div>
           <h3 class="card-title">🎭 Official Competition Events</h3>
           <p id="events-showcase-subtitle" style="color: var(--slate-600); font-size: 0.85rem; margin-top: 3px;">
-            Full schedule, venue, and item limits for MELIORA 2K27.
+            Choose a fest category to explore items, schedule, venue, and registration limits for MELIORA 2K27.
           </p>
         </div>
         <div style="display: flex; gap: 10px; flex-wrap: wrap;">
@@ -170,24 +170,113 @@
         </div>
       </div>
 
-      <!-- Category Filter Pills -->
-      <div style="display: flex; gap: 8px; margin-bottom: 1.5rem; flex-wrap: wrap;">
-        <button type="button" class="btn btn-primary btn-sm" id="tab-btn-lit"
-          onclick="filterPublicEventsCategory('literary')">
-          📖 Day 1: Literary Fest
-        </button>
-        <button type="button" class="btn btn-outline btn-sm" id="tab-btn-arts-ind"
-          onclick="filterPublicEventsCategory('arts_single')">
-          🎤 Day 2: Arts Fest Single Items
-        </button>
-        <button type="button" class="btn btn-outline btn-sm" id="tab-btn-arts-grp"
-          onclick="filterPublicEventsCategory('arts_group')">
-          👥 Day 2: Arts Fest Group Items
-        </button>
+      <!-- Two Main Fest Options -->
+      <div class="grid-2" style="gap: 1.25rem;">
+        <div onclick="openPublicFestPage('literary')" role="button" tabindex="0"
+          style="cursor: pointer; background: linear-gradient(135deg, #ffffff 0%, #eff6ff 100%); border: 2px solid #bfdbfe; border-radius: 12px; padding: 1.5rem; display: flex; flex-direction: column; justify-content: space-between; gap: 1rem; transition: transform 0.18s ease, box-shadow 0.18s ease;"
+          onmouseover="this.style.transform='translateY(-2px)'; this.style.boxShadow='var(--shadow-md)';"
+          onmouseout="this.style.transform=''; this.style.boxShadow='';">
+          <div>
+            <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 0.65rem;">
+              <span class="badge badge-grade">Individual Items</span>
+              <span id="public-lit-count-badge" class="badge badge-open">Literary Items</span>
+            </div>
+            <h4 style="font-size: 1.35rem; color: var(--navy-primary); margin-bottom: 0.4rem;">📖 Literary Fest</h4>
+            <p style="font-size: 0.88rem; color: var(--slate-600); line-height: 1.5; margin-bottom: 0.65rem;">
+              Essay writing, elocution, poetry, storytelling, and literary competitions.
+            </p>
+            <div id="public-lit-meta" style="font-size: 0.8rem; color: var(--slate-700); font-weight: 600;"></div>
+          </div>
+          <div style="display: flex; justify-content: flex-end;">
+            <span class="btn btn-primary btn-sm">View Literary Items →</span>
+          </div>
+        </div>
+
+        <div onclick="openPublicFestPage('arts')" role="button" tabindex="0"
+          style="cursor: pointer; background: linear-gradient(135deg, #ffffff 0%, #fffbeb 100%); border: 2px solid #fde68a; border-radius: 12px; padding: 1.5rem; display: flex; flex-direction: column; justify-content: space-between; gap: 1rem; transition: transform 0.18s ease, box-shadow 0.18s ease;"
+          onmouseover="this.style.transform='translateY(-2px)'; this.style.boxShadow='var(--shadow-md)';"
+          onmouseout="this.style.transform=''; this.style.boxShadow='';">
+          <div>
+            <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 0.65rem;">
+              <span class="badge badge-1st">Single &amp; Group Items</span>
+              <span id="public-arts-count-badge" class="badge badge-open">Arts Items</span>
+            </div>
+            <h4 style="font-size: 1.35rem; color: var(--navy-primary); margin-bottom: 0.4rem;">🎨 Arts Fest</h4>
+            <p style="font-size: 0.88rem; color: var(--slate-600); line-height: 1.5; margin-bottom: 0.65rem;">
+              Performing &amp; fine arts competitions — choose between Single Items and Group Items.
+            </p>
+            <div id="public-arts-meta" style="font-size: 0.8rem; color: var(--slate-700); font-weight: 600;"></div>
+          </div>
+          <div style="display: flex; justify-content: flex-end;">
+            <span class="btn btn-gold btn-sm">Open Arts Fest →</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- SUBPAGE VIEW: Literary Items / Arts Choice (Single vs Group) / Arts Items -->
+    <div class="card" id="public-fest-subpage-card" style="display: none; margin-bottom: 2.5rem; border-top: 4px solid var(--gold-vibrant);">
+      <div class="card-header" style="flex-wrap: wrap; gap: 10px;">
+        <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
+          <button type="button" id="public-subpage-back-btn" onclick="goBackPublicFestPage()" class="btn btn-outline btn-sm">
+            ← Back
+          </button>
+          <div>
+            <h3 class="card-title" id="public-subpage-title">Competition Events</h3>
+            <p id="public-subpage-subtitle" style="color: var(--slate-600); font-size: 0.85rem; margin-top: 2px;"></p>
+          </div>
+        </div>
+        <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+          <button type="button" onclick="openPublicFestPage('home')" class="btn btn-outline btn-sm">🏠 All Fest Options</button>
+          <a href="/register" id="public-subpage-reg-btn" class="btn btn-gold btn-sm">Register as Student →</a>
+        </div>
       </div>
 
-      <!-- Events Grid -->
-      <div class="grid-3" id="public-events-showcase-grid">
+      <!-- Arts Fest Choice: Single Item vs Group Item -->
+      <div id="public-arts-choice-panel" style="display: none;">
+        <div class="grid-2" style="gap: 1.25rem;">
+          <div onclick="openPublicFestPage('arts_single')" role="button" tabindex="0"
+            style="cursor: pointer; background: linear-gradient(135deg, #ffffff 0%, #ecfdf5 100%); border: 2px solid #a7f3d0; border-radius: 12px; padding: 1.5rem; display: flex; flex-direction: column; justify-content: space-between; gap: 1rem; transition: transform 0.18s ease, box-shadow 0.18s ease;"
+            onmouseover="this.style.transform='translateY(-2px)'; this.style.boxShadow='var(--shadow-md)';"
+            onmouseout="this.style.transform=''; this.style.boxShadow='';">
+            <div>
+              <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 0.65rem;">
+                <span class="badge badge-open">Solo Competitions</span>
+                <span id="public-arts-single-count-badge" class="badge badge-grade">Single Items</span>
+              </div>
+              <h4 style="font-size: 1.3rem; color: var(--navy-primary); margin-bottom: 0.4rem;">🎤 Single Item</h4>
+              <p style="font-size: 0.88rem; color: var(--slate-600); line-height: 1.5;">
+                Individual stage and fine arts competitions. Maximum 2 single items per student; max 3 students per college per item.
+              </p>
+            </div>
+            <div style="display: flex; justify-content: flex-end;">
+              <span class="btn btn-primary btn-sm">View Single Items →</span>
+            </div>
+          </div>
+
+          <div onclick="openPublicFestPage('arts_group')" role="button" tabindex="0"
+            style="cursor: pointer; background: linear-gradient(135deg, #ffffff 0%, #fffbeb 100%); border: 2px solid #fde68a; border-radius: 12px; padding: 1.5rem; display: flex; flex-direction: column; justify-content: space-between; gap: 1rem; transition: transform 0.18s ease, box-shadow 0.18s ease;"
+            onmouseover="this.style.transform='translateY(-2px)'; this.style.boxShadow='var(--shadow-md)';"
+            onmouseout="this.style.transform=''; this.style.boxShadow='';">
+            <div>
+              <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 0.65rem;">
+                <span class="badge badge-1st">Team Competitions</span>
+                <span id="public-arts-group-count-badge" class="badge badge-grade">Group Items</span>
+              </div>
+              <h4 style="font-size: 1.3rem; color: var(--navy-primary); margin-bottom: 0.4rem;">👥 Group Item</h4>
+              <p style="font-size: 0.88rem; color: var(--slate-600); line-height: 1.5;">
+                Team cultural &amp; performing competitions. Maximum 2 group items per student; 1 team per college per item.
+              </p>
+            </div>
+            <div style="display: flex; justify-content: flex-end;">
+              <span class="btn btn-gold btn-sm">View Group Items →</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Items Grid -->
+      <div class="grid-3" id="public-events-showcase-grid" style="display: none;">
         <div style="text-align: center; padding: 2rem; color: var(--slate-600); grid-column: 1 / -1;">
           Loading official competition items and fees...
         </div>
@@ -195,7 +284,7 @@
     </div>
 
     <!-- Live Festival College Leaderboard Section -->
-    <div class="card">
+    <div class="card" id="public-leaderboard-section">
       <div class="card-header">
         <div>
           <h3 class="card-title">🏆 Overall College Leaderboard</h3>
@@ -244,7 +333,7 @@
     </div>
 
     <!-- Festival Support & Helpdesk -->
-    <div class="card">
+    <div class="card" id="public-helpdesk-section">
       <div class="card-header" style="flex-wrap: wrap; gap: 10px;">
         <h3 class="card-title">📞 Helpdesk</h3>
         <a href="https://chat.whatsapp.com/LvLonmTLJcM3lWwM79tdmX" target="_blank" rel="noopener noreferrer"
@@ -337,26 +426,72 @@
 
     let allPublicEvents = [];
     let publicFestivalSettings = {};
-    let activePublicCategory = "literary";
+    let activePublicFestView = "home";
+
+    const FEST_HASH_MAP = {
+      home: "",
+      literary: "#literary",
+      arts: "#arts",
+      arts_single: "#arts-single",
+      arts_group: "#arts-group",
+    };
+
+    function getPublicFestViewFromHash() {
+      const h = (window.location.hash || "").toLowerCase();
+      if (h === "#literary") return "literary";
+      if (h === "#arts") return "arts";
+      if (h === "#arts-single") return "arts_single";
+      if (h === "#arts-group") return "arts_group";
+      return "home";
+    }
 
     function updatePublicCategoryLabels() {
-      const litEv = allPublicEvents.find(e => e.fest_category === "literary");
-      const artsSingleEv = allPublicEvents.find(e => e.fest_category === "arts" && e.item_type === "individual");
-      const artsGroupEv = allPublicEvents.find(e => e.fest_category === "arts" && e.item_type === "group");
+      const litEvents = allPublicEvents.filter(e => e.fest_category === "literary");
+      const artsSingleEvents = allPublicEvents.filter(e => e.fest_category === "arts" && e.item_type === "individual");
+      const artsGroupEvents = allPublicEvents.filter(e => e.fest_category === "arts" && e.item_type === "group");
 
-      const day1Date = Meliora.extractDateOnlyDDMMYYYY(
-        publicFestivalSettings.day1_date || (litEv && litEv.event_date) || ""
-      );
-      const day2SingleDate = Meliora.extractDateOnlyDDMMYYYY(
-        publicFestivalSettings.day2_date || (artsSingleEv && artsSingleEv.event_date) || ""
-      );
-      const day2GroupDate = Meliora.extractDateOnlyDDMMYYYY(
-        publicFestivalSettings.day2_date || (artsGroupEv && artsGroupEv.event_date) || ""
-      );
+      const litEv = litEvents[0];
+      const artsEv = artsSingleEvents[0] || artsGroupEvents[0];
+      const litDate = Meliora.extractDateOnlyDDMMYYYY(publicFestivalSettings.day1_date || (litEv && litEv.event_date) || "");
+      const artsDate = Meliora.extractDateOnlyDDMMYYYY(publicFestivalSettings.day2_date || (artsEv && artsEv.event_date) || "");
+      const litVenue = publicFestivalSettings.day1_venue || (litEv && litEv.venue) || "";
+      const artsVenue = publicFestivalSettings.day2_venue || (artsEv && artsEv.venue) || "";
 
-      document.getElementById("tab-btn-lit").innerText = `📖 Day 1: Literary Fest${day1Date ? ` (${day1Date})` : ""}`;
-      document.getElementById("tab-btn-arts-ind").innerText = `🎤 Day 2: Arts Fest Single Items${day2SingleDate ? ` (${day2SingleDate})` : ""}`;
-      document.getElementById("tab-btn-arts-grp").innerText = `👥 Day 2: Arts Fest Group Items${day2GroupDate ? ` (${day2GroupDate})` : ""}`;
+      const litBadge = document.getElementById("public-lit-count-badge");
+      if (litBadge) litBadge.innerText = `${litEvents.length} Items`;
+      const artsBadge = document.getElementById("public-arts-count-badge");
+      if (artsBadge) artsBadge.innerText = `${artsSingleEvents.length} Single • ${artsGroupEvents.length} Group`;
+      const artsSingleBadge = document.getElementById("public-arts-single-count-badge");
+      if (artsSingleBadge) artsSingleBadge.innerText = `${artsSingleEvents.length} Items`;
+      const artsGroupBadge = document.getElementById("public-arts-group-count-badge");
+      if (artsGroupBadge) artsGroupBadge.innerText = `${artsGroupEvents.length} Items`;
+
+      const litMeta = document.getElementById("public-lit-meta");
+      if (litMeta) litMeta.innerText = `${litDate ? `📅 ${litDate}` : ""}${litVenue ? ` • 📍 ${litVenue}` : ""}`;
+      const artsMeta = document.getElementById("public-arts-meta");
+      if (artsMeta) artsMeta.innerText = `${artsDate ? `📅 ${artsDate}` : ""}${artsVenue ? ` • 📍 ${artsVenue}` : ""}`;
+    }
+
+    function openPublicFestPage(view, updateHistory = true) {
+      activePublicFestView = view;
+      if (updateHistory) {
+        const targetHash = FEST_HASH_MAP[view] || "";
+        if (window.location.hash !== targetHash) {
+          history.pushState({ view }, "", targetHash || window.location.pathname);
+        }
+      }
+      renderPublicFestPage();
+      if (view !== "home") {
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      }
+    }
+
+    function goBackPublicFestPage() {
+      if (activePublicFestView === "arts_single" || activePublicFestView === "arts_group") {
+        openPublicFestPage("arts");
+      } else {
+        openPublicFestPage("home");
+      }
     }
 
     async function loadPublicEvents() {
@@ -365,28 +500,67 @@
         const data = await Meliora.get("/api/public/events");
         allPublicEvents = data.events || [];
         updatePublicCategoryLabels();
-        renderPublicEvents();
+        renderPublicFestPage();
       } catch (err) {
-        grid.innerHTML = `<div style="grid-column: 1 / -1; color: red;">Failed to load events: ${err.message}</div>`;
+        if (grid) grid.innerHTML = `<div style="grid-column: 1 / -1; color: red;">Failed to load events: ${err.message}</div>`;
       }
     }
 
-    function filterPublicEventsCategory(cat) {
-      activePublicCategory = cat;
-      document.getElementById("tab-btn-lit").className = (cat === 'literary') ? 'btn btn-primary btn-sm' : 'btn btn-outline btn-sm';
-      document.getElementById("tab-btn-arts-ind").className = (cat === 'arts_single') ? 'btn btn-primary btn-sm' : 'btn btn-outline btn-sm';
-      document.getElementById("tab-btn-arts-grp").className = (cat === 'arts_group') ? 'btn btn-primary btn-sm' : 'btn btn-outline btn-sm';
-      renderPublicEvents();
-    }
+    function renderPublicFestPage() {
+      const isHome = activePublicFestView === "home";
+      const heroSec = document.getElementById("public-hero-section");
+      const landingCard = document.getElementById("public-events-landing-card");
+      const subpageCard = document.getElementById("public-fest-subpage-card");
+      const lbSec = document.getElementById("public-leaderboard-section");
+      const helpSec = document.getElementById("public-helpdesk-section");
 
-    function renderPublicEvents() {
+      if (heroSec) heroSec.style.display = isHome ? "" : "none";
+      if (landingCard) landingCard.style.display = isHome ? "" : "none";
+      if (lbSec) lbSec.style.display = isHome ? "" : "none";
+      if (helpSec) helpSec.style.display = isHome ? "" : "none";
+      if (subpageCard) subpageCard.style.display = isHome ? "none" : "block";
+      if (isHome) return;
+
+      const titleEl = document.getElementById("public-subpage-title");
+      const subEl = document.getElementById("public-subpage-subtitle");
+      const backBtn = document.getElementById("public-subpage-back-btn");
+      const choicePanel = document.getElementById("public-arts-choice-panel");
       const grid = document.getElementById("public-events-showcase-grid");
+
+      const litEv = allPublicEvents.find(e => e.fest_category === "literary");
+      const artsEv = allPublicEvents.find(e => e.fest_category === "arts");
+      const litDate = Meliora.extractDateOnlyDDMMYYYY(publicFestivalSettings.day1_date || (litEv && litEv.event_date) || "");
+      const litVenue = publicFestivalSettings.day1_venue || (litEv && litEv.venue) || "";
+      const artsDate = Meliora.extractDateOnlyDDMMYYYY(publicFestivalSettings.day2_date || (artsEv && artsEv.event_date) || "");
+      const artsVenue = publicFestivalSettings.day2_venue || (artsEv && artsEv.venue) || "";
+
+      if (activePublicFestView === "arts") {
+        titleEl.innerText = "🎨 Arts Fest";
+        subEl.innerText = `Choose Single Item or Group Item${artsDate ? ` • ${artsDate}` : ""}${artsVenue ? ` • ${artsVenue}` : ""}`;
+        backBtn.innerText = "← Back to Fest Options";
+        choicePanel.style.display = "block";
+        grid.style.display = "none";
+        return;
+      }
+
+      choicePanel.style.display = "none";
+      grid.style.display = "grid";
+
       let filtered = [];
-      if (activePublicCategory === "literary") {
+      if (activePublicFestView === "literary") {
+        titleEl.innerText = "📖 Literary Fest — Items";
+        subEl.innerText = `${litDate ? `📅 ${litDate}` : "Schedule"}${litVenue ? ` • 📍 ${litVenue}` : ""} • Registration Fee: ₹30 per item`;
+        backBtn.innerText = "← Back to Fest Options";
         filtered = allPublicEvents.filter(e => e.fest_category === "literary");
-      } else if (activePublicCategory === "arts_single") {
+      } else if (activePublicFestView === "arts_single") {
+        titleEl.innerText = "🎤 Arts Fest — Single Items";
+        subEl.innerText = `${artsDate ? `📅 ${artsDate}` : "Schedule"}${artsVenue ? ` • 📍 ${artsVenue}` : ""} • Registration Fee: ₹30 per item`;
+        backBtn.innerText = "← Back to Arts Fest";
         filtered = allPublicEvents.filter(e => e.fest_category === "arts" && e.item_type === "individual");
-      } else if (activePublicCategory === "arts_group") {
+      } else if (activePublicFestView === "arts_group") {
+        titleEl.innerText = "👥 Arts Fest — Group Items";
+        subEl.innerText = `${artsDate ? `📅 ${artsDate}` : "Schedule"}${artsVenue ? ` • 📍 ${artsVenue}` : ""} • Registration Fee: ₹100 per team`;
+        backBtn.innerText = "← Back to Arts Fest";
         filtered = allPublicEvents.filter(e => e.fest_category === "arts" && e.item_type === "group");
       }
 
@@ -433,43 +607,44 @@
         publicRegOpen = s.registration_open !== false;
         const heroTitleEl = document.getElementById("hero-title");
         const heroSubtitleEl = document.getElementById("hero-subtitle");
-        const heroDay1DateEl = document.getElementById("hero-day1-date");
-        const heroDay1VenueEl = document.getElementById("hero-day1-venue");
-        const heroDay2DateEl = document.getElementById("hero-day2-date");
-        const heroDay2VenueEl = document.getElementById("hero-day2-venue");
 
         if (s.festival_name) {
           if (heroTitleEl) heroTitleEl.innerText = s.festival_name;
           const sub = document.getElementById("events-showcase-subtitle");
-          if (sub) sub.innerText = `Full schedule, venue, and item limits for ${s.festival_name}.`;
+          if (sub) sub.innerText = `Choose a fest category to explore items, schedule, venue, and registration limits for ${s.festival_name}.`;
         }
         if (s.festival_subtitle && heroSubtitleEl) {
           heroSubtitleEl.innerText = s.festival_subtitle;
         }
-        if (s.day1_date && heroDay1DateEl) heroDay1DateEl.innerText = Meliora.formatDateDDMMYYYY(s.day1_date);
-        if (s.day1_venue && heroDay1VenueEl) heroDay1VenueEl.innerText = `📍 ${s.day1_venue}`;
-        if (s.day2_date && heroDay2DateEl) heroDay2DateEl.innerText = Meliora.formatDateDDMMYYYY(s.day2_date);
-        if (s.day2_venue && heroDay2VenueEl) heroDay2VenueEl.innerText = `📍 ${s.day2_venue}`;
         updatePublicCategoryLabels();
 
         const closedBanner = document.getElementById("hero-reg-closed-banner");
         const heroRegBtn = document.getElementById("btn-register-student-hero");
+        const subpageRegBtn = document.getElementById("public-subpage-reg-btn");
         if (!publicRegOpen) {
           closedBanner.innerText = `🔒 ${s.registration_closed_message || "Registrations are currently closed."}`;
           closedBanner.style.display = "block";
-          if (heroRegBtn) {
-            heroRegBtn.innerText = "Registrations Closed";
-            heroRegBtn.className = "btn btn-outline btn-sm";
-            heroRegBtn.removeAttribute("href");
-            heroRegBtn.style.pointerEvents = "none";
-            heroRegBtn.style.opacity = "0.7";
-          }
+          [heroRegBtn, subpageRegBtn].forEach(btn => {
+            if (btn) {
+              btn.innerText = "Registrations Closed";
+              btn.className = "btn btn-outline btn-sm";
+              btn.removeAttribute("href");
+              btn.style.pointerEvents = "none";
+              btn.style.opacity = "0.7";
+            }
+          });
         }
-        renderPublicEvents();
+        renderPublicFestPage();
       } catch (e) {}
     }
 
+    window.addEventListener("popstate", () => {
+      activePublicFestView = getPublicFestViewFromHash();
+      renderPublicFestPage();
+    });
+
     document.addEventListener("DOMContentLoaded", () => {
+      activePublicFestView = getPublicFestViewFromHash();
       loadPublicFestivalSettings();
       loadPublicEvents();
       loadPublicLeaderboard();
