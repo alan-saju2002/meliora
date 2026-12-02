@@ -111,14 +111,31 @@ def _needs_complex_shaping(text: str) -> bool:
     return any(0x0D00 <= ord(ch) <= 0x0D7F for ch in text)
 
 
+_SCRIPT_RUN_RE = re.compile(r"[\u0D00-\u0D7F]+|[^\u0D00-\u0D7F]+")
+
+
 def _shape_line(hb_font, upem: float, text: str, font_size: float):
-    buf = _hb.Buffer()
-    buf.add_str(text)
-    buf.guess_segment_properties()
-    _hb.shape(hb_font, buf)
+    """Shapes a single line split by script runs so mixed English + Malayalam text uses Mlym shaping."""
     scale = font_size / upem
-    width = sum(pos.x_advance for pos in buf.glyph_positions) * scale
-    return buf.glyph_infos, buf.glyph_positions, width, scale
+    all_infos = []
+    all_positions = []
+    total_width = 0.0
+
+    for run in _SCRIPT_RUN_RE.findall(text):
+        buf = _hb.Buffer()
+        buf.add_str(run)
+        buf.direction = "ltr"
+        if _needs_complex_shaping(run):
+            buf.script = "Mlym"
+            buf.language = "ml"
+        else:
+            buf.guess_segment_properties()
+        _hb.shape(hb_font, buf)
+        all_infos.extend(buf.glyph_infos)
+        all_positions.extend(buf.glyph_positions)
+        total_width += sum(pos.x_advance for pos in buf.glyph_positions) * scale
+
+    return all_infos, all_positions, total_width, scale
 
 
 _HB_DRAW_FUNCS = None
@@ -265,7 +282,7 @@ class ShapedTextFlowable(Flowable):
                 pen_x += pos.x_advance * scale
                 baseline_y += pos.y_advance * scale
 
-            canv.drawPath(path, stroke=0, fill=1)
+            canv.drawPath(path, stroke=0, fill=1, fillMode=1)
 
         canv.restoreState()
 
