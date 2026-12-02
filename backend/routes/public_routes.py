@@ -144,14 +144,17 @@ async def public_overall_results(request: web.Request):
 
 @public_routes.get("/api/public/results/pdf")
 async def public_overall_results_pdf(request: web.Request):
-    """Downloads all published competition results as a PDF table."""
+    """Downloads published competition results as a PDF (one event per fresh page, or single filtered event)."""
+    event_id_raw = (request.query.get("event_id") or "").strip()
+    event_id = int(event_id_raw) if event_id_raw else None
     conn = get_db_connection()
     try:
-        pdf_bytes = generate_overall_results_pdf(conn)
+        pdf_bytes = generate_overall_results_pdf(conn, event_id=event_id)
+        filename = f"meliora_event_{event_id}_results.pdf" if event_id is not None else "meliora_overall_results.pdf"
         return web.Response(
             body=pdf_bytes,
             content_type="application/pdf",
-            headers={"Content-Disposition": 'attachment; filename="meliora_overall_results.pdf"'},
+            headers={"Content-Disposition": f'attachment; filename="{filename}"'},
         )
     finally:
         conn.close()

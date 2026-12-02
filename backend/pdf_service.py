@@ -295,17 +295,13 @@ def _cell_paragraph(text: Any, style: ParagraphStyle):
     return Paragraph(safe_text, style)
 
 
-def build_pdf_table_document(
+def build_pdf_sections_document(
     conn: sqlite3.Connection,
-    title: str,
-    headers: List[str],
-    rows: List[List[Any]],
-    col_widths: Optional[List[float]] = None,
+    doc_title: str,
+    sections: List[Dict[str, Any]],
     landscape_mode: bool = True,
-    meta_lines: Optional[List[str]] = None,
-    footer_lines: Optional[List[str]] = None,
 ) -> bytes:
-    """Renders a styled PDF report containing a festival header and paginated table."""
+    """Renders a styled PDF report with one or more independent titled table sections (one section starting per fresh page)."""
     fest = _get_festival_header_info(conn)
     buffer = io.BytesIO()
     pagesize = landscape(A4) if landscape_mode else A4
@@ -316,7 +312,7 @@ def build_pdf_table_document(
         rightMargin=12 * mm,
         topMargin=12 * mm,
         bottomMargin=12 * mm,
-        title=title,
+        title=doc_title,
     )
 
     styles = getSampleStyleSheet()
@@ -390,84 +386,91 @@ def build_pdf_table_document(
     elements: List[Any] = []
     logo_path = STATIC_DIR / "images" / "csm_logo_clean.png"
     kalolsavam_path = STATIC_DIR / "images" / "kalolsavam_acrylic_paint.png"
+    usable_width = pagesize[0] - (24 * mm)
+    generated_stamp = datetime.now().strftime("%d-%m-%Y, %I:%M %p")
 
-    if logo_path.exists():
-        logo_img = Image(str(logo_path), width=13 * mm, height=13 * mm)
-        logo_img.hAlign = "CENTER"
-        elements.append(logo_img)
-        elements.append(Spacer(1, 1.5 * mm))
+    for idx, sec in enumerate(sections):
+        if idx > 0:
+            elements.append(PageBreak())
 
-    elements.append(_cell_paragraph("CSM INTER-EPARCHIAL", eparchial_style))
+        if logo_path.exists():
+            logo_img = Image(str(logo_path), width=13 * mm, height=13 * mm)
+            logo_img.hAlign = "CENTER"
+            elements.append(logo_img)
+            elements.append(Spacer(1, 1.5 * mm))
 
-    if kalolsavam_path.exists():
-        # Preserve exact 1171:681 aspect ratio for the colorful Malayalam Kalolsavam lettering
-        kal_h = 22 * mm
-        kal_w = kal_h * (1171.0 / 681.0)
-        kal_img = Image(str(kalolsavam_path), width=kal_w, height=kal_h)
-        kal_img.hAlign = "CENTER"
-        elements.append(kal_img)
-        elements.append(Spacer(1, 1.5 * mm))
+        elements.append(_cell_paragraph("CSM INTER-EPARCHIAL", eparchial_style))
 
-    elements.extend(
-        [
-            _cell_paragraph(fest["festival_name"], meliora_title_style),
-            _cell_paragraph(fest["festival_subtitle"], subtitle_style),
-            Spacer(1, 1.5 * mm),
-            HRFlowable(width="45%", thickness=1.2, color=GOLD_ACCENT, hAlign="CENTER"),
-            Spacer(1, 3 * mm),
-            _cell_paragraph(title, report_title_style),
-        ]
-    )
-    if meta_lines:
-        for line in meta_lines:
-            elements.append(_cell_paragraph(line, meta_style))
-    elements.append(Spacer(1, 3 * mm))
+        if kalolsavam_path.exists():
+            # Preserve exact 1171:681 aspect ratio for the colorful Malayalam Kalolsavam lettering
+            kal_h = 20 * mm if len(sections) > 1 else 22 * mm
+            kal_w = kal_h * (1171.0 / 681.0)
+            kal_img = Image(str(kalolsavam_path), width=kal_w, height=kal_h)
+            kal_img.hAlign = "CENTER"
+            elements.append(kal_img)
+            elements.append(Spacer(1, 1.5 * mm))
 
-    if not rows:
-        elements.append(_cell_paragraph("No records available to display.", body_cell_style))
-    else:
-        table_data = [[_cell_paragraph(h, header_cell_style) for h in headers]]
-        for r in rows:
-            table_data.append([_cell_paragraph(cell, body_cell_style) for cell in r])
-
-        usable_width = pagesize[0] - (24 * mm)
-        if col_widths is None:
-            col_widths = [usable_width / len(headers)] * len(headers)
-        else:
-            scale = usable_width / sum(col_widths)
-            col_widths = [w * scale for w in col_widths]
-
-        table = Table(table_data, colWidths=col_widths, repeatRows=1)
-        table.setStyle(
-            TableStyle(
-                [
-                    ("BACKGROUND", (0, 0), (-1, 0), NAVY_PRIMARY),
-                    ("TEXTCOLOR", (0, 0), (-1, 0), colors.white),
-                    ("LINEBELOW", (0, 0), (-1, 0), 1.5, GOLD_ACCENT),
-                    ("ROWBACKGROUNDS", (0, 1), (-1, -1), [colors.Color(1, 1, 1, alpha=0.0), colors.Color(0.945, 0.961, 0.980, alpha=0.35)]),
-                    ("GRID", (0, 0), (-1, -1), 0.5, SLATE_BORDER),
-                    ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
-                    ("TOPPADDING", (0, 0), (-1, -1), 5),
-                    ("BOTTOMPADDING", (0, 0), (-1, -1), 5),
-                    ("LEFTPADDING", (0, 0), (-1, -1), 5),
-                    ("RIGHTPADDING", (0, 0), (-1, -1), 5),
-                ]
-            )
+        elements.extend(
+            [
+                _cell_paragraph(fest["festival_name"], meliora_title_style),
+                _cell_paragraph(fest["festival_subtitle"], subtitle_style),
+                Spacer(1, 1.5 * mm),
+                HRFlowable(width="45%", thickness=1.2, color=GOLD_ACCENT, hAlign="CENTER"),
+                Spacer(1, 3 * mm),
+                _cell_paragraph(sec["title"], report_title_style),
+            ]
         )
-        elements.append(table)
+        meta_lines = sec.get("meta_lines")
+        if meta_lines:
+            for line in meta_lines:
+                elements.append(_cell_paragraph(line, meta_style))
+        elements.append(Spacer(1, 3 * mm))
 
-    elements.extend(
-        [
-            Spacer(1, 5 * mm),
-            _cell_paragraph(
-                f"Generated on {datetime.now().strftime('%d-%m-%Y, %I:%M %p')}",
-                meta_style,
-            ),
-        ]
-    )
-    if footer_lines:
-        for line in footer_lines:
-            elements.append(_cell_paragraph(line, meta_style))
+        headers = sec["headers"]
+        rows = sec["rows"]
+        col_widths = sec.get("col_widths")
+        if not rows:
+            elements.append(_cell_paragraph("No records available to display.", body_cell_style))
+        else:
+            table_data = [[_cell_paragraph(h, header_cell_style) for h in headers]]
+            for r in rows:
+                table_data.append([_cell_paragraph(cell, body_cell_style) for cell in r])
+
+            if col_widths is None:
+                scaled_widths = [usable_width / len(headers)] * len(headers)
+            else:
+                scale = usable_width / sum(col_widths)
+                scaled_widths = [w * scale for w in col_widths]
+
+            table = Table(table_data, colWidths=scaled_widths, repeatRows=1)
+            table.setStyle(
+                TableStyle(
+                    [
+                        ("BACKGROUND", (0, 0), (-1, 0), NAVY_PRIMARY),
+                        ("TEXTCOLOR", (0, 0), (-1, 0), colors.white),
+                        ("LINEBELOW", (0, 0), (-1, 0), 1.5, GOLD_ACCENT),
+                        ("ROWBACKGROUNDS", (0, 1), (-1, -1), [colors.Color(1, 1, 1, alpha=0.0), colors.Color(0.945, 0.961, 0.980, alpha=0.35)]),
+                        ("GRID", (0, 0), (-1, -1), 0.5, SLATE_BORDER),
+                        ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
+                        ("TOPPADDING", (0, 0), (-1, -1), 5),
+                        ("BOTTOMPADDING", (0, 0), (-1, -1), 5),
+                        ("LEFTPADDING", (0, 0), (-1, -1), 5),
+                        ("RIGHTPADDING", (0, 0), (-1, -1), 5),
+                    ]
+                )
+            )
+            elements.append(table)
+
+        elements.extend(
+            [
+                Spacer(1, 5 * mm),
+                _cell_paragraph(f"Generated on {generated_stamp}", meta_style),
+            ]
+        )
+        footer_lines = sec.get("footer_lines")
+        if footer_lines:
+            for line in footer_lines:
+                elements.append(_cell_paragraph(line, meta_style))
 
     doc.build(
         elements,
@@ -477,37 +480,59 @@ def build_pdf_table_document(
     return buffer.getvalue()
 
 
+def build_pdf_table_document(
+    conn: sqlite3.Connection,
+    title: str,
+    headers: List[str],
+    rows: List[List[Any]],
+    col_widths: Optional[List[float]] = None,
+    landscape_mode: bool = True,
+    meta_lines: Optional[List[str]] = None,
+    footer_lines: Optional[List[str]] = None,
+) -> bytes:
+    """Renders a styled PDF report containing a festival header and paginated table."""
+    return build_pdf_sections_document(
+        conn,
+        doc_title=title,
+        sections=[
+            {
+                "title": title,
+                "headers": headers,
+                "rows": rows,
+                "col_widths": col_widths,
+                "meta_lines": meta_lines,
+                "footer_lines": footer_lines,
+            }
+        ],
+        landscape_mode=landscape_mode,
+    )
+
+
 def generate_overall_results_pdf(
     conn: sqlite3.Connection,
     event_id: Optional[int] = None,
     include_drafts: bool = False,
 ) -> bytes:
-    """Generates a PDF table of published results (or all results for a specific event)."""
+    """Generates published results PDF with each event separated onto its own fresh page."""
     cursor = conn.cursor()
     conditions = []
     params: List[Any] = []
-    meta_lines: List[str] = []
 
     if not include_drafts:
         conditions.append("r.status = 'published'")
 
-    title = "Overall Competition Results"
     if event_id is not None:
         ev = cursor.execute("SELECT * FROM events WHERE id = ?;", (event_id,)).fetchone()
         if not ev:
             raise ValueError(f"Event ID {event_id} not found.")
         conditions.append("r.event_id = ?")
         params.append(event_id)
-        title = f"Event Results — {ev['name']} ({ev['event_code']})"
-        meta_lines.append(
-            f"Category: {ev['fest_category'].upper()} ({ev['item_type'].upper()}) | "
-            f"Schedule: {format_date_ddmmyyyy(ev['event_date'])} at {ev['event_time']} | Venue: {ev['venue']}"
-        )
 
     where_sql = f"WHERE {' AND '.join(conditions)}" if conditions else ""
     cursor.execute(
         f"""
-        SELECT e.event_code, e.name as event_name, e.fest_category, e.item_type,
+        SELECT e.id as event_id, e.event_code, e.name as event_name, e.fest_category, e.item_type,
+               e.event_date, e.event_time, e.venue,
                r.position, r.grade, r.points, r.status, r.registration_type,
                c.name as college_name, c.code as college_code,
                CASE WHEN r.registration_type = 'individual' THEN s.name ELSE gr.team_name END as participant_name,
@@ -527,7 +552,7 @@ def generate_overall_results_pdf(
     records = cursor.fetchall()
 
     if event_id is not None:
-        headers = ["Prize", "Grade", "Participant / Team", "Reg / Code", "College", "Points", "Status"]
+        headers = ["Prize", "Grade", "Participant / Team", "Reg / Team No", "College", "Points", "Status"]
         rows = [
             [
                 r["position"] or "None",
@@ -540,14 +565,56 @@ def generate_overall_results_pdf(
             ]
             for r in records
         ]
-        col_widths = [18, 14, 48, 28, 60, 16, 20]
-    else:
-        headers = ["Code", "Event", "Category", "Prize", "Grade", "Participant / Team", "ID", "College", "Points"]
-        rows = [
+        return build_pdf_sections_document(
+            conn,
+            doc_title=f"Event Results — {ev['name']} ({ev['event_code']})",
+            sections=[
+                {
+                    "title": f"Event Results — {ev['name']} ({ev['event_code']})",
+                    "headers": headers,
+                    "rows": rows,
+                    "col_widths": [18, 14, 48, 28, 60, 16, 20],
+                    "meta_lines": [
+                        f"Category: {ev['fest_category'].upper()} ({ev['item_type'].upper()}) | "
+                        f"Schedule: {format_date_ddmmyyyy(ev['event_date'])} at {ev['event_time']} | Venue: {ev['venue']}"
+                    ],
+                }
+            ],
+            landscape_mode=True,
+        )
+
+    if not records:
+        return build_pdf_sections_document(
+            conn,
+            doc_title="Event Results",
+            sections=[
+                {
+                    "title": "Published Event Results",
+                    "headers": ["Prize", "Grade", "Participant / Team", "Reg / Team No", "College", "Points"],
+                    "rows": [],
+                    "col_widths": [20, 16, 54, 28, 66, 18],
+                    "meta_lines": ["Each event is published on its own sheet once results are published."],
+                }
+            ],
+            landscape_mode=True,
+        )
+
+    events_grouped: Dict[int, Dict[str, Any]] = {}
+    for r in records:
+        eid = r["event_id"]
+        if eid not in events_grouped:
+            events_grouped[eid] = {
+                "title": f"Event Results — {r['event_name']} ({r['event_code']})",
+                "headers": ["Prize", "Grade", "Participant / Team", "Reg / Team No", "College", "Points"],
+                "rows": [],
+                "col_widths": [20, 16, 54, 28, 66, 18],
+                "meta_lines": [
+                    f"Category: {r['fest_category'].upper()} ({r['item_type'].upper()}) | "
+                    f"Schedule: {format_date_ddmmyyyy(r['event_date'])} at {r['event_time']} | Venue: {r['venue']}"
+                ],
+            }
+        events_grouped[eid]["rows"].append(
             [
-                r["event_code"],
-                r["event_name"],
-                f"{r['fest_category'].upper()} ({r['item_type'].upper()})",
                 r["position"] or "None",
                 r["grade"] or "None",
                 r["participant_name"] or "-",
@@ -555,18 +622,13 @@ def generate_overall_results_pdf(
                 f"{r['college_name']} ({r['college_code']})",
                 f"{r['points']}",
             ]
-            for r in records
-        ]
-        col_widths = [16, 40, 26, 16, 12, 42, 22, 50, 14]
+        )
 
-    return build_pdf_table_document(
+    return build_pdf_sections_document(
         conn,
-        title=title,
-        headers=headers,
-        rows=rows,
-        col_widths=col_widths,
+        doc_title="Event Results — All Published Events",
+        sections=list(events_grouped.values()),
         landscape_mode=True,
-        meta_lines=meta_lines,
     )
 
 
