@@ -19,7 +19,12 @@ from ..scoring import (
     get_active_scoring_config, recalculate_all_result_points, 
     compute_points_for_result, get_college_leaderboard, get_student_leaderboard
 )
-from ..pdf_service import generate_overall_results_pdf, generate_leaderboard_pdf
+from ..pdf_service import (
+    generate_overall_results_pdf,
+    generate_leaderboard_pdf,
+    generate_college_student_sheets_pdf,
+    generate_group_team_sheets_pdf,
+)
 
 master_routes = web.RouteTableDef()
 
@@ -327,16 +332,27 @@ async def master_list_students(request: web.Request):
         query = """
             SELECT s.*, c.name as college_name, c.code as college_code,
                    (SELECT COUNT(*) FROM individual_registrations ir WHERE ir.student_id = s.id AND ir.status = 'confirmed') as ind_count,
-                   (SELECT COUNT(*) FROM group_members gm JOIN group_registrations gr ON gm.group_registration_id = gr.id WHERE gm.student_id = s.id AND gr.status = 'confirmed') as grp_count
+                   (SELECT COUNT(*) FROM group_members gm JOIN group_registrations gr ON gm.group_registration_id = gr.id WHERE gm.student_id = s.id AND gr.status = 'confirmed') as grp_count,
+                   (SELECT GROUP_CONCAT(gr.registration_code, ', ') FROM group_members gm JOIN group_registrations gr ON gm.group_registration_id = gr.id WHERE gm.student_id = s.id AND gr.status = 'confirmed') as group_team_codes
             FROM students s
             JOIN colleges c ON s.college_id = c.id
             WHERE s.status != 'deleted'
         """
         params = []
         if search:
-            query += " AND (UPPER(s.reg_no) LIKE ? OR UPPER(s.name) LIKE ? OR UPPER(s.email) LIKE ? OR s.phone LIKE ?)"
+            query += """ AND (
+                UPPER(s.reg_no) LIKE ? OR
+                UPPER(s.name) LIKE ? OR
+                UPPER(s.email) LIKE ? OR
+                s.phone LIKE ? OR
+                EXISTS (
+                    SELECT 1 FROM group_members gm
+                    JOIN group_registrations gr ON gm.group_registration_id = gr.id
+                    WHERE gm.student_id = s.id AND UPPER(gr.registration_code) LIKE ?
+                )
+            )"""
             pat = f"%{search.upper()}%"
-            params.extend([pat, pat, pat, f"%{search}%"])
+            params.extend([pat, pat, pat, f"%{search}%", pat])
         if college_id:
             query += " AND s.college_id = ?"
             params.append(int(college_id))
@@ -404,7 +420,8 @@ async def master_search_students(request: web.Request):
             SELECT s.id, s.reg_no, s.name, s.phone, s.gender, s.college_id, s.email, s.status, s.created_at,
                    c.name as college_name, c.code as college_code, c.city as college_city,
                    (SELECT COUNT(*) FROM individual_registrations ir WHERE ir.student_id = s.id AND ir.status = 'confirmed') as ind_count,
-                   (SELECT COUNT(*) FROM group_members gm JOIN group_registrations gr ON gm.group_registration_id = gr.id WHERE gm.student_id = s.id AND gr.status = 'confirmed') as grp_count
+                   (SELECT COUNT(*) FROM group_members gm JOIN group_registrations gr ON gm.group_registration_id = gr.id WHERE gm.student_id = s.id AND gr.status = 'confirmed') as grp_count,
+                   (SELECT GROUP_CONCAT(gr.registration_code, ', ') FROM group_members gm JOIN group_registrations gr ON gm.group_registration_id = gr.id WHERE gm.student_id = s.id AND gr.status = 'confirmed') as group_team_codes
             FROM students s
             JOIN colleges c ON s.college_id = c.id
             WHERE s.status != 'deleted'
@@ -419,10 +436,15 @@ async def master_search_students(request: web.Request):
                 UPPER(c.name) LIKE ? OR
                 UPPER(c.code) LIKE ? OR
                 s.phone LIKE ? OR
-                UPPER(s.email) LIKE ?
+                UPPER(s.email) LIKE ? OR
+                EXISTS (
+                    SELECT 1 FROM group_members gm
+                    JOIN group_registrations gr ON gm.group_registration_id = gr.id
+                    WHERE gm.student_id = s.id AND UPPER(gr.registration_code) LIKE ?
+                )
             )"""
             pat = f"%{q.upper()}%"
-            params.extend([pat, pat, pat, pat, f"%{q}%", pat])
+            params.extend([pat, pat, pat, pat, f"%{q}%", pat, pat])
         else:
             # Field-specific searches
             if reg_no:
@@ -499,6 +521,16 @@ async def master_get_student_details(request: web.Request):
             ORDER BY gr.created_at DESC;
         """, (student_id,))
         grp_regs = [dict(r) for r in cursor.fetchall()]
+        for g in grp_regs:
+            g["team_code"] = g["registration_code"]
+            cursor.execute("""
+                SELECT s.name, s.reg_no, gm.role
+                FROM group_members gm
+                JOIN students s ON gm.student_id = s.id
+                WHERE gm.group_registration_id = ?
+                ORDER BY gm.role DESC, s.reg_no ASC;
+            """, (g["id"],))
+            g["team_members"] = [dict(m) for m in cursor.fetchall()]
 
         # Edit history
         cursor.execute("""
@@ -1478,8 +1510,9 @@ async def master_list_payments(request: web.Request):
                 END as participant_name,
                 CASE 
                     WHEN p.registration_type = 'individual' THEN s.reg_no 
-                    ELSE s_lead.reg_no 
+                    ELSE gr.registration_code 
                 END as reg_no,
+                gr.registration_code as team_code,
                 CASE 
                     WHEN p.registration_type = 'individual' THEN c_ind.name 
                     ELSE c_grp.name 
@@ -1497,6 +1530,17 @@ async def master_list_payments(request: web.Request):
             ORDER BY p.payment_date DESC;
         """)
         payments = [dict(r) for r in cursor.fetchall()]
+        for pay in payments:
+            if pay.get("registration_type") == "group" and pay.get("registration_id"):
+                cursor.execute("""
+                    SELECT s.reg_no, s.name, gm.role
+                    FROM group_members gm
+                    JOIN students s ON gm.student_id = s.id
+                    WHERE gm.group_registration_id = ?
+                    ORDER BY gm.role DESC, s.reg_no ASC;
+                """, (pay["registration_id"],))
+                members = [dict(m) for m in cursor.fetchall()]
+                pay["member_reg_nos"] = ", ".join(m["reg_no"] for m in members)
         return web.json_response({"success": True, "payments": payments})
     finally:
         conn.close()
@@ -2077,6 +2121,282 @@ async def master_list_audit_logs(request: web.Request):
         cursor.execute(query, params)
         logs = [dict(r) for r in cursor.fetchall()]
         return web.json_response({"success": True, "logs": logs})
+    finally:
+        conn.close()
+
+
+# --- 12. PRINTABLE 8-PER-SHEET PDF & GROUP EVENT MANAGEMENT ---
+def _attach_group_team_members(cursor: sqlite3.Cursor, teams: list):
+    """Attaches ordered team members and comma-joined register numbers to group team dicts."""
+    for t in teams:
+        cursor.execute("""
+            SELECT s.id, s.reg_no, s.name, s.gender, s.phone, gm.role
+            FROM group_members gm
+            JOIN students s ON gm.student_id = s.id
+            WHERE gm.group_registration_id = ?
+            ORDER BY gm.role DESC, s.reg_no ASC;
+        """, (t["id"],))
+        members = [dict(m) for m in cursor.fetchall()]
+        t["members"] = members
+        t["member_reg_nos"] = ", ".join(m["reg_no"] for m in members)
+
+
+@master_routes.get("/api/master/students/college-sheets/pdf")
+async def master_college_student_sheets_pdf(request: web.Request):
+    """Downloads an 8-students-per-sheet PDF of registered students for a college (or all colleges)."""
+    await require_master(request)
+    college_id_raw = (request.query.get("college_id") or "").strip()
+    search = (request.query.get("search") or "").strip()
+    college_id = int(college_id_raw) if college_id_raw else None
+
+    conn = get_db_connection()
+    try:
+        filename = "meliora_all_colleges_student_sheets.pdf"
+        if college_id is not None:
+            col = conn.execute("SELECT code FROM colleges WHERE id = ?;", (college_id,)).fetchone()
+            if not col:
+                return web.json_response({"error": "College not found."}, status=404)
+            filename = f"meliora_{col['code']}_student_sheets.pdf"
+
+        pdf_bytes = generate_college_student_sheets_pdf(conn, college_id=college_id, search=search)
+        return web.Response(
+            body=pdf_bytes,
+            content_type="application/pdf",
+            headers={"Content-Disposition": f'attachment; filename="{filename}"'},
+        )
+    finally:
+        conn.close()
+
+
+@master_routes.get("/api/master/groups")
+async def master_list_groups(request: web.Request):
+    """Lists registered group event teams with permanent Team No (G01...) and all linked member reg nos."""
+    await require_master(request)
+    search = (request.query.get("search") or "").strip()
+    college_id = (request.query.get("college_id") or "").strip()
+    event_id = (request.query.get("event_id") or "").strip()
+    status_filter = (request.query.get("status") or "confirmed").strip().lower()
+
+    conn = get_db_connection()
+    try:
+        cursor = conn.cursor()
+        query = """
+            SELECT gr.id, gr.registration_code, gr.team_name, gr.status, gr.created_at,
+                   gr.event_id, gr.college_id, gr.payment_record_id,
+                   c.name as college_name, c.code as college_code, c.city as college_city,
+                   e.name as event_name, e.event_code, e.event_date, e.event_time, e.venue, e.fee,
+                   s_lead.reg_no as leader_reg_no, s_lead.name as leader_name, s_lead.phone as leader_phone,
+                   p.payment_code, p.payment_status, p.screenshot_path,
+                   ar.admission_time, ar.admitted_by_name
+            FROM group_registrations gr
+            JOIN colleges c ON gr.college_id = c.id
+            JOIN events e ON gr.event_id = e.id
+            JOIN students s_lead ON gr.leader_student_id = s_lead.id
+            LEFT JOIN payment_records p ON gr.payment_record_id = p.id
+            LEFT JOIN admission_records ar ON ar.registration_type = 'group' AND ar.registration_id = gr.id
+            WHERE 1=1
+        """
+        params = []
+        if status_filter != "all":
+            query += " AND gr.status = ?"
+            params.append(status_filter)
+        if college_id:
+            query += " AND gr.college_id = ?"
+            params.append(int(college_id))
+        if event_id:
+            query += " AND gr.event_id = ?"
+            params.append(int(event_id))
+        if search:
+            pat = f"%{search.upper()}%"
+            query += """ AND (
+                UPPER(gr.registration_code) LIKE ? OR
+                UPPER(gr.team_name) LIKE ? OR
+                UPPER(c.name) LIKE ? OR
+                UPPER(c.code) LIKE ? OR
+                UPPER(e.name) LIKE ? OR
+                UPPER(e.event_code) LIKE ? OR
+                EXISTS (
+                    SELECT 1 FROM group_members gm2
+                    JOIN students s2 ON gm2.student_id = s2.id
+                    WHERE gm2.group_registration_id = gr.id
+                      AND (UPPER(s2.reg_no) LIKE ? OR UPPER(s2.name) LIKE ?)
+                )
+            )"""
+            params.extend([pat, pat, pat, pat, pat, pat, pat, pat])
+
+        query += " ORDER BY gr.registration_code ASC, gr.id DESC LIMIT 200;"
+        cursor.execute(query, params)
+        teams = [dict(r) for r in cursor.fetchall()]
+        _attach_group_team_members(cursor, teams)
+        return web.json_response({"success": True, "groups": teams})
+    finally:
+        conn.close()
+
+
+@master_routes.get("/api/master/groups/search")
+async def master_search_groups(request: web.Request):
+    """Field-level search for group teams by Team No, Team Name, Member Reg No, College, or Event."""
+    await require_master(request)
+    team_code = (request.query.get("team_code") or "").strip()
+    team_name = (request.query.get("team_name") or "").strip()
+    member_reg_no = (request.query.get("member_reg_no") or "").strip()
+    college = (request.query.get("college") or "").strip()
+    event = (request.query.get("event") or "").strip()
+
+    conn = get_db_connection()
+    try:
+        cursor = conn.cursor()
+        query = """
+            SELECT gr.id, gr.registration_code, gr.team_name, gr.status, gr.created_at,
+                   gr.event_id, gr.college_id, gr.payment_record_id,
+                   c.name as college_name, c.code as college_code, c.city as college_city,
+                   e.name as event_name, e.event_code, e.event_date, e.event_time, e.venue,
+                   s_lead.reg_no as leader_reg_no, s_lead.name as leader_name,
+                   p.payment_status, ar.admission_time
+            FROM group_registrations gr
+            JOIN colleges c ON gr.college_id = c.id
+            JOIN events e ON gr.event_id = e.id
+            JOIN students s_lead ON gr.leader_student_id = s_lead.id
+            LEFT JOIN payment_records p ON gr.payment_record_id = p.id
+            LEFT JOIN admission_records ar ON ar.registration_type = 'group' AND ar.registration_id = gr.id
+            WHERE 1=1
+        """
+        params = []
+        if team_code:
+            query += " AND UPPER(gr.registration_code) LIKE ?"
+            params.append(f"%{team_code.upper()}%")
+        if team_name:
+            query += " AND UPPER(gr.team_name) LIKE ?"
+            params.append(f"%{team_name.upper()}%")
+        if member_reg_no:
+            pat = f"%{member_reg_no.upper()}%"
+            query += """ AND EXISTS (
+                SELECT 1 FROM group_members gm2
+                JOIN students s2 ON gm2.student_id = s2.id
+                WHERE gm2.group_registration_id = gr.id AND UPPER(s2.reg_no) LIKE ?
+            )"""
+            params.append(pat)
+        if college:
+            pat = f"%{college.upper()}%"
+            query += " AND (UPPER(c.name) LIKE ? OR UPPER(c.code) LIKE ?)"
+            params.extend([pat, pat])
+        if event:
+            pat = f"%{event.upper()}%"
+            query += " AND (UPPER(e.name) LIKE ? OR UPPER(e.event_code) LIKE ?)"
+            params.extend([pat, pat])
+
+        query += " ORDER BY gr.registration_code ASC LIMIT 100;"
+        cursor.execute(query, params)
+        teams = [dict(r) for r in cursor.fetchall()]
+        _attach_group_team_members(cursor, teams)
+        return web.json_response({"success": True, "groups": teams, "count": len(teams)})
+    finally:
+        conn.close()
+
+
+@master_routes.get("/api/master/groups/sheets/pdf")
+async def master_group_team_sheets_pdf(request: web.Request):
+    """Downloads an 8-teams-per-sheet PDF of registered group teams."""
+    await require_master(request)
+    college_id_raw = (request.query.get("college_id") or "").strip()
+    event_id_raw = (request.query.get("event_id") or "").strip()
+    search = (request.query.get("search") or "").strip()
+
+    college_id = int(college_id_raw) if college_id_raw else None
+    event_id = int(event_id_raw) if event_id_raw else None
+
+    conn = get_db_connection()
+    try:
+        filename = "meliora_group_team_sheets.pdf"
+        if college_id is not None:
+            col = conn.execute("SELECT code FROM colleges WHERE id = ?;", (college_id,)).fetchone()
+            if col:
+                filename = f"meliora_{col['code']}_group_sheets.pdf"
+
+        pdf_bytes = generate_group_team_sheets_pdf(
+            conn,
+            college_id=college_id,
+            event_id=event_id,
+            search=search,
+        )
+        return web.Response(
+            body=pdf_bytes,
+            content_type="application/pdf",
+            headers={"Content-Disposition": f'attachment; filename="{filename}"'},
+        )
+    finally:
+        conn.close()
+
+
+@master_routes.get("/api/master/groups/{id}/details")
+async def master_get_group_details(request: web.Request):
+    """Returns full group team record, all linked member details, payment proof, and admission status."""
+    await require_master(request)
+    group_id = int(request.match_info["id"])
+    conn = get_db_connection()
+    try:
+        cursor = conn.cursor()
+        cursor.execute("""
+            SELECT gr.*, c.name as college_name, c.code as college_code, c.city as college_city,
+                   e.name as event_name, e.event_code, e.event_date, e.event_time, e.venue, e.fee,
+                   s_lead.reg_no as leader_reg_no, s_lead.name as leader_name, s_lead.phone as leader_phone,
+                   p.payment_code, p.payment_status, p.amount as payment_amount, p.screenshot_path, p.reversal_reason,
+                   q.qr_token, ar.admission_time, ar.admitted_by_name
+            FROM group_registrations gr
+            JOIN colleges c ON gr.college_id = c.id
+            JOIN events e ON gr.event_id = e.id
+            JOIN students s_lead ON gr.leader_student_id = s_lead.id
+            LEFT JOIN payment_records p ON gr.payment_record_id = p.id
+            LEFT JOIN qr_codes q ON gr.qr_code_id = q.id
+            LEFT JOIN admission_records ar ON ar.registration_type = 'group' AND ar.registration_id = gr.id
+            WHERE gr.id = ?;
+        """, (group_id,))
+        row = cursor.fetchone()
+        if not row:
+            return web.json_response({"error": "Group team not found."}, status=404)
+        team = dict(row)
+        _attach_group_team_members(cursor, [team])
+        return web.json_response({"success": True, "group": team})
+    finally:
+        conn.close()
+
+
+@master_routes.put("/api/master/groups/{id}/edit")
+async def master_edit_group_details(request: web.Request):
+    """Allows Master to update a group team's display name while preserving permanent Team No (G01...)."""
+    master = await require_master(request)
+    group_id = int(request.match_info["id"])
+    data = await request.json()
+    new_team_name = (data.get("team_name") or "").strip()
+    if len(new_team_name) < 2:
+        return web.json_response({"error": "Team name must be at least 2 characters."}, status=400)
+
+    conn = get_db_connection()
+    try:
+        with conn:
+            cursor = conn.cursor()
+            cursor.execute("SELECT * FROM group_registrations WHERE id = ?;", (group_id,))
+            team = cursor.fetchone()
+            if not team:
+                return web.json_response({"error": "Group team not found."}, status=404)
+
+            old_name = team["team_name"]
+            cursor.execute("UPDATE group_registrations SET team_name = ? WHERE id = ?;", (new_team_name, group_id))
+            log_audit(
+                conn,
+                user_type="master",
+                user_id=master["id"],
+                user_name=master["full_name"],
+                action="GROUP_TEAM_EDITED",
+                target_entity="group_registrations",
+                target_id=team["registration_code"],
+                details=f"Updated Team {team['registration_code']} name: '{old_name}' -> '{new_team_name}'",
+                ip_address=request.remote or "",
+            )
+        return web.json_response({
+            "success": True,
+            "message": f"Team {team['registration_code']} updated successfully.",
+        })
     finally:
         conn.close()
 

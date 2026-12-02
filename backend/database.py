@@ -1,8 +1,16 @@
 import sqlite3
 import logging
+import re
 from pathlib import Path
 from typing import Optional, Dict, Any, List
-from .config import DB_PATH, DEFAULT_SCORING, STUDENT_REG_START, STUDENT_REG_PREFIX
+from .config import (
+    DB_PATH,
+    DEFAULT_SCORING,
+    STUDENT_REG_START,
+    STUDENT_REG_PREFIX,
+    GROUP_TEAM_START,
+    GROUP_TEAM_PREFIX,
+)
 
 logger = logging.getLogger("meliora.database")
 
@@ -64,6 +72,32 @@ def init_db():
             max_v = max(seq_row[0], cnt_row[0])
             cursor.execute("UPDATE registration_sequences SET current_value = ? WHERE sequence_name = 'student_reg';", (max_v,))
             cursor.execute("UPDATE registration_counters SET current_value = ? WHERE counter_name = 'student_reg';", (max_v,))
+
+        # Initialize permanent sequential group team number counters (G01, G02, ...)
+        cursor.execute("""
+        INSERT OR IGNORE INTO registration_sequences (sequence_name, current_value)
+        VALUES ('group_team', ?);
+        """, (GROUP_TEAM_START - 1,))
+        cursor.execute("""
+        INSERT OR IGNORE INTO registration_counters (counter_name, current_value)
+        VALUES ('group_team', ?);
+        """, (GROUP_TEAM_START - 1,))
+
+        cursor.execute("SELECT current_value FROM registration_sequences WHERE sequence_name = 'group_team';")
+        grp_seq_row = cursor.fetchone()
+        cursor.execute("SELECT current_value FROM registration_counters WHERE counter_name = 'group_team';")
+        grp_cnt_row = cursor.fetchone()
+        cursor.execute("SELECT registration_code FROM group_registrations;")
+        max_existing_grp = GROUP_TEAM_START - 1
+        team_pat = re.compile(rf"^{re.escape(GROUP_TEAM_PREFIX)}(\d+)$")
+        for r in cursor.fetchall():
+            m = team_pat.match((r[0] or "").strip().upper())
+            if m:
+                max_existing_grp = max(max_existing_grp, int(m.group(1)))
+        if grp_seq_row and grp_cnt_row:
+            max_grp_v = max(grp_seq_row[0], grp_cnt_row[0], max_existing_grp)
+            cursor.execute("UPDATE registration_sequences SET current_value = ? WHERE sequence_name = 'group_team';", (max_grp_v,))
+            cursor.execute("UPDATE registration_counters SET current_value = ? WHERE counter_name = 'group_team';", (max_grp_v,))
 
         # 3. Students
         cursor.execute("""
@@ -471,37 +505,47 @@ def init_db():
     conn.close()
     logger.info("Database initialized successfully.")
 
+def _increment_sequence(conn: sqlite3.Connection, sequence_name: str, missing_error: str) -> int:
+    """Atomically increments and returns the next integer value for a named registration counter."""
+    cursor = conn.cursor()
+    cursor.execute("""
+        UPDATE registration_counters 
+        SET current_value = current_value + 1 
+        WHERE counter_name = ?;
+    """, (sequence_name,))
+    cursor.execute("""
+        UPDATE registration_sequences 
+        SET current_value = current_value + 1 
+        WHERE sequence_name = ?;
+    """, (sequence_name,))
+    cursor.execute("""
+        SELECT current_value FROM registration_counters 
+        WHERE counter_name = ?;
+    """, (sequence_name,))
+    row = cursor.fetchone()
+    if not row:
+        cursor.execute("SELECT current_value FROM registration_sequences WHERE sequence_name = ?;", (sequence_name,))
+        row = cursor.fetchone()
+        if not row:
+            raise RuntimeError(missing_error)
+    return int(row[0])
+
 def get_next_registration_number(conn: sqlite3.Connection) -> str:
     """
     Atomically increments and returns the next registration number (A101, A102, A103...).
     Ensures no duplicate numbers and never re-uses numbers even if deleted.
     Must be called within an active transaction or with an open connection.
     """
-    cursor = conn.cursor()
-    # Lock and update both counters atomically
-    cursor.execute("""
-        UPDATE registration_counters 
-        SET current_value = current_value + 1 
-        WHERE counter_name = 'student_reg';
-    """)
-    cursor.execute("""
-        UPDATE registration_sequences 
-        SET current_value = current_value + 1 
-        WHERE sequence_name = 'student_reg';
-    """)
-    cursor.execute("""
-        SELECT current_value FROM registration_counters 
-        WHERE counter_name = 'student_reg';
-    """)
-    row = cursor.fetchone()
-    if not row:
-        # Fallback to registration_sequences if counters table is empty
-        cursor.execute("SELECT current_value FROM registration_sequences WHERE sequence_name = 'student_reg';")
-        row = cursor.fetchone()
-        if not row:
-            raise RuntimeError("Registration counter 'student_reg' is missing.")
-    val = row[0]
+    val = _increment_sequence(conn, "student_reg", "Registration counter 'student_reg' is missing.")
     return f"{STUDENT_REG_PREFIX}{val}"
+
+def get_next_group_team_number(conn: sqlite3.Connection) -> str:
+    """
+    Atomically increments and returns the next permanent group team number (G01, G02, ...).
+    Never re-uses numbers even if a group registration is reversed or cancelled.
+    """
+    val = _increment_sequence(conn, "group_team", "Registration counter 'group_team' is missing.")
+    return f"{GROUP_TEAM_PREFIX}{val:02d}"
 
 def log_audit(conn: sqlite3.Connection, user_type: str, user_id: Any, user_name: str, 
               action: str, target_entity: str = "", target_id: str = "", 

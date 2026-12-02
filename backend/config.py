@@ -50,6 +50,8 @@ FESTIVAL_SUBTITLE = "CSM Inter-Eparchial Arts Fest"
 # Security & Sequence
 STUDENT_REG_PREFIX = "A"
 STUDENT_REG_START = 101
+GROUP_TEAM_PREFIX = "G"
+GROUP_TEAM_START = 1
 
 # File uploads
 ALLOWED_EXTENSIONS = {".png", ".jpg", ".jpeg", ".webp"}

@@ -174,6 +174,7 @@ const MelioraRoster = {
           );
         }
         return (
+          (item.registration_code || "").toLowerCase().includes(searchQuery) ||
           (item.team_name || "").toLowerCase().includes(searchQuery) ||
           (item.leader_name || "").toLowerCase().includes(searchQuery) ||
           (item.leader_reg_no || "").toLowerCase().includes(searchQuery) ||
@@ -219,8 +220,8 @@ const MelioraRoster = {
                 <td><span class="badge badge-confirmed">${this._esc(item.payment_status || "confirmed")}</span></td>
                 <td>
                   ${item.admission_time
-                    ? `<span class="badge badge-admitted">Admitted</span>`
-                    : `<span class="badge badge-pending">Pending</span>`}
+                ? `<span class="badge badge-admitted">Admitted</span>`
+                : `<span class="badge badge-pending">Pending</span>`}
                 </td>
                 <td>
                   <button type="button" onclick="MelioraRoster.openDetailsModal('${this._esc(containerId)}', '${key}')" class="btn btn-primary btn-sm">
@@ -295,9 +296,9 @@ const MelioraRoster = {
             <table class="data-table" style="margin: 0; background: #fff;">
               <thead>
                 <tr>
+                  <th>Team No</th>
                   <th>Team &amp; Leader</th>
-                  <th>Registered Team Members</th>
-                  <th>Registration Code</th>
+                  <th>Registered Team Members (Reg No)</th>
                   <th>Payment</th>
                   <th>Admission</th>
                   <th>Details</th>
@@ -305,12 +306,13 @@ const MelioraRoster = {
               </thead>
               <tbody>
                 ${items.length === 0
-                  ? `<tr><td colspan="6" style="color: var(--slate-500); font-style: italic; text-align: center; padding: 1rem;">No team registered from this college yet.</td></tr>`
-                  : items.map((item, idx) => {
-                      const key = `c_${col.college_id}_g_${idx}`;
-                      st.itemsMap[key] = { item, college: col, event: ev };
-                      return `
+          ? `<tr><td colspan="6" style="color: var(--slate-500); font-style: italic; text-align: center; padding: 1rem;">No team registered from this college yet.</td></tr>`
+          : items.map((item, idx) => {
+            const key = `c_${col.college_id}_g_${idx}`;
+            st.itemsMap[key] = { item, college: col, event: ev };
+            return `
                         <tr>
+                          <td><span class="badge badge-1st" style="font-family: monospace;">${this._esc(item.registration_code)}</span></td>
                           <td>
                             <strong>${this._esc(item.team_name)}</strong>
                             <div style="font-size: 0.78rem; color: var(--slate-600);">
@@ -320,16 +322,15 @@ const MelioraRoster = {
                           <td>
                             <div style="font-size: 0.82rem; line-height: 1.5;">
                               ${(item.members || []).map(m =>
-                                `<div><strong>${this._esc(m.name)}</strong> (<code>${this._esc(m.reg_no)}</code>) • ${this._esc(m.role.toUpperCase())} • ${this._esc(m.phone || "-")}</div>`
-                              ).join("")}
+              `<div><strong>${this._esc(m.name)}</strong> (<code>${this._esc(m.reg_no)}</code>) • ${this._esc(m.role.toUpperCase())} • ${this._esc(m.phone || "-")}</div>`
+            ).join("")}
                             </div>
                           </td>
-                          <td><code>${this._esc(item.registration_code)}</code></td>
                           <td><span class="badge badge-confirmed">${this._esc(item.payment_status || "confirmed")}</span></td>
                           <td>
                             ${item.admission_time
-                              ? `<span class="badge badge-admitted">Admitted</span>`
-                              : `<span class="badge badge-pending">Pending</span>`}
+                ? `<span class="badge badge-admitted">Admitted</span>`
+                : `<span class="badge badge-pending">Pending</span>`}
                           </td>
                           <td>
                             <button type="button" onclick="MelioraRoster.openDetailsModal('${this._esc(containerId)}', '${key}')" class="btn btn-primary btn-sm">
@@ -338,7 +339,7 @@ const MelioraRoster = {
                           </td>
                         </tr>
                       `;
-                    }).join("")}
+          }).join("")}
               </tbody>
             </table>
           </div>
@@ -431,7 +432,7 @@ const MelioraRoster = {
           <tr><th>Team Name</th><td><strong>${this._esc(item.team_name)}</strong></td></tr>
           <tr><th>Team Leader</th><td>${this._esc(item.leader_name)} (<code>${this._esc(item.leader_reg_no)}</code>) • ${this._esc(item.leader_phone || "-")}</td></tr>
         `}
-        <tr><th>Event Reg Code</th><td><code>${this._esc(item.registration_code)}</code></td></tr>
+        <tr><th>${isInd ? "Event Reg Code" : "Permanent Team No"}</th><td><code>${this._esc(item.registration_code)}</code></td></tr>
         <tr><th>QR Pass Token</th><td><code>${this._esc(item.qr_token || "-")}</code></td></tr>
         <tr><th>Payment Status</th><td><span class="badge badge-confirmed">${this._esc(item.payment_status || "confirmed")}</span></td></tr>
         <tr><th>Admission Status</th><td>${this._esc(admText)}</td></tr>

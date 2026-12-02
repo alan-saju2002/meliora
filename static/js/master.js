@@ -112,6 +112,7 @@ function switchMasterTab(tabId) {
   if (tabId === "tab-mst-dash") loadMasterDashboard();
   if (tabId === "tab-mst-colleges") loadMasterColleges();
   if (tabId === "tab-mst-students") { loadMasterCollegesFilter(); switchStudentSubTab('all'); }
+  if (tabId === "tab-mst-groups") { loadMasterGroupFilters(); switchGroupSubTab('all'); }
   if (tabId === "tab-mst-events") {
     MelioraRoster.closeEventRosterPage("mst-events-list-view", "mst-event-roster-view");
     loadMasterEvents();
@@ -413,7 +414,10 @@ async function loadMasterStudents() {
         <td>${s.college_name} (${s.college_code})</td>
         <td>${s.gender}</td>
         <td>${s.phone}<br><small style="color: var(--slate-600);">${s.email || '-'}</small></td>
-        <td><strong>${s.ind_count + s.grp_count}</strong> items</td>
+        <td>
+          <strong>${s.ind_count + s.grp_count}</strong> items
+          ${s.group_team_codes ? `<div style="font-size: 0.72rem; color: var(--navy-primary); font-family: monospace;">Teams: ${s.group_team_codes}</div>` : ''}
+        </td>
         <td>
           <button onclick="openEditStudentById(${s.id})" class="btn btn-primary btn-sm" style="margin-right: 4px;">
             ✏️ Edit Details
@@ -503,7 +507,10 @@ async function loadStudentForEditing(targetId) {
         ...grpRegs.map(gr => `
           <tr>
             <td><span class="badge badge-grade">${gr.fest_category.toUpperCase()}</span></td>
-            <td><strong>${gr.event_name}</strong> - Team '${gr.team_name}'</td>
+            <td>
+              <strong>${gr.event_name}</strong> - Team '${gr.team_name}' (<span class="badge badge-1st" style="font-family: monospace;">${gr.registration_code}</span>)
+              ${gr.team_members ? `<div style="font-size: 0.74rem; color: var(--slate-600);">Members: ${gr.team_members.map(m => `${escapeMasterHtml(m.name)} (${escapeMasterHtml(m.reg_no)})`).join(", ")}</div>` : ''}
+            </td>
             <td>Group (${gr.role})</td>
             <td>₹${gr.fee}</td>
             <td>${gr.venue} (${Meliora.formatDateDDMMYYYY(gr.event_date)})</td>
@@ -690,7 +697,10 @@ async function executeAdvancedStudentSearch() {
         <td>${s.gender}</td>
         <td>${s.phone}</td>
         <td>${s.email || '-'}</td>
-        <td><strong>${s.ind_count + s.grp_count}</strong> items</td>
+        <td>
+          <strong>${s.ind_count + s.grp_count}</strong> items
+          ${s.group_team_codes ? `<div style="font-size: 0.72rem; color: var(--navy-primary); font-family: monospace;">Teams: ${s.group_team_codes}</div>` : ''}
+        </td>
         <td>
           <button onclick="openEditStudentById(${s.id})" class="btn btn-primary btn-sm">
             ✏️ Edit Details
@@ -1225,7 +1235,9 @@ async function loadMasterPayments() {
         <td><code>${p.payment_code}</code></td>
         <td>
           <strong>${p.participant_name}</strong>
-          <div style="font-size: 0.75rem; color: var(--slate-600); font-family: monospace;">${p.reg_no}</div>
+          <div style="font-size: 0.75rem; color: var(--slate-600); font-family: monospace;">
+            ${p.reg_no}${p.member_reg_nos ? ` • Members: ${p.member_reg_nos}` : ''}
+          </div>
         </td>
         <td>${p.college_name || '-'}</td>
         <td>${p.event_name} (${p.event_code})</td>
@@ -1274,6 +1286,7 @@ function promptReversePayment(id, code, name) {
         await Meliora.post(`/api/master/payments/${id}/reverse`, { reversal_reason: reason.trim() });
         Meliora.toast(`Payment ${code} and registration reversed.`, "success");
         loadMasterPayments();
+        loadMasterGroups();
         loadMasterDashboard();
       } catch (err) {
         Meliora.toast(err.message, "error");
@@ -1331,7 +1344,7 @@ async function loadEventResultsEditor() {
           <td><strong>${a.college_name}</strong> (${a.college_code})</td>
           <td>
             <strong>${escapeMasterHtml(a.participant_name)}</strong>${a.gender ? ` <span class="badge badge-pending" style="font-size: 0.7rem; margin-left: 4px;">${escapeMasterHtml(a.gender)}</span>` : ''}
-            ${a.members ? `<div style="font-size: 0.75rem; color: var(--slate-600);">${a.members.map(m => escapeMasterHtml(m.name)).join(", ")}</div>` : ''}
+            ${a.members ? `<div style="font-size: 0.75rem; color: var(--slate-600);">${a.members.map(m => `${escapeMasterHtml(m.name)} (<code>${escapeMasterHtml(m.reg_no)}</code>)`).join(", ")}</div>` : ''}
           </td>
           <td><code>${a.reg_no}</code></td>
           <td>
@@ -1944,6 +1957,233 @@ async function loadMasterLeaderboard() {
     `).join("");
   } catch (err) {
     tbody.innerHTML = `<tr><td colspan="12" style="color: red; text-align: center;">Failed to load leaderboard: ${err.message}</td></tr>`;
+  }
+}
+
+// 11. PRINTABLE 8-PER-SHEET PDF & GROUP MANAGEMENT
+function downloadMasterStudentSheetsPdf() {
+  const collegeSel = document.getElementById("mst-student-college-filter");
+  const searchInput = document.getElementById("mst-student-search-input");
+  const collegeId = collegeSel ? collegeSel.value : "";
+  const search = searchInput ? searchInput.value.trim() : "";
+
+  const params = new URLSearchParams();
+  if (collegeId) params.set("college_id", collegeId);
+  if (search) params.set("search", search);
+
+  const qStr = params.toString();
+  const url = `/api/master/students/college-sheets/pdf${qStr ? `?${qStr}` : ""}`;
+  const filename = collegeId ? `meliora_college_${collegeId}_student_sheets.pdf` : "meliora_all_colleges_student_sheets.pdf";
+  Meliora.downloadPdf(url, filename);
+}
+
+function switchGroupSubTab(tab) {
+  document.querySelectorAll(".grp-subview").forEach(el => el.style.display = "none");
+  document.querySelectorAll(".subnav-btn[id^='btn-sub-grp-']").forEach(b => b.classList.remove("active"));
+
+  const targetView = document.getElementById(`subview-grp-${tab}`);
+  const targetBtn = document.getElementById(`btn-sub-grp-${tab}`);
+  if (targetView) targetView.style.display = "block";
+  if (targetBtn) targetBtn.classList.add("active");
+
+  if (tab === "all") loadMasterGroups();
+}
+
+async function loadMasterGroupFilters() {
+  const colSel = document.getElementById("mst-group-college-filter");
+  const evSel = document.getElementById("mst-group-event-filter");
+  if (colSel) {
+    try {
+      const cData = await Meliora.get("/api/public/colleges");
+      const prevCol = colSel.value;
+      colSel.innerHTML = '<option value="">All Colleges</option>' +
+        (cData.colleges || []).map(c => `<option value="${c.id}">${escapeMasterHtml(c.name)} (${escapeMasterHtml(c.code)})</option>`).join("");
+      if (prevCol) colSel.value = prevCol;
+    } catch (e) {}
+  }
+  if (evSel) {
+    try {
+      const eData = await Meliora.get("/api/admin/events");
+      const prevEv = evSel.value;
+      const grpEvents = (eData.events || []).filter(ev => ev.item_type === "group");
+      evSel.innerHTML = '<option value="">All Group Events</option>' +
+        grpEvents.map(ev => `<option value="${ev.id}">${escapeMasterHtml(ev.name)} (${escapeMasterHtml(ev.event_code)})</option>`).join("");
+      if (prevEv) evSel.value = prevEv;
+    } catch (e) {}
+  }
+}
+
+function renderMasterGroupRow(g, includeReverseAction = true) {
+  const membersHtml = (g.members || []).map(m =>
+    `<div><strong>${escapeMasterHtml(m.name)}</strong> (<code>${escapeMasterHtml(m.reg_no)}</code>) <small style="color: var(--slate-600);">${escapeMasterHtml(m.role.toUpperCase())}</small></div>`
+  ).join("") || "-";
+  const isConfirmed = g.status === "confirmed";
+  return `
+    <tr>
+      <td><span class="badge badge-1st" style="font-family: monospace; font-size: 0.9rem;">${escapeMasterHtml(g.registration_code)}</span></td>
+      <td><strong>${escapeMasterHtml(g.event_name)}</strong><div style="font-size: 0.75rem; color: var(--slate-600);">${escapeMasterHtml(g.event_code)}</div></td>
+      <td><strong>${escapeMasterHtml(g.team_name)}</strong><div style="font-size: 0.75rem; color: var(--slate-600);">Leader: ${escapeMasterHtml(g.leader_name)} (${escapeMasterHtml(g.leader_reg_no)})</div></td>
+      <td>${escapeMasterHtml(g.college_name)} (${escapeMasterHtml(g.college_code)})</td>
+      <td style="font-size: 0.8rem; line-height: 1.45;">${membersHtml}</td>
+      <td>
+        <span class="badge ${isConfirmed ? 'badge-confirmed' : 'badge-reversed'}">${escapeMasterHtml(g.status)}</span>
+        ${g.admission_time ? `<div style="margin-top: 3px;"><span class="badge badge-admitted">Admitted</span></div>` : ''}
+      </td>
+      <td>
+        <div style="display: flex; gap: 6px; flex-wrap: wrap;">
+          <button type="button" onclick="openMasterGroupModal(${g.id})" class="btn btn-primary btn-sm">👁️ View / Edit</button>
+          ${includeReverseAction && isConfirmed && g.payment_record_id ? `
+            <button type="button" onclick="promptReversePayment(${g.payment_record_id}, '${escapeMasterHtml(g.payment_code || g.registration_code)}', '${escapeMasterHtml(g.team_name)}')" class="btn btn-outline btn-sm" style="color: var(--crimson-primary);">↩️ Reverse</button>
+          ` : ''}
+        </div>
+      </td>
+    </tr>
+  `;
+}
+
+async function loadMasterGroups() {
+  const tbody = document.getElementById("mst-groups-table-body");
+  if (!tbody) return;
+
+  const search = (document.getElementById("mst-group-search-input")?.value || "").trim();
+  const collegeId = document.getElementById("mst-group-college-filter")?.value || "";
+  const eventId = document.getElementById("mst-group-event-filter")?.value || "";
+  const statusVal = document.getElementById("mst-group-status-filter")?.value || "confirmed";
+
+  const params = new URLSearchParams();
+  if (search) params.set("search", search);
+  if (collegeId) params.set("college_id", collegeId);
+  if (eventId) params.set("event_id", eventId);
+  params.set("status", statusVal);
+
+  try {
+    const data = await Meliora.get(`/api/master/groups?${params.toString()}`);
+    const list = data.groups || [];
+    if (list.length === 0) {
+      tbody.innerHTML = `<tr><td colspan="7" style="text-align: center; padding: 2rem; color: var(--slate-600);">No group teams found matching filter.</td></tr>`;
+      return;
+    }
+    tbody.innerHTML = list.map(g => renderMasterGroupRow(g, true)).join("");
+  } catch (err) {
+    tbody.innerHTML = `<tr><td colspan="7" style="color: red;">${escapeMasterHtml(err.message)}</td></tr>`;
+  }
+}
+
+function downloadMasterGroupSheetsPdf() {
+  const collegeId = document.getElementById("mst-group-college-filter")?.value || "";
+  const eventId = document.getElementById("mst-group-event-filter")?.value || "";
+  const search = (document.getElementById("mst-group-search-input")?.value || "").trim();
+
+  const params = new URLSearchParams();
+  if (collegeId) params.set("college_id", collegeId);
+  if (eventId) params.set("event_id", eventId);
+  if (search) params.set("search", search);
+
+  const qStr = params.toString();
+  const url = `/api/master/groups/sheets/pdf${qStr ? `?${qStr}` : ""}`;
+  const filename = collegeId ? `meliora_college_${collegeId}_group_sheets.pdf` : "meliora_group_team_sheets.pdf";
+  Meliora.downloadPdf(url, filename);
+}
+
+async function executeAdvancedGroupSearch() {
+  const params = new URLSearchParams();
+  const code = document.getElementById("srch-grp-code").value.trim();
+  const name = document.getElementById("srch-grp-name").value.trim();
+  const memberReg = document.getElementById("srch-grp-member-reg").value.trim();
+  const college = document.getElementById("srch-grp-college").value.trim();
+  const eventName = document.getElementById("srch-grp-event").value.trim();
+
+  if (code) params.set("team_code", code);
+  if (name) params.set("team_name", name);
+  if (memberReg) params.set("member_reg_no", memberReg);
+  if (college) params.set("college", college);
+  if (eventName) params.set("event", eventName);
+
+  const container = document.getElementById("mst-group-search-results-container");
+  const tbody = document.getElementById("mst-group-search-results-body");
+  const countSpan = document.getElementById("grp-srch-count");
+
+  try {
+    const data = await Meliora.get(`/api/master/groups/search?${params.toString()}`);
+    const list = data.groups || [];
+    countSpan.innerText = list.length;
+    container.style.display = "block";
+    if (list.length === 0) {
+      tbody.innerHTML = `<tr><td colspan="7" style="text-align: center; color: var(--slate-600); padding: 1.5rem;">No matching group teams found.</td></tr>`;
+      return;
+    }
+    tbody.innerHTML = list.map(g => renderMasterGroupRow(g, false)).join("");
+  } catch (err) {
+    Meliora.toast(err.message, "error");
+  }
+}
+
+function clearAdvancedGroupSearch() {
+  document.getElementById("srch-grp-code").value = "";
+  document.getElementById("srch-grp-name").value = "";
+  document.getElementById("srch-grp-member-reg").value = "";
+  document.getElementById("srch-grp-college").value = "";
+  document.getElementById("srch-grp-event").value = "";
+  document.getElementById("mst-group-search-results-container").style.display = "none";
+}
+
+async function openMasterGroupModal(groupId) {
+  try {
+    const data = await Meliora.get(`/api/master/groups/${groupId}/details`);
+    const g = data.group;
+    document.getElementById("mst-grp-modal-title").innerText = `Group Team — ${g.registration_code} (${g.team_name})`;
+    document.getElementById("mst-grp-edit-id").value = g.id;
+    document.getElementById("mst-grp-edit-name").value = g.team_name;
+
+    const membersRows = (g.members || []).map(m => `
+      <tr>
+        <td><span class="badge ${m.role === 'leader' ? 'badge-1st' : 'badge-grade'}">${escapeMasterHtml(m.role.toUpperCase())}</span></td>
+        <td><code>${escapeMasterHtml(m.reg_no)}</code></td>
+        <td><strong>${escapeMasterHtml(m.name)}</strong></td>
+        <td>${escapeMasterHtml(m.gender)}</td>
+        <td>${escapeMasterHtml(m.phone || '-')}</td>
+      </tr>
+    `).join("");
+
+    document.getElementById("mst-grp-modal-body").innerHTML = `
+      <table class="data-table" style="margin-bottom: 1rem;">
+        <tr><th style="width: 34%;">Permanent Team No</th><td><span class="badge badge-1st" style="font-family: monospace; font-size: 1rem;">${escapeMasterHtml(g.registration_code)}</span></td></tr>
+        <tr><th>Event Name</th><td><strong>${escapeMasterHtml(g.event_name)}</strong> (${escapeMasterHtml(g.event_code)})</td></tr>
+        <tr><th>College</th><td><strong>${escapeMasterHtml(g.college_name)}</strong> (${escapeMasterHtml(g.college_code)}) • ${escapeMasterHtml(g.college_city)}</td></tr>
+        <tr><th>Payment</th><td><code>${escapeMasterHtml(g.payment_code || '-')}</code> • <span class="badge ${g.payment_status === 'confirmed' ? 'badge-confirmed' : 'badge-reversed'}">${escapeMasterHtml(g.payment_status || g.status)}</span></td></tr>
+        <tr><th>Admission</th><td>${g.admission_time ? `Admitted on ${Meliora.formatDateTimeDDMMYYYY(g.admission_time)}` : 'Pending'}</td></tr>
+      </table>
+      <h4 style="margin: 0.75rem 0 0.5rem; color: var(--navy-primary);">Team Members (${(g.members || []).length})</h4>
+      <div class="table-responsive">
+        <table class="data-table">
+          <thead><tr><th>Role</th><th>Reg No</th><th>Student Name</th><th>Gender</th><th>Phone</th></tr></thead>
+          <tbody>${membersRows}</tbody>
+        </table>
+      </div>
+      ${g.screenshot_path ? `
+        <div style="margin-top: 0.75rem; text-align: center; background: var(--slate-50); padding: 0.6rem; border-radius: 8px; border: 1px solid var(--slate-200);">
+          <img src="${escapeMasterHtml(g.screenshot_path)}" alt="Payment Proof" style="max-width: 100%; max-height: 180px; border-radius: 6px;">
+        </div>
+      ` : ''}
+    `;
+
+    document.getElementById("modal-group-details").classList.add("active");
+  } catch (err) {
+    Meliora.toast(err.message, "error");
+  }
+}
+
+async function saveMasterGroupRename() {
+  const groupId = document.getElementById("mst-grp-edit-id").value;
+  const teamName = document.getElementById("mst-grp-edit-name").value.trim();
+  if (!groupId || teamName.length < 2) return;
+  try {
+    const resp = await Meliora.put(`/api/master/groups/${groupId}/edit`, { team_name: teamName });
+    Meliora.toast(resp.message || "Team updated.", "success");
+    document.getElementById("modal-group-details").classList.remove("active");
+    loadMasterGroups();
+  } catch (err) {
+    Meliora.toast(err.message, "error");
   }
 }
 

@@ -94,8 +94,8 @@ def generate_event_participants_csv(
     else:
         # Group event participants grouped by college and team
         writer.writerow([
-            "College Code", "College Name", "Team Name", "Role", "Reg No", 
-            "Participant Name", "Gender", "Phone", "Registration Code", 
+            "College Code", "College Name", "Team No", "Team Name", "Role", "Reg No", 
+            "Participant Name", "Gender", "Phone", 
             "Payment Status", "Team Admission Status", "Admission Time", "Admitted By"
         ])
 
@@ -127,7 +127,7 @@ def generate_event_participants_csv(
         if college_id is not None:
             grp_query += " AND gr.college_id = ?"
             grp_params.append(college_id)
-        grp_query += " ORDER BY c.name ASC, gr.team_name ASC, gm.role DESC, s.name ASC;"
+        grp_query += " ORDER BY gr.registration_code ASC, c.name ASC, gm.role DESC, s.reg_no ASC;"
         cursor.execute(grp_query, grp_params)
         rows = cursor.fetchall()
 
@@ -136,13 +136,13 @@ def generate_event_participants_csv(
             writer.writerow([
                 r["college_code"],
                 r["college_name"],
+                r["registration_code"],
                 r["team_name"],
                 r["role"].upper(),
                 r["reg_no"],
                 r["student_name"],
                 r["gender"],
                 r["phone"],
-                r["registration_code"],
                 r["payment_status"] or "confirmed",
                 adm_status,
                 format_date_ddmmyyyy(r["admission_time"], include_time=True) if r["admission_time"] else "-",

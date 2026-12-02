@@ -10,7 +10,7 @@ from reportlab.lib.enums import TA_CENTER, TA_RIGHT
 from reportlab.lib.pagesizes import A4, landscape
 from reportlab.lib.styles import ParagraphStyle, getSampleStyleSheet
 from reportlab.lib.units import mm
-from reportlab.platypus import Flowable, HRFlowable, Image, Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle
+from reportlab.platypus import Flowable, HRFlowable, Image, PageBreak, Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle
 
 try:
     import uharfbuzz as _hb
@@ -664,13 +664,13 @@ def generate_student_results_pdf(conn: sqlite3.Connection, student: Dict[str, An
     cursor.execute(
         """
         SELECT r.grade, r.position, r.points, r.published_at,
-               e.name as event_name, e.event_code, e.fest_category, e.item_type, '' as team_name
+               e.name as event_name, e.event_code, e.fest_category, e.item_type, '' as team_name, '' as registration_code
         FROM results r
         JOIN events e ON r.event_id = e.id
         WHERE r.student_id = ? AND r.registration_type = 'individual' AND r.status = 'published'
         UNION ALL
         SELECT r.grade, r.position, r.points, r.published_at,
-               e.name as event_name, e.event_code, e.fest_category, e.item_type, gr.team_name
+               e.name as event_name, e.event_code, e.fest_category, e.item_type, gr.team_name, gr.registration_code
         FROM results r
         JOIN group_registrations gr ON r.registration_id = gr.id
         JOIN group_members gm ON gm.group_registration_id = gr.id
@@ -689,7 +689,7 @@ def generate_student_results_pdf(conn: sqlite3.Connection, student: Dict[str, An
             r["event_code"],
             r["event_name"],
             r["fest_category"].upper(),
-            f"Team: {r['team_name']}" if r["team_name"] else r["item_type"].upper(),
+            f"Team {r['registration_code']}: {r['team_name']}" if r["team_name"] else r["item_type"].upper(),
             r["grade"] or "None",
             r["position"] or "None",
             f"{r['points']}",
@@ -790,10 +790,10 @@ def generate_event_participants_pdf(
         if college_id is not None:
             grp_query += " AND gr.college_id = ?"
             grp_params.append(college_id)
-        grp_query += " ORDER BY c.name ASC, gr.team_name ASC;"
+        grp_query += " ORDER BY gr.registration_code ASC, c.name ASC, gr.team_name ASC;"
         cursor.execute(grp_query, grp_params)
         teams = cursor.fetchall()
-        headers = ["College", "Team Name", "Leader", "Team Members", "Reg Code", "Payment", "Admission"]
+        headers = ["College", "Team No", "Team Name", "Leader", "Team Members (Reg No)", "Payment", "Admission"]
         rows = []
         for t in teams:
             members = cursor.execute(
@@ -802,7 +802,7 @@ def generate_event_participants_pdf(
                 FROM group_members gm
                 JOIN students s ON gm.student_id = s.id
                 WHERE gm.group_registration_id = ?
-                ORDER BY gm.role DESC, s.name ASC;
+                ORDER BY gm.role DESC, s.reg_no ASC;
                 """,
                 (t["group_id"],),
             ).fetchall()
@@ -810,15 +810,15 @@ def generate_event_participants_pdf(
             rows.append(
                 [
                     f"{t['college_name']} ({t['college_code']})",
+                    t["registration_code"],
                     t["team_name"],
                     f"{t['leader_name']} ({t['leader_reg_no']})",
                     mem_str or "-",
-                    t["registration_code"],
                     (t["payment_status"] or "confirmed").upper(),
                     f"Admitted ({format_date_ddmmyyyy(t['admission_time'], include_time=True)})" if t["admission_time"] else "Pending",
                 ]
             )
-        col_widths = [48, 30, 34, 68, 26, 18, 28]
+        col_widths = [46, 20, 30, 34, 72, 20, 30]
 
     return build_pdf_table_document(
         conn,
@@ -828,4 +828,413 @@ def generate_event_participants_pdf(
         col_widths=col_widths,
         landscape_mode=True,
         meta_lines=meta_lines,
+    )
+
+
+def _build_8_per_sheet_pdf(
+    conn: sqlite3.Connection,
+    doc_title: str,
+    sheet_heading: str,
+    code_col_header: str,
+    col3_header: str,
+    col4_header: str,
+    college_sections: List[Dict[str, Any]],
+    per_page: int = 8,
+) -> bytes:
+    """
+    Renders printable A4 Portrait sheets with at most 8 entries per page and large permanent codes.
+    Each college section starts on a fresh page so sheets can be handed out directly per college.
+    """
+    fest = _get_festival_header_info(conn)
+    buffer = io.BytesIO()
+    pagesize = A4
+    doc = SimpleDocTemplate(
+        buffer,
+        pagesize=pagesize,
+        leftMargin=10 * mm,
+        rightMargin=10 * mm,
+        topMargin=9 * mm,
+        bottomMargin=9 * mm,
+        title=doc_title,
+    )
+
+    styles = getSampleStyleSheet()
+    banner_title_style = ParagraphStyle(
+        "MelioraSheetBannerTitle",
+        parent=styles["Heading2"],
+        fontName="Helvetica-Bold",
+        fontSize=12.5,
+        leading=15,
+        textColor=NAVY_PRIMARY,
+    )
+    banner_college_style = ParagraphStyle(
+        "MelioraSheetCollege",
+        parent=styles["Normal"],
+        fontName="Helvetica-Bold",
+        fontSize=10,
+        leading=13,
+        textColor=colors.HexColor("#b45309"),
+    )
+    banner_meta_style = ParagraphStyle(
+        "MelioraSheetMeta",
+        parent=styles["Normal"],
+        fontName="Helvetica",
+        fontSize=8,
+        leading=10,
+        textColor=TEXT_MUTED,
+        alignment=TA_RIGHT,
+    )
+    header_cell_style = ParagraphStyle(
+        "MelioraSheetHeaderCell",
+        parent=styles["Normal"],
+        fontName="Helvetica-Bold",
+        fontSize=8.5,
+        leading=10.5,
+        textColor=colors.white,
+    )
+    sl_cell_style = ParagraphStyle(
+        "MelioraSheetSlCell",
+        parent=styles["Normal"],
+        fontName="Helvetica-Bold",
+        fontSize=10,
+        leading=12,
+        textColor=TEXT_MUTED,
+        alignment=TA_CENTER,
+    )
+    big_code_style = ParagraphStyle(
+        "MelioraSheetBigCode",
+        parent=styles["Normal"],
+        fontName="Helvetica-Bold",
+        fontSize=23,
+        leading=26,
+        textColor=NAVY_PRIMARY,
+        alignment=TA_CENTER,
+    )
+    col3_style = ParagraphStyle(
+        "MelioraSheetCol3",
+        parent=styles["Normal"],
+        fontName="Helvetica-Bold",
+        fontSize=9,
+        leading=11,
+        textColor=TEXT_DARK,
+    )
+    col4_style = ParagraphStyle(
+        "MelioraSheetCol4",
+        parent=styles["Normal"],
+        fontName="Helvetica",
+        fontSize=8.3,
+        leading=10.3,
+        textColor=TEXT_DARK,
+    )
+    footer_style = ParagraphStyle(
+        "MelioraSheetFooter",
+        parent=styles["Normal"],
+        fontName="Helvetica",
+        fontSize=7.8,
+        leading=10,
+        textColor=TEXT_MUTED,
+        alignment=TA_CENTER,
+    )
+
+    logo_path = STATIC_DIR / "images" / "csm_logo_clean.png"
+    elements: List[Any] = []
+    usable_width = pagesize[0] - (20 * mm)  # 190mm
+    col_widths = [10 * mm, 40 * mm, 52 * mm, usable_width - 102 * mm]
+    generated_stamp = datetime.now().strftime("%d-%m-%Y, %I:%M %p")
+
+    non_empty_sections = [s for s in college_sections if s.get("entries")]
+    if not non_empty_sections:
+        elements.append(_cell_paragraph(f"{fest['festival_name']} — {sheet_heading}", banner_title_style))
+        elements.append(Spacer(1, 3 * mm))
+        elements.append(_cell_paragraph("No registered records found for the selected filter.", col4_style))
+        doc.build(elements, onFirstPage=_draw_pdf_background_watermark, onLaterPages=_draw_pdf_background_watermark)
+        return buffer.getvalue()
+
+    first_page = True
+    for section in non_empty_sections:
+        entries = section["entries"]
+        total_entries = len(entries)
+        total_sheets = (total_entries + per_page - 1) // per_page
+
+        for sheet_idx in range(total_sheets):
+            if not first_page:
+                elements.append(PageBreak())
+            first_page = False
+
+            chunk = entries[sheet_idx * per_page : (sheet_idx + 1) * per_page]
+
+            left_title = _cell_paragraph(f"{fest['festival_name']} — {sheet_heading}", banner_title_style)
+            college_line = _cell_paragraph(section["college_title"], banner_college_style)
+            sheet_info = _cell_paragraph(
+                f"Sheet {sheet_idx + 1} of {total_sheets}\nTotal: {total_entries}",
+                banner_meta_style,
+            )
+
+            if logo_path.exists():
+                logo_cell = Image(str(logo_path), width=11 * mm, height=11 * mm)
+                hdr_tbl = Table(
+                    [[logo_cell, [left_title, college_line], sheet_info]],
+                    colWidths=[14 * mm, usable_width - 46 * mm, 32 * mm],
+                )
+            else:
+                hdr_tbl = Table(
+                    [[[left_title, college_line], sheet_info]],
+                    colWidths=[usable_width - 32 * mm, 32 * mm],
+                )
+            hdr_tbl.setStyle(
+                TableStyle(
+                    [
+                        ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
+                        ("LEFTPADDING", (0, 0), (-1, -1), 0),
+                        ("RIGHTPADDING", (0, 0), (-1, -1), 0),
+                        ("TOPPADDING", (0, 0), (-1, -1), 0),
+                        ("BOTTOMPADDING", (0, 0), (-1, -1), 1),
+                    ]
+                )
+            )
+            elements.append(hdr_tbl)
+            elements.append(HRFlowable(width="100%", thickness=1.2, color=GOLD_ACCENT, hAlign="CENTER"))
+            elements.append(Spacer(1, 2.5 * mm))
+
+            table_rows = [[
+                _cell_paragraph("#", header_cell_style),
+                _cell_paragraph(code_col_header, header_cell_style),
+                _cell_paragraph(col3_header, header_cell_style),
+                _cell_paragraph(col4_header, header_cell_style),
+            ]]
+
+            start_num = sheet_idx * per_page
+            for idx, entry in enumerate(chunk):
+                table_rows.append(
+                    [
+                        _cell_paragraph(str(start_num + idx + 1), sl_cell_style),
+                        _cell_paragraph(entry["big_code"], big_code_style),
+                        _cell_paragraph(entry["col3"], col3_style),
+                        _cell_paragraph(entry["col4"], col4_style),
+                    ]
+                )
+
+            row_heights = [8.5 * mm] + [27.0 * mm] * len(chunk)
+            sheet_tbl = Table(table_rows, colWidths=col_widths, rowHeights=row_heights, repeatRows=1)
+            sheet_tbl.setStyle(
+                TableStyle(
+                    [
+                        ("BACKGROUND", (0, 0), (-1, 0), NAVY_PRIMARY),
+                        ("TEXTCOLOR", (0, 0), (-1, 0), colors.white),
+                        ("LINEBELOW", (0, 0), (-1, 0), 1.5, GOLD_ACCENT),
+                        ("BACKGROUND", (1, 1), (1, -1), colors.Color(0.996, 0.976, 0.90, alpha=0.82)),
+                        ("ROWBACKGROUNDS", (2, 1), (-1, -1), [colors.Color(1, 1, 1, alpha=0.15), colors.Color(0.945, 0.961, 0.980, alpha=0.45)]),
+                        ("GRID", (0, 0), (-1, -1), 0.7, SLATE_BORDER),
+                        ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
+                        ("TOPPADDING", (0, 0), (-1, -1), 3),
+                        ("BOTTOMPADDING", (0, 0), (-1, -1), 3),
+                        ("LEFTPADDING", (0, 0), (-1, -1), 5),
+                        ("RIGHTPADDING", (0, 0), (-1, -1), 5),
+                    ]
+                )
+            )
+            elements.append(sheet_tbl)
+            elements.append(Spacer(1, 2.5 * mm))
+            elements.append(
+                _cell_paragraph(
+                    f"Generated on {generated_stamp} • {section['college_title']} • Sheet {sheet_idx + 1}/{total_sheets} (Max 8 per sheet)",
+                    footer_style,
+                )
+            )
+
+    doc.build(
+        elements,
+        onFirstPage=_draw_pdf_background_watermark,
+        onLaterPages=_draw_pdf_background_watermark,
+    )
+    return buffer.getvalue()
+
+
+def generate_college_student_sheets_pdf(
+    conn: sqlite3.Connection,
+    college_id: Optional[int] = None,
+    search: str = "",
+) -> bytes:
+    """
+    Generates an 8-students-per-sheet printable PDF for a college (or all colleges),
+    featuring big permanent register numbers (A101...) and registered event names.
+    """
+    cursor = conn.cursor()
+    if college_id is not None:
+        colleges = cursor.execute(
+            "SELECT id, name, code, city FROM colleges WHERE id = ?;",
+            (college_id,),
+        ).fetchall()
+        if not colleges:
+            raise ValueError("College not found.")
+    else:
+        colleges = cursor.execute(
+            "SELECT id, name, code, city FROM colleges ORDER BY name ASC;"
+        ).fetchall()
+
+    college_sections: List[Dict[str, Any]] = []
+    search_pat = f"%{search.strip().upper()}%" if search and search.strip() else ""
+
+    for col in colleges:
+        s_query = """
+            SELECT s.id, s.reg_no, s.name, s.gender, s.phone
+            FROM students s
+            WHERE s.college_id = ? AND s.status = 'active'
+        """
+        params: List[Any] = [col["id"]]
+        if search_pat:
+            s_query += " AND (UPPER(s.reg_no) LIKE ? OR UPPER(s.name) LIKE ? OR UPPER(s.email) LIKE ? OR s.phone LIKE ?)"
+            params.extend([search_pat, search_pat, search_pat, f"%{search.strip()}%"])
+        s_query += " ORDER BY s.reg_no ASC;"
+        students = cursor.execute(s_query, params).fetchall()
+        if not students:
+            continue
+
+        entries: List[Dict[str, str]] = []
+        for st in students:
+            ind_events = cursor.execute(
+                """
+                SELECT e.name, e.event_code
+                FROM individual_registrations ir
+                JOIN events e ON ir.event_id = e.id
+                WHERE ir.student_id = ? AND ir.status = 'confirmed'
+                ORDER BY e.fest_category DESC, e.event_code ASC;
+                """,
+                (st["id"],),
+            ).fetchall()
+
+            grp_events = cursor.execute(
+                """
+                SELECT e.name, e.event_code, gr.registration_code
+                FROM group_members gm
+                JOIN group_registrations gr ON gm.group_registration_id = gr.id
+                JOIN events e ON gr.event_id = e.id
+                WHERE gm.student_id = ? AND gr.status = 'confirmed'
+                ORDER BY gr.registration_code ASC;
+                """,
+                (st["id"],),
+            ).fetchall()
+
+            ev_lines = [f"{i + 1}. {e['name']} ({e['event_code']})" for i, e in enumerate(ind_events)]
+            for ge in grp_events:
+                ev_lines.append(f"• [Team {ge['registration_code']}] {ge['name']} ({ge['event_code']})")
+
+            entries.append(
+                {
+                    "big_code": st["reg_no"],
+                    "col3": f"{st['name']}\n{st['gender']} • {st['phone'] or '-'}",
+                    "col4": "\n".join(ev_lines) if ev_lines else "No events registered",
+                }
+            )
+
+        college_sections.append(
+            {
+                "college_title": f"{col['name']} ({col['code']}) — {col['city']}",
+                "entries": entries,
+            }
+        )
+
+    return _build_8_per_sheet_pdf(
+        conn,
+        doc_title="Student Registration Sheets (8 Per Sheet)",
+        sheet_heading="Student Event Registration Sheet",
+        code_col_header="Register No",
+        col3_header="Student Name & Contact",
+        col4_header="Registered Events",
+        college_sections=college_sections,
+        per_page=8,
+    )
+
+
+def generate_group_team_sheets_pdf(
+    conn: sqlite3.Connection,
+    college_id: Optional[int] = None,
+    event_id: Optional[int] = None,
+    search: str = "",
+) -> bytes:
+    """
+    Generates an 8-teams-per-sheet printable PDF for group event registrations,
+    featuring big permanent team numbers (G01...), event names, and member register numbers.
+    """
+    cursor = conn.cursor()
+    query = """
+        SELECT gr.id as group_id, gr.registration_code, gr.team_name, gr.college_id,
+               c.name as college_name, c.code as college_code, c.city as college_city,
+               e.name as event_name, e.event_code
+        FROM group_registrations gr
+        JOIN colleges c ON gr.college_id = c.id
+        JOIN events e ON gr.event_id = e.id
+        WHERE gr.status = 'confirmed'
+    """
+    params: List[Any] = []
+    if college_id is not None:
+        query += " AND gr.college_id = ?"
+        params.append(college_id)
+    if event_id is not None:
+        query += " AND gr.event_id = ?"
+        params.append(event_id)
+    if search and search.strip():
+        pat = f"%{search.strip().upper()}%"
+        query += """ AND (
+            UPPER(gr.registration_code) LIKE ? OR
+            UPPER(gr.team_name) LIKE ? OR
+            UPPER(c.name) LIKE ? OR
+            UPPER(c.code) LIKE ? OR
+            UPPER(e.name) LIKE ? OR
+            UPPER(e.event_code) LIKE ? OR
+            EXISTS (
+                SELECT 1 FROM group_members gm2
+                JOIN students s2 ON gm2.student_id = s2.id
+                WHERE gm2.group_registration_id = gr.id
+                  AND (UPPER(s2.reg_no) LIKE ? OR UPPER(s2.name) LIKE ?)
+            )
+        )"""
+        params.extend([pat, pat, pat, pat, pat, pat, pat, pat])
+
+    query += " ORDER BY c.name ASC, gr.registration_code ASC;"
+    teams = cursor.execute(query, params).fetchall()
+
+    grouped: Dict[int, Dict[str, Any]] = {}
+    for t in teams:
+        cid = t["college_id"]
+        if cid not in grouped:
+            grouped[cid] = {
+                "college_title": f"{t['college_name']} ({t['college_code']}) — {t['college_city']}",
+                "entries": [],
+            }
+        members = cursor.execute(
+            """
+            SELECT s.name, s.reg_no, gm.role
+            FROM group_members gm
+            JOIN students s ON gm.student_id = s.id
+            WHERE gm.group_registration_id = ?
+            ORDER BY gm.role DESC, s.reg_no ASC;
+            """,
+            (t["group_id"],),
+        ).fetchall()
+        leader_parts = [f"{m['name']} ({m['reg_no']})" for m in members if m["role"] == "leader"]
+        other_parts = [f"{m['name']} ({m['reg_no']})" for m in members if m["role"] != "leader"]
+        lines = []
+        if leader_parts:
+            lines.append(f"Leader: {', '.join(leader_parts)}")
+        if other_parts:
+            lines.append(f"Members: {', '.join(other_parts)}")
+
+        grouped[cid]["entries"].append(
+            {
+                "big_code": t["registration_code"],
+                "col3": f"{t['event_name']}\n({t['event_code']}) • Team: {t['team_name']}",
+                "col4": "\n".join(lines) if lines else "No members listed",
+            }
+        )
+
+    return _build_8_per_sheet_pdf(
+        conn,
+        doc_title="Group Event Team Sheets (8 Per Sheet)",
+        sheet_heading="Group Event Team Sheet",
+        code_col_header="Team No",
+        col3_header="Event Name & Team",
+        col4_header="Team Members (Reg No)",
+        college_sections=list(grouped.values()),
+        per_page=8,
     )

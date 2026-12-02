@@ -215,6 +215,7 @@
         <button class="tab-btn active" data-tab="tab-mst-dash">📊 Dashboard</button>
         <button class="tab-btn" data-tab="tab-mst-colleges">🏛️ Colleges</button>
         <button class="tab-btn" data-tab="tab-mst-students">🎓 Student Management</button>
+        <button class="tab-btn" data-tab="tab-mst-groups">👥 Group Management</button>
         <button class="tab-btn" data-tab="tab-mst-payments">💳 Payment Management</button>
         <button class="tab-btn" data-tab="tab-mst-admins">🏫 College Portal Users</button>
         <button class="tab-btn" data-tab="tab-mst-events">🎭 Events</button>
@@ -393,13 +394,16 @@
               <button onclick="loadMasterStudents()" class="btn btn-outline btn-sm">🔄 Refresh List</button>
             </div>
 
-            <div style="display: flex; gap: 10px; margin-bottom: 1.25rem; flex-wrap: wrap;">
+            <div style="display: flex; gap: 10px; margin-bottom: 1.25rem; flex-wrap: wrap; align-items: center;">
               <input type="text" id="mst-student-search-input" class="form-input"
-                placeholder="Quick search by Reg No (A101), Name, Email..." style="max-width: 380px;">
-              <select id="mst-student-college-filter" class="form-select" style="max-width: 250px;">
+                placeholder="Quick search by Reg No (A101), Name, Email..." style="max-width: 340px;">
+              <select id="mst-student-college-filter" class="form-select" style="max-width: 260px;">
                 <option value="">All Colleges</option>
               </select>
               <button onclick="loadMasterStudents()" class="btn btn-primary btn-sm">Filter</button>
+              <button type="button" onclick="downloadMasterStudentSheetsPdf()" class="btn btn-gold btn-sm">
+                📄 Download 8/Page College Sheet PDF
+              </button>
             </div>
 
             <div class="table-responsive">
@@ -666,6 +670,134 @@
                 </thead>
                 <tbody id="mst-global-edit-history-body"></tbody>
               </table>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 3B: GROUP MANAGEMENT -->
+      <div id="tab-mst-groups" class="tab-content">
+        <div class="subnav-bar">
+          <button type="button" class="subnav-btn active" id="btn-sub-grp-all" onclick="switchGroupSubTab('all')">
+            👥 View All Group Teams
+          </button>
+          <button type="button" class="subnav-btn" id="btn-sub-grp-search" onclick="switchGroupSubTab('search')">
+            🔍 Search Group Teams
+          </button>
+        </div>
+
+        <!-- SUBVIEW 1: ALL GROUP TEAMS -->
+        <div id="subview-grp-all" class="grp-subview">
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h3 class="card-title">👥 Group Event Teams Management</h3>
+                <p style="color: var(--slate-600); font-size: 0.85rem;">
+                  Permanent sequential Team Numbers (G01, G02, ...) linked with every team member&apos;s permanent Register Number.
+                </p>
+              </div>
+              <button onclick="loadMasterGroups()" class="btn btn-outline btn-sm">🔄 Refresh Teams</button>
+            </div>
+
+            <div style="display: flex; gap: 10px; margin-bottom: 1.25rem; flex-wrap: wrap; align-items: center;">
+              <input type="text" id="mst-group-search-input" class="form-input"
+                placeholder="Search by Team No (G01), Team Name, Event, Member Reg No..." style="max-width: 300px;">
+              <select id="mst-group-college-filter" class="form-select" style="max-width: 220px;">
+                <option value="">All Colleges</option>
+              </select>
+              <select id="mst-group-event-filter" class="form-select" style="max-width: 220px;">
+                <option value="">All Group Events</option>
+              </select>
+              <select id="mst-group-status-filter" class="form-select" style="max-width: 170px;">
+                <option value="confirmed">Confirmed Only</option>
+                <option value="all">All Statuses</option>
+              </select>
+              <button onclick="loadMasterGroups()" class="btn btn-primary btn-sm">Filter</button>
+              <button type="button" onclick="downloadMasterGroupSheetsPdf()" class="btn btn-gold btn-sm">
+                📄 Download 8/Page Group Sheet PDF
+              </button>
+            </div>
+
+            <div class="table-responsive">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Team No</th>
+                    <th>Event Name</th>
+                    <th>Team Name</th>
+                    <th>College</th>
+                    <th>Team Members (Reg Nos)</th>
+                    <th>Status</th>
+                    <th>Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="mst-groups-table-body"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- SUBVIEW 2: SEARCH GROUP TEAMS -->
+        <div id="subview-grp-search" class="grp-subview" style="display: none;">
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h3 class="card-title">🔍 Advanced Group Team Search</h3>
+                <p style="color: var(--slate-600); font-size: 0.85rem;">
+                  Lookup group teams by Permanent Team No (G01), Team Name, Member Reg No (A101), College, or Event.
+                </p>
+              </div>
+            </div>
+
+            <form id="form-search-groups" onsubmit="event.preventDefault(); executeAdvancedGroupSearch();">
+              <div class="grid-3" style="margin-bottom: 1rem;">
+                <div class="form-group">
+                  <label class="form-label">Permanent Team No</label>
+                  <input type="text" id="srch-grp-code" class="form-input" placeholder="e.g. G01"
+                    style="text-transform: uppercase;">
+                </div>
+                <div class="form-group">
+                  <label class="form-label">Team Name</label>
+                  <input type="text" id="srch-grp-name" class="form-input" placeholder="e.g. Phoenix">
+                </div>
+                <div class="form-group">
+                  <label class="form-label">Member Register No</label>
+                  <input type="text" id="srch-grp-member-reg" class="form-input" placeholder="e.g. A101"
+                    style="text-transform: uppercase;">
+                </div>
+                <div class="form-group">
+                  <label class="form-label">College Name / Code</label>
+                  <input type="text" id="srch-grp-college" class="form-input" placeholder="e.g. Assumption / APC">
+                </div>
+                <div class="form-group">
+                  <label class="form-label">Group Event Name / Code</label>
+                  <input type="text" id="srch-grp-event" class="form-input" placeholder="e.g. ART-08">
+                </div>
+              </div>
+              <div style="display: flex; gap: 10px;">
+                <button type="submit" class="btn btn-primary btn-sm">🔍 Execute Team Search</button>
+                <button type="button" onclick="clearAdvancedGroupSearch()" class="btn btn-outline btn-sm">Clear Fields</button>
+              </div>
+            </form>
+
+            <div id="mst-group-search-results-container" style="margin-top: 1.5rem; display: none;">
+              <h4 style="color: var(--navy-primary); margin-bottom: 0.75rem;">Search Results (<span id="grp-srch-count">0</span>)</h4>
+              <div class="table-responsive">
+                <table class="data-table">
+                  <thead>
+                    <tr>
+                      <th>Team No</th>
+                      <th>Event</th>
+                      <th>Team Name</th>
+                      <th>College</th>
+                      <th>Members (Reg Nos)</th>
+                      <th>Status</th>
+                      <th>Action</th>
+                    </tr>
+                  </thead>
+                  <tbody id="mst-group-search-results-body"></tbody>
+                </table>
+              </div>
             </div>
           </div>
         </div>
@@ -1800,11 +1932,34 @@
       </div>
     </div>
 
+    <!-- Group Team Details & Rename Modal -->
+    <div id="modal-group-details" class="modal-overlay">
+      <div class="modal-container" style="max-width: 680px;">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem; border-bottom: 1px solid var(--slate-200); padding-bottom: 0.75rem;">
+          <h3 class="card-title" id="mst-grp-modal-title" style="margin: 0;">Group Team Details</h3>
+          <button type="button" onclick="document.getElementById('modal-group-details').classList.remove('active')"
+            style="border: none; background: none; font-size: 22px; cursor: pointer;">&times;</button>
+        </div>
+        <div id="mst-grp-modal-body"></div>
+        <div style="margin-top: 1rem; padding-top: 1rem; border-top: 1px solid var(--slate-200);">
+          <form id="form-mst-rename-group" onsubmit="event.preventDefault(); saveMasterGroupRename();" style="display: flex; gap: 10px; align-items: flex-end; flex-wrap: wrap;">
+            <input type="hidden" id="mst-grp-edit-id" value="">
+            <div style="flex: 1; min-width: 220px;">
+              <label class="form-label">Edit Team Name (Permanent Team No cannot be changed)</label>
+              <input type="text" id="mst-grp-edit-name" class="form-input" required minlength="2">
+            </div>
+            <button type="submit" class="btn btn-primary btn-sm">💾 Update Team Name</button>
+            <button type="button" onclick="document.getElementById('modal-group-details').classList.remove('active')" class="btn btn-outline btn-sm">Close</button>
+          </form>
+        </div>
+      </div>
+    </div>
+
   </main>
 
   <script src="/static/js/api.js?v=2041"></script>
-  <script src="/static/js/roster.js?v=2041"></script>
-  <script src="/static/js/master.js?v=2045"></script>
+  <script src="/static/js/roster.js?v=2042"></script>
+  <script src="/static/js/master.js?v=2047"></script>
 </body>
 
 </html>

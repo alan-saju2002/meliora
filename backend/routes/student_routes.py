@@ -7,7 +7,7 @@ from datetime import datetime
 from aiohttp import web
 
 from ..config import ALLOWED_EXTENSIONS, MAX_FILE_SIZE, PAYMENT_UPLOADS_DIR, LIMITS
-from ..database import get_db_connection, get_next_registration_number, log_audit
+from ..database import get_db_connection, get_next_registration_number, get_next_group_team_number, log_audit
 from ..auth import create_session, delete_session, require_student, hash_password, verify_password
 from ..validation import (
     validate_individual_registration, validate_group_registration,
@@ -329,7 +329,19 @@ async def get_student_events(request: web.Request):
             JOIN group_registrations gr ON gm.group_registration_id = gr.id
             WHERE gm.student_id = ? AND gr.status = 'confirmed';
         """, (student_id,))
-        grp_regs = {r["event_id"]: dict(r) for r in cursor.fetchall()}
+        grp_regs = {}
+        for r in cursor.fetchall():
+            item = dict(r)
+            item["team_code"] = item["registration_code"]
+            cursor.execute("""
+                SELECT s.name, s.reg_no, gm.role
+                FROM group_members gm
+                JOIN students s ON gm.student_id = s.id
+                WHERE gm.group_registration_id = ?
+                ORDER BY gm.role DESC, s.reg_no ASC;
+            """, (item["group_id"],))
+            item["team_members"] = [dict(m) for m in cursor.fetchall()]
+            grp_regs[item["event_id"]] = item
 
         lit_used = sum(1 for e in events if e["fest_category"] == "literary" and e["item_type"] == "individual" and e["id"] in ind_regs)
         arts_ind_used = sum(1 for e in events if e["fest_category"] == "arts" and e["item_type"] == "individual" and e["id"] in ind_regs)
@@ -646,7 +658,7 @@ async def register_group_event(request: web.Request):
             """, (payment_code, event_dict.get("fee", 0.0), f"/uploads/payments/{saved_filename}", saved_filename, active_qr_version))
             payment_id = cursor.lastrowid
 
-            reg_code = f"REG-GRP-{event_id}-{leader_student_id}-{secrets.token_hex(3).upper()}"
+            reg_code = get_next_group_team_number(conn)
             cursor.execute("""
                 INSERT INTO group_registrations 
                 (registration_code, event_id, team_name, college_id, leader_student_id, payment_record_id, status)
@@ -656,12 +668,19 @@ async def register_group_event(request: web.Request):
 
             cursor.execute("UPDATE payment_records SET registration_id = ? WHERE id = ?;", (group_reg_id, payment_id))
 
+            member_payload = []
             for m in validated_members:
                 role = "leader" if m["id"] == leader_student_id else "member"
                 cursor.execute("""
                     INSERT INTO group_members (group_registration_id, student_id, role)
                     VALUES (?, ?, ?);
                 """, (group_reg_id, m["id"], role))
+                member_payload.append({
+                    "id": m["id"],
+                    "reg_no": m["reg_no"],
+                    "name": m["name"],
+                    "role": role,
+                })
 
             qr_token = generate_qr_token(prefix=f"MEL-GRP-{event_dict['event_code']}")
             cursor.execute("""
@@ -676,21 +695,23 @@ async def register_group_event(request: web.Request):
             log_audit(
                 conn, user_type="student", user_id=leader_student_id, user_name=student["name"],
                 action="GROUP_EVENT_REGISTRATION", target_entity="group_registrations", target_id=reg_code,
-                details=f"Team '{team_name}' registered for {event_dict['name']}. Members: {member_names}",
+                details=f"Team '{team_name}' (Team No: {reg_code}) registered for {event_dict['name']}. Members: {member_names}",
                 ip_address=request.remote or ""
             )
 
         return web.json_response({
             "success": True,
-            "message": f"Team '{team_name}' registered successfully for '{event_dict['name']}'!",
+            "message": f"Team '{team_name}' registered successfully for '{event_dict['name']}'! Team Number: {reg_code}",
             "disclaimer": "Automatic confirmation: Submitted payment proof has been recorded. (Bank transaction verification is not claimed).",
             "registration": {
                 "id": group_reg_id,
                 "team_name": team_name,
+                "team_code": reg_code,
                 "registration_code": reg_code,
                 "event_name": event_dict["name"],
                 "event_code": event_dict["event_code"],
                 "total_members": len(validated_members),
+                "members": member_payload,
                 "qr_token": qr_token
             }
         })
@@ -770,12 +791,13 @@ async def get_my_items(request: web.Request):
         group_items = [dict(r) for r in cursor.fetchall()]
 
         for g in group_items:
+            g["team_code"] = g["registration_code"]
             cursor.execute("""
                 SELECT s.name, s.reg_no, gm.role 
                 FROM group_members gm
                 JOIN students s ON gm.student_id = s.id
                 WHERE gm.group_registration_id = ?
-                ORDER BY gm.role DESC, s.name ASC;
+                ORDER BY gm.role DESC, s.reg_no ASC;
             """, (g["registration_id"],))
             g["team_members"] = [dict(m) for m in cursor.fetchall()]
 
@@ -810,7 +832,7 @@ async def get_my_results(request: web.Request):
         cursor.execute("""
             SELECT 
                 r.id, r.grade, r.position, r.points, r.published_at,
-                gr.team_name, e.name as event_name, e.event_code, e.fest_category, e.item_type
+                gr.team_name, gr.registration_code, e.name as event_name, e.event_code, e.fest_category, e.item_type
             FROM results r
             JOIN group_registrations gr ON r.registration_id = gr.id
             JOIN group_members gm ON gm.group_registration_id = gr.id

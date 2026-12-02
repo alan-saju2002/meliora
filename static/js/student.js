@@ -245,7 +245,10 @@ function renderEventCard(ev, isGroup = false) {
 
   let actionButton = "";
   if (isRegistered) {
-    actionButton = `<span class="badge badge-confirmed" style="padding: 6px 14px; font-size: 0.82rem;">✓ Confirmed</span>`;
+    const teamTag = (isGroup && ev.my_registration && ev.my_registration.registration_code)
+      ? ` • Team ${ev.my_registration.registration_code}`
+      : "";
+    actionButton = `<span class="badge badge-confirmed" style="padding: 6px 14px; font-size: 0.82rem;">✓ Confirmed${teamTag}</span>`;
   } else if (isClosed) {
     actionButton = `<span class="badge badge-closed" style="padding: 6px 14px; font-size: 0.82rem;">Closed</span>`;
   } else if (isCollegeSlotFull) {
@@ -583,23 +586,31 @@ function renderMyGroupItems(items) {
   }
 
   tbody.innerHTML = items.map(item => {
-    const membersStr = (item.team_members || []).map(m => `${m.name} (${m.reg_no})`).join(", ");
+    const teamCode = item.registration_code || "-";
+    const membersList = item.team_members || [];
+    const membersHtml = membersList.map(m =>
+      `<div><strong>${escapeXml(m.name)}</strong> (<code>${escapeXml(m.reg_no)}</code>)</div>`
+    ).join("");
+    const memberRegNos = membersList.map(m => m.reg_no).join(", ");
     return `
       <tr>
         <td>
-          <strong style="color: var(--navy-primary);">${item.team_name}</strong>
-          <div style="font-size: 0.75rem; color: var(--slate-600);">${item.event_name} (${item.event_code})</div>
+          <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap;">
+            <span class="badge badge-1st" style="font-family: monospace;">Team ${escapeXml(teamCode)}</span>
+            <strong style="color: var(--navy-primary);">${escapeXml(item.team_name)}</strong>
+          </div>
+          <div style="font-size: 0.75rem; color: var(--slate-600); margin-top: 2px;">${escapeXml(item.event_name)} (${escapeXml(item.event_code)})</div>
         </td>
         <td>
           <span class="badge ${item.member_role === 'leader' ? 'badge-1st' : 'badge-grade'}">
-            ${item.member_role.toUpperCase()}
+            ${escapeXml(item.member_role.toUpperCase())}
           </span>
         </td>
-        <td style="font-size: 0.8rem; max-width: 250px; word-break: break-word;">${membersStr}</td>
-        <td>${Meliora.formatDateDDMMYYYY(item.event_date)}<br><small style="color: var(--slate-600);">📍 ${item.venue}</small></td>
+        <td style="font-size: 0.8rem; max-width: 260px; word-break: break-word;">${membersHtml || "-"}</td>
+        <td>${Meliora.formatDateDDMMYYYY(item.event_date)}<br><small style="color: var(--slate-600);">📍 ${escapeXml(item.venue)}</small></td>
         <td>
           <span class="badge ${item.payment_status === 'confirmed' ? 'badge-confirmed' : 'badge-reversed'}">
-            ${item.payment_status}
+            ${escapeXml(item.payment_status)}
           </span>
         </td>
         <td>
@@ -609,7 +620,7 @@ function renderMyGroupItems(items) {
           }
         </td>
         <td>
-          <button onclick="viewQrPass('${escapeHtml(item.registration_code || '')}', '${escapeHtml(item.event_name)}', '${escapeHtml(item.venue)}', '${Meliora.formatDateDDMMYYYY(item.event_date)} ${item.event_time}', 'Team: ${escapeHtml(item.team_name)} (${escapeHtml(currentStudent.reg_no)})')" class="btn btn-outline btn-sm">
+          <button onclick="viewQrPass('${escapeHtml(teamCode)}', '${escapeHtml(item.event_name)}', '${escapeHtml(item.venue)}', '${Meliora.formatDateDDMMYYYY(item.event_date)} ${item.event_time}', 'Team: ${escapeHtml(item.team_name)} (${escapeHtml(teamCode)})', '${escapeHtml(memberRegNos)}', true)" class="btn btn-outline btn-sm">
             🎫 View Pass
           </button>
         </td>
@@ -627,13 +638,33 @@ function escapeXml(str) {
     .replace(/'/g, "&apos;");
 }
 
-// Pass cards (View My Passes tab — Register Number instead of QR code)
+// Pass cards (View My Passes tab — Register Number / Team Number instead of QR code)
 function renderPassesQrCards(indItems, grpItems) {
   const container = document.getElementById("passes-qr-cards-container");
   const regNo = currentStudent ? currentStudent.reg_no : "";
   const all = [
-    ...indItems.map(i => ({ ...i, title: i.event_name, subtitle: `${currentStudent.name} (${regNo})`, type: "Individual" })),
-    ...grpItems.map(g => ({ ...g, title: `${g.event_name} (Team ${g.team_name})`, subtitle: `Team Pass • Role: ${g.member_role}`, type: "Group" }))
+    ...indItems.map(i => ({
+      ...i,
+      title: i.event_name,
+      subtitle: `${currentStudent.name} (${regNo})`,
+      type: "Individual",
+      primaryLabel: "Register Number",
+      primaryCode: regNo,
+      secondaryLine: `Event Reg: ${i.registration_code || "-"}`
+    })),
+    ...grpItems.map(g => {
+      const teamCode = g.registration_code || "-";
+      const memberRegNos = (g.team_members || []).map(m => m.reg_no).join(", ") || regNo;
+      return {
+        ...g,
+        title: `${g.event_name} (Team ${g.team_name})`,
+        subtitle: `Role: ${g.member_role.toUpperCase()} • Student: ${regNo}`,
+        type: "Group",
+        primaryLabel: "Permanent Team No",
+        primaryCode: teamCode,
+        secondaryLine: `Team Members: ${memberRegNos}`
+      };
+    })
   ];
 
   if (all.length === 0) {
@@ -646,15 +677,15 @@ function renderPassesQrCards(indItems, grpItems) {
       <span class="badge ${p.type === 'Individual' ? 'badge-grade' : 'badge-1st'}">${p.type} Event</span>
       <h4 style="font-size: 1.15rem; color: var(--navy-primary); margin: 6px 0 4px;">${escapeXml(p.title)}</h4>
       <div style="font-size: 0.8rem; color: var(--slate-600); margin-bottom: 12px;">${escapeXml(p.subtitle)}</div>
-      <div style="background: #f8fafc; padding: 18px 28px; border-radius: 12px; border: 2px dashed #cbd5e1; display: inline-block; margin-bottom: 10px; min-width: 210px;">
+      <div style="background: #f8fafc; padding: 18px 24px; border-radius: 12px; border: 2px dashed #cbd5e1; display: inline-block; margin-bottom: 10px; min-width: 220px; max-width: 100%;">
         <div style="font-size: 0.72rem; font-weight: 800; color: var(--slate-600); text-transform: uppercase; letter-spacing: 1.5px; margin-bottom: 4px;">
-          Register Number
+          ${escapeXml(p.primaryLabel)}
         </div>
         <div style="font-size: 2.5rem; font-weight: 900; color: var(--gold-dark); letter-spacing: 3px; font-family: monospace; line-height: 1.1;">
-          ${escapeXml(regNo)}
+          ${escapeXml(p.primaryCode)}
         </div>
-        <div style="font-size: 0.75rem; font-weight: 700; color: var(--navy-primary); margin-top: 8px;">
-          Event Reg: ${escapeXml(p.registration_code || "-")}
+        <div style="font-size: 0.75rem; font-weight: 700; color: var(--navy-primary); margin-top: 8px; word-break: break-word;">
+          ${escapeXml(p.secondaryLine)}
         </div>
       </div>
       <div style="font-size: 0.8rem; color: var(--slate-700);">📍 ${escapeXml(p.venue)} • 📅 ${Meliora.formatDateDDMMYYYY(p.event_date)}</div>
@@ -662,11 +693,17 @@ function renderPassesQrCards(indItems, grpItems) {
   `).join("");
 }
 
-// View Pass Modal (Register Number instead of QR code)
-function viewQrPass(regCode, eventName, venue, schedule, participant) {
+// View Pass Modal (Register Number / Team Number instead of QR code)
+function viewQrPass(regCode, eventName, venue, schedule, participant, teamMembersSummary = "", isGroupPass = false) {
   const regNo = currentStudent ? currentStudent.reg_no : "";
+  const primaryLabel = isGroupPass ? "Permanent Team No" : "Register Number";
+  const primaryValue = isGroupPass ? (regCode || "-") : regNo;
+  const subTokenText = isGroupPass
+    ? `Your Reg No: ${regNo}${teamMembersSummary ? ` • Members: ${teamMembersSummary}` : ""}`
+    : `Event Reg: ${regCode || "-"}`;
+
   document.getElementById("qr-modal-sub").innerText = eventName;
-  document.getElementById("qr-modal-token").innerText = `Event Reg: ${regCode || "-"}`;
+  document.getElementById("qr-modal-token").innerText = subTokenText;
   document.getElementById("qr-modal-participant").innerText = participant;
   document.getElementById("qr-modal-event").innerText = eventName;
   document.getElementById("qr-modal-schedule").innerText = schedule;
@@ -676,10 +713,10 @@ function viewQrPass(regCode, eventName, venue, schedule, participant) {
   holder.innerHTML = `
     <div style="padding: 16px 12px;">
       <div style="font-size: 0.75rem; font-weight: 800; color: var(--slate-600); text-transform: uppercase; letter-spacing: 1.5px; margin-bottom: 6px;">
-        Register Number
+        ${escapeXml(primaryLabel)}
       </div>
       <div style="font-size: 3.2rem; font-weight: 900; color: var(--gold-dark); letter-spacing: 3px; font-family: monospace; line-height: 1.1;">
-        ${escapeXml(regNo)}
+        ${escapeXml(primaryValue)}
       </div>
     </div>
   `;
@@ -693,20 +730,20 @@ function viewQrPass(regCode, eventName, venue, schedule, participant) {
   <text x="240" y="28" text-anchor="middle" fill="#facc15" font-family="Georgia, serif" font-size="16" font-weight="bold" letter-spacing="2">MELIORA 2K27</text>
   <text x="240" y="47" text-anchor="middle" fill="#e2e8f0" font-family="Arial, sans-serif" font-size="11" letter-spacing="1.5">OFFICIAL ADMISSION PASS</text>
   <rect x="40" y="76" width="400" height="106" rx="12" fill="#f8fafc" stroke="#cbd5e1" stroke-width="2" stroke-dasharray="6,4"/>
-  <text x="240" y="100" text-anchor="middle" fill="#475569" font-family="Arial, sans-serif" font-size="11" font-weight="bold" letter-spacing="2">REGISTER NUMBER</text>
-  <text x="240" y="148" text-anchor="middle" fill="#a16207" font-family="monospace" font-size="44" font-weight="bold" letter-spacing="4">${escapeXml(regNo)}</text>
-  <text x="240" y="170" text-anchor="middle" fill="#0b1935" font-family="Arial, sans-serif" font-size="12" font-weight="bold">Event Reg: ${escapeXml(regCode || "-")}</text>
+  <text x="240" y="100" text-anchor="middle" fill="#475569" font-family="Arial, sans-serif" font-size="11" font-weight="bold" letter-spacing="2">${escapeXml(primaryLabel.toUpperCase())}</text>
+  <text x="240" y="148" text-anchor="middle" fill="#a16207" font-family="monospace" font-size="44" font-weight="bold" letter-spacing="4">${escapeXml(primaryValue)}</text>
+  <text x="240" y="170" text-anchor="middle" fill="#0b1935" font-family="Arial, sans-serif" font-size="11" font-weight="bold">${escapeXml(subTokenText)}</text>
   <text x="40" y="212" fill="#334155" font-family="Arial, sans-serif" font-size="13"><tspan font-weight="bold" fill="#0b1935">Participant:</tspan> ${escapeXml(participant)}</text>
   <text x="40" y="238" fill="#334155" font-family="Arial, sans-serif" font-size="13"><tspan font-weight="bold" fill="#0b1935">Event:</tspan> ${escapeXml(eventName)}</text>
   <text x="40" y="264" fill="#334155" font-family="Arial, sans-serif" font-size="13"><tspan font-weight="bold" fill="#0b1935">Schedule:</tspan> ${escapeXml(schedule)}</text>
   <text x="40" y="290" fill="#334155" font-family="Arial, sans-serif" font-size="13"><tspan font-weight="bold" fill="#0b1935">Venue:</tspan> ${escapeXml(venue)}</text>
-  <text x="240" y="322" text-anchor="middle" fill="#64748b" font-family="Arial, sans-serif" font-size="10">Show your Register Number at the entry gate and stage desk.</text>
+  <text x="240" y="322" text-anchor="middle" fill="#64748b" font-family="Arial, sans-serif" font-size="10">Show your ${isGroupPass ? 'Team No and Register Number' : 'Register Number'} at the entry gate and stage desk.</text>
 </svg>`;
     const blob = new Blob([svg], { type: "image/svg+xml;charset=utf-8" });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = `MELIORA_${regNo}_${regCode || "PASS"}.svg`;
+    a.download = `MELIORA_${primaryValue}_${regNo}_PASS.svg`;
     a.click();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   };
@@ -727,7 +764,7 @@ async function loadMyResults() {
     const tbody = document.getElementById("my-results-body");
     const all = [
       ...(data.individual_results || []).map(r => ({ ...r, label: r.event_name, kind: "Individual" })),
-      ...(data.group_results || []).map(g => ({ ...g, label: `${g.event_name} (${g.team_name})`, kind: "Group" }))
+      ...(data.group_results || []).map(g => ({ ...g, label: `${g.event_name} (${g.registration_code ? `Team ${g.registration_code} • ` : ''}${g.team_name})`, kind: "Group" }))
     ];
 
     if (all.length === 0) {

@@ -127,7 +127,8 @@ async def admin_dashboard_stats(request: web.Request):
                     WHERE ir.status = 'confirmed' AND ir.college_id = ?
                     UNION ALL
                     SELECT e.event_code, e.name as event_name, e.fest_category, 'Group' as item_type,
-                           gr.team_name as participant_name, s_lead.reg_no as participant_id,
+                           gr.team_name as participant_name,
+                           COALESCE((SELECT GROUP_CONCAT(s_m.reg_no, ', ') FROM group_members gm JOIN students s_m ON gm.student_id = s_m.id WHERE gm.group_registration_id = gr.id), s_lead.reg_no) as participant_id,
                            gr.registration_code, gr.created_at as created_at, c.name as college_name, c.code as college_code
                     FROM group_registrations gr
                     JOIN students s_lead ON gr.leader_student_id = s_lead.id
@@ -157,7 +158,8 @@ async def admin_dashboard_stats(request: web.Request):
                     WHERE ir.status = 'confirmed'
                     UNION ALL
                     SELECT e.event_code, e.name as event_name, e.fest_category, 'Group' as item_type,
-                           gr.team_name as participant_name, s_lead.reg_no as participant_id,
+                           gr.team_name as participant_name,
+                           COALESCE((SELECT GROUP_CONCAT(s_m.reg_no, ', ') FROM group_members gm JOIN students s_m ON gm.student_id = s_m.id WHERE gm.group_registration_id = gr.id), s_lead.reg_no) as participant_id,
                            gr.registration_code, gr.created_at as created_at, c.name as college_name, c.code as college_code
                     FROM group_registrations gr
                     JOIN students s_lead ON gr.leader_student_id = s_lead.id
@@ -489,7 +491,7 @@ def _admit_participant(conn: sqlite3.Connection, registration_type: str, registr
             raise ValueError(f"Team registration is not valid (Current status: {reg['status'].upper()}).")
         if reg["payment_status"] != "confirmed":
             raise ValueError("Team payment confirmation is missing or reversed.")
-        attendee_title = f"Team '{reg['team_name']}'"
+        attendee_title = f"Team '{reg['team_name']}' ({reg['registration_code']})"
         college_name = reg["college_name"]
 
     # 3. Check for Duplicate Admission
