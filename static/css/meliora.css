@@ -57,7 +57,7 @@ body {
   position: relative;
 }
 
-/* Global CSM Logo Watermark (10% Transparency) - Neatly fitted inside content area, avoiding top navbar & taskbar */
+/* Global CSM Logo Watermark (~4.5% Effective Opacity) - Neatly fitted inside content area, avoiding top navbar & taskbar */
 .csm-global-watermark {
   position: fixed;
   top: calc(50% + 36px);
@@ -68,6 +68,7 @@ body {
   height: min(480px, 58vh, 70vw);
   background: url('/static/images/csm_logo_watermark_10.png') no-repeat center center;
   background-size: contain;
+  opacity: 0.45;
   pointer-events: none;
   z-index: 10;
   /* Rendered above card backgrounds, but strictly below navbar (z-index 100) */

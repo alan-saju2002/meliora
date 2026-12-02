@@ -6,6 +6,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Master Portal – MELIORA 2K27 | കലോത്സവം</title>
   <link rel="stylesheet" href="/static/css/meliora.css?v=2034">
+  <link rel="stylesheet" href="/static/css/meliora.css?v=2049">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link
@@ -261,16 +262,23 @@
           </div>
         </div>
 
-        <div id="mst-global-reg-banner" class="card" style="margin-bottom: 1.5rem; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; border-left: 5px solid var(--gold-primary);">
+        <div id="mst-global-reg-banner" class="card"
+          style="margin-bottom: 1.5rem; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; border-left: 5px solid var(--gold-primary);">
           <div>
-            <div style="font-size: 0.78rem; text-transform: uppercase; letter-spacing: 1px; color: var(--slate-600); font-weight: 700;">Global Festival Registration Status</div>
+            <div
+              style="font-size: 0.78rem; text-transform: uppercase; letter-spacing: 1px; color: var(--slate-600); font-weight: 700;">
+              Global Festival Registration Status</div>
             <div style="display: flex; align-items: center; gap: 10px; margin-top: 4px;">
-              <span id="mst-dash-reg-badge" class="badge badge-open" style="font-size: 0.88rem; padding: 5px 14px;">OPEN</span>
-              <span id="mst-dash-reg-desc" style="font-size: 0.85rem; color: var(--slate-700);">Students can register and enroll in open events.</span>
+              <span id="mst-dash-reg-badge" class="badge badge-open"
+                style="font-size: 0.88rem; padding: 5px 14px;">OPEN</span>
+              <span id="mst-dash-reg-desc" style="font-size: 0.85rem; color: var(--slate-700);">Students can register
+                and enroll in open events.</span>
             </div>
           </div>
           <div style="display: flex; gap: 10px; flex-wrap: wrap;">
-            <button type="button" id="mst-dash-reg-toggle-btn" onclick="toggleGlobalRegistration()" class="btn btn-outline btn-sm" style="color: var(--crimson-primary); border-color: var(--crimson-primary);">
+            <button type="button" id="mst-dash-reg-toggle-btn" onclick="toggleGlobalRegistration()"
+              class="btn btn-outline btn-sm"
+              style="color: var(--crimson-primary); border-color: var(--crimson-primary);">
               🔒 Close Registration
             </button>
             <button type="button" onclick="switchMasterTab('tab-mst-fest')" class="btn btn-primary btn-sm">
@@ -279,20 +287,27 @@
           </div>
         </div>
 
-        <div id="mst-storage-banner" class="card" style="margin-bottom: 1.5rem; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; border-left: 5px solid #10b981;">
+        <div id="mst-storage-banner" class="card"
+          style="margin-bottom: 1.5rem; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; border-left: 5px solid #10b981;">
           <div>
-            <div style="font-size: 0.78rem; text-transform: uppercase; letter-spacing: 1px; color: var(--slate-600); font-weight: 700;">Database Persistence &amp; Backup</div>
+            <div
+              style="font-size: 0.78rem; text-transform: uppercase; letter-spacing: 1px; color: var(--slate-600); font-weight: 700;">
+              Database Persistence &amp; Backup</div>
             <div style="display: flex; align-items: center; gap: 10px; margin-top: 4px; flex-wrap: wrap;">
               <span id="mst-storage-badge" class="badge badge-pending">Checking...</span>
-              <span id="mst-storage-desc" style="font-size: 0.84rem; color: var(--slate-700);">Checking storage path...</span>
+              <span id="mst-storage-desc" style="font-size: 0.84rem; color: var(--slate-700);">Checking storage
+                path...</span>
             </div>
           </div>
           <div style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center;">
-            <button type="button" onclick="Meliora.downloadPdf('/api/master/database/backup', 'meliora_backup.db')" class="btn btn-gold btn-sm">
+            <button type="button" onclick="Meliora.downloadPdf('/api/master/database/backup', 'meliora_backup.db')"
+              class="btn btn-gold btn-sm">
               💾 Download DB Backup
             </button>
-            <input type="file" id="mst-restore-db-input" accept=".db,.sqlite,.sqlite3" style="display: none;" onchange="restoreDatabaseBackup(this)">
-            <button type="button" onclick="document.getElementById('mst-restore-db-input').click()" class="btn btn-outline btn-sm">
+            <input type="file" id="mst-restore-db-input" accept=".db,.sqlite,.sqlite3" style="display: none;"
+              onchange="restoreDatabaseBackup(this)">
+            <button type="button" onclick="document.getElementById('mst-restore-db-input').click()"
+              class="btn btn-outline btn-sm">
               ♻️ Restore DB Backup
             </button>
           </div>
@@ -307,7 +322,8 @@
               <button onclick="openCreateEventModal()" class="btn btn-outline" style="justify-content: flex-start;">
                 ➕ Create New Festival Event
               </button>
-              <button onclick="switchMasterTab('tab-mst-fest')" class="btn btn-outline" style="justify-content: flex-start;">
+              <button onclick="switchMasterTab('tab-mst-fest')" class="btn btn-outline"
+                style="justify-content: flex-start;">
                 🗓️ Edit Fest Dates, Locations &amp; Registration Status
               </button>
               <button onclick="switchMasterTab('tab-mst-payments')" class="btn btn-outline"
@@ -693,7 +709,8 @@
               <div>
                 <h3 class="card-title">👥 Group Event Teams Management</h3>
                 <p style="color: var(--slate-600); font-size: 0.85rem;">
-                  Permanent sequential Team Numbers (G01, G02, ...) linked with every team member&apos;s permanent Register Number.
+                  Permanent sequential Team Numbers (G01, G02, ...) linked with every team member&apos;s permanent
+                  Register Number.
                 </p>
               </div>
               <button onclick="loadMasterGroups()" class="btn btn-outline btn-sm">🔄 Refresh Teams</button>
@@ -776,12 +793,14 @@
               </div>
               <div style="display: flex; gap: 10px;">
                 <button type="submit" class="btn btn-primary btn-sm">🔍 Execute Team Search</button>
-                <button type="button" onclick="clearAdvancedGroupSearch()" class="btn btn-outline btn-sm">Clear Fields</button>
+                <button type="button" onclick="clearAdvancedGroupSearch()" class="btn btn-outline btn-sm">Clear
+                  Fields</button>
               </div>
             </form>
 
             <div id="mst-group-search-results-container" style="margin-top: 1.5rem; display: none;">
-              <h4 style="color: var(--navy-primary); margin-bottom: 0.75rem;">Search Results (<span id="grp-srch-count">0</span>)</h4>
+              <h4 style="color: var(--navy-primary); margin-bottom: 0.75rem;">Search Results (<span
+                  id="grp-srch-count">0</span>)</h4>
               <div class="table-responsive">
                 <table class="data-table">
                   <thead>
@@ -809,9 +828,13 @@
           <div class="card-header" style="flex-wrap: wrap; gap: 10px;">
             <h3 class="card-title">🎭 Festival Events Management</h3>
             <div style="display: flex; gap: 8px; flex-wrap: wrap;">
-              <button type="button" onclick="bulkSetEventsRegistration('closed')" class="btn btn-outline btn-sm" style="color: var(--crimson-primary); border-color: var(--crimson-primary);">🔒 Close All Events</button>
-              <button type="button" onclick="bulkSetEventsRegistration('open')" class="btn btn-outline btn-sm" style="color: #059669; border-color: #059669;">🔓 Open All Events</button>
-              <button type="button" onclick="openCreateEventModal()" class="btn btn-primary btn-sm">+ Create Event</button>
+              <button type="button" onclick="bulkSetEventsRegistration('closed')" class="btn btn-outline btn-sm"
+                style="color: var(--crimson-primary); border-color: var(--crimson-primary);">🔒 Close All
+                Events</button>
+              <button type="button" onclick="bulkSetEventsRegistration('open')" class="btn btn-outline btn-sm"
+                style="color: #059669; border-color: #059669;">🔓 Open All Events</button>
+              <button type="button" onclick="openCreateEventModal()" class="btn btn-primary btn-sm">+ Create
+                Event</button>
             </div>
           </div>
           <div class="table-responsive">
@@ -1106,7 +1129,9 @@
                 Third Prize per event.
               </p>
             </div>
-            <button type="button" onclick="Meliora.downloadPdf('/api/public/results/pdf', 'meliora_overall_results.pdf')" class="btn btn-gold btn-sm">
+            <button type="button"
+              onclick="Meliora.downloadPdf('/api/public/results/pdf', 'meliora_overall_results.pdf')"
+              class="btn btn-gold btn-sm">
               📄 Download All Published Results PDF
             </button>
           </div>
@@ -1170,13 +1195,17 @@
           <div class="card-header" style="flex-wrap: wrap; gap: 10px;">
             <div>
               <h3 class="card-title">👨 Male Individual Results</h3>
-              <p style="color: var(--slate-600); font-size: 0.85rem;">Published event prizes, grades, and total standings for Male participants.</p>
+              <p style="color: var(--slate-600); font-size: 0.85rem;">Published event prizes, grades, and total
+                standings for Male participants.</p>
             </div>
             <div style="display: flex; gap: 8px; flex-wrap: wrap;">
-              <button type="button" onclick="Meliora.downloadPdf('/api/public/leaderboard/pdf?type=male', 'meliora_male_results.pdf')" class="btn btn-gold btn-sm">
+              <button type="button"
+                onclick="Meliora.downloadPdf('/api/public/leaderboard/pdf?type=male', 'meliora_male_results.pdf')"
+                class="btn btn-gold btn-sm">
                 📄 Male Results PDF
               </button>
-              <button type="button" onclick="loadMasterGenderResults()" class="btn btn-outline btn-sm">🔄 Refresh</button>
+              <button type="button" onclick="loadMasterGenderResults()" class="btn btn-outline btn-sm">🔄
+                Refresh</button>
             </div>
           </div>
           <div class="table-responsive">
@@ -1206,13 +1235,17 @@
           <div class="card-header" style="flex-wrap: wrap; gap: 10px;">
             <div>
               <h3 class="card-title">👩 Female Individual Results</h3>
-              <p style="color: var(--slate-600); font-size: 0.85rem;">Published event prizes, grades, and total standings for Female participants.</p>
+              <p style="color: var(--slate-600); font-size: 0.85rem;">Published event prizes, grades, and total
+                standings for Female participants.</p>
             </div>
             <div style="display: flex; gap: 8px; flex-wrap: wrap;">
-              <button type="button" onclick="Meliora.downloadPdf('/api/public/leaderboard/pdf?type=female', 'meliora_female_results.pdf')" class="btn btn-gold btn-sm">
+              <button type="button"
+                onclick="Meliora.downloadPdf('/api/public/leaderboard/pdf?type=female', 'meliora_female_results.pdf')"
+                class="btn btn-gold btn-sm">
                 📄 Female Results PDF
               </button>
-              <button type="button" onclick="loadMasterGenderResults()" class="btn btn-outline btn-sm">🔄 Refresh</button>
+              <button type="button" onclick="loadMasterGenderResults()" class="btn btn-outline btn-sm">🔄
+                Refresh</button>
             </div>
           </div>
           <div class="table-responsive">
@@ -1316,7 +1349,8 @@
         <div class="card">
           <div class="card-header">
             <h3 class="card-title">🏫 College Portal Users &amp; Assigned Colleges</h3>
-            <button onclick="openCreateAdminModal()" class="btn btn-primary btn-sm">+ Create College Portal User</button>
+            <button onclick="openCreateAdminModal()" class="btn btn-primary btn-sm">+ Create College Portal
+              User</button>
           </div>
           <div class="table-responsive">
             <table class="data-table">
@@ -1427,10 +1461,12 @@
             </div>
             <div class="form-group">
               <label class="form-label" for="fest-reg-closed-msg">Message Displayed When Closed</label>
-              <textarea id="fest-reg-closed-msg" class="form-textarea" rows="3" placeholder="Registrations for MELIORA 2K27 are currently closed by the festival administration."></textarea>
+              <textarea id="fest-reg-closed-msg" class="form-textarea" rows="3"
+                placeholder="Registrations for MELIORA 2K27 are currently closed by the festival administration."></textarea>
             </div>
             <div style="display: flex; gap: 10px; flex-wrap: wrap;">
-              <button type="button" onclick="toggleGlobalRegistration()" id="btn-fest-quick-toggle" class="btn btn-outline">
+              <button type="button" onclick="toggleGlobalRegistration()" id="btn-fest-quick-toggle"
+                class="btn btn-outline">
                 🔒 Close Registration Now
               </button>
               <button type="button" onclick="saveFestivalSettings()" class="btn btn-primary">
@@ -1457,7 +1493,8 @@
               <div class="grid-2">
                 <div class="form-group">
                   <label class="form-label" for="fest-cfg-day1-date">Day 1 (Literary) Date &amp; Time *</label>
-                  <input type="text" id="fest-cfg-day1-date" class="form-input" placeholder="e.g. 16-01-2027 • 09:30 AM" required>
+                  <input type="text" id="fest-cfg-day1-date" class="form-input" placeholder="e.g. 16-01-2027 • 09:30 AM"
+                    required>
                 </div>
                 <div class="form-group">
                   <label class="form-label" for="fest-cfg-day1-venue">Day 1 Location / Venue *</label>
@@ -1467,7 +1504,8 @@
               <div class="grid-2">
                 <div class="form-group">
                   <label class="form-label" for="fest-cfg-day2-date">Day 2 (Arts) Date &amp; Time *</label>
-                  <input type="text" id="fest-cfg-day2-date" class="form-input" placeholder="e.g. 30-01-2027 • 09:30 AM" required>
+                  <input type="text" id="fest-cfg-day2-date" class="form-input" placeholder="e.g. 30-01-2027 • 09:30 AM"
+                    required>
                 </div>
                 <div class="form-group">
                   <label class="form-label" for="fest-cfg-day2-venue">Day 2 Location / Venue *</label>
@@ -1525,7 +1563,8 @@
           <div class="card-header">
             <div>
               <h3 class="card-title">📋 Event-Wise Registered Students</h3>
-              <p style="color: var(--slate-600); font-size: 0.85rem;">Click any event below to open its college-by-college registered student list (3 slots max per college for single items).</p>
+              <p style="color: var(--slate-600); font-size: 0.85rem;">Click any event below to open its
+                college-by-college registered student list (3 slots max per college for single items).</p>
             </div>
             <button onclick="loadMasterRegistrations()" class="btn btn-outline btn-sm">🔄 Refresh</button>
           </div>
@@ -1559,12 +1598,21 @@
           <div class="card-header" style="flex-wrap: wrap; gap: 8px;">
             <h3 class="card-title">🏆 Real-Time Festival Standings</h3>
             <div style="display: flex; gap: 8px; flex-wrap: wrap;">
-              <button type="button" id="mst-btn-lb-col" onclick="switchMasterLb('college')" class="btn btn-outline btn-sm active">🏛️ College Standings</button>
-              <button type="button" id="mst-btn-lb-male" onclick="switchMasterLb('male')" class="btn btn-outline btn-sm">👨 Male Standings</button>
-              <button type="button" id="mst-btn-lb-fem" onclick="switchMasterLb('female')" class="btn btn-outline btn-sm">👩 Female Standings</button>
-              <button type="button" onclick="Meliora.downloadPdf('/api/public/leaderboard/pdf?type=college', 'meliora_leaderboard_college.pdf')" class="btn btn-gold btn-sm">📄 Download Leaderboard PDF</button>
-              <button type="button" onclick="Meliora.downloadPdf('/api/master/leaderboard/individual/pdf', 'meliora_individual_results.pdf')" class="btn btn-primary btn-sm">📄 Individual Result PDF</button>
-              <button type="button" onclick="Meliora.downloadPdf('/api/public/results/pdf', 'meliora_overall_results.pdf')" class="btn btn-outline btn-sm">📄 Event Results PDF</button>
+              <button type="button" id="mst-btn-lb-col" onclick="switchMasterLb('college')"
+                class="btn btn-outline btn-sm active">🏛️ College Standings</button>
+              <button type="button" id="mst-btn-lb-male" onclick="switchMasterLb('male')"
+                class="btn btn-outline btn-sm">👨 Male Standings</button>
+              <button type="button" id="mst-btn-lb-fem" onclick="switchMasterLb('female')"
+                class="btn btn-outline btn-sm">👩 Female Standings</button>
+              <button type="button"
+                onclick="Meliora.downloadPdf('/api/public/leaderboard/pdf?type=college', 'meliora_leaderboard_college.pdf')"
+                class="btn btn-gold btn-sm">📄 Download Leaderboard PDF</button>
+              <button type="button"
+                onclick="Meliora.downloadPdf('/api/master/leaderboard/individual/pdf', 'meliora_individual_results.pdf')"
+                class="btn btn-primary btn-sm">📄 Individual Result PDF</button>
+              <button type="button"
+                onclick="Meliora.downloadPdf('/api/public/results/pdf', 'meliora_overall_results.pdf')"
+                class="btn btn-outline btn-sm">📄 Event Results PDF</button>
               <button onclick="loadMasterLeaderboard()" class="btn btn-outline btn-sm">🔄 Refresh</button>
             </div>
           </div>
@@ -1577,18 +1625,22 @@
                   <th colspan="3" class="pt-head-single" style="text-align: center;">Single Items</th>
                   <th colspan="3" class="pt-head-group" style="text-align: center;">Group Items</th>
                   <th colspan="3" class="pt-head-grades" style="text-align: center;">Grades</th>
-                  <th rowspan="2" class="pt-head-total" style="text-align: right; font-weight: 800; vertical-align: middle;">Total</th>
+                  <th rowspan="2" class="pt-head-total"
+                    style="text-align: right; font-weight: 800; vertical-align: middle;">Total</th>
                 </tr>
                 <tr>
                   <th class="pt-subhead-single" style="text-align: center; font-size: 0.78rem;">1st Prize</th>
                   <th class="pt-subhead-single" style="text-align: center; font-size: 0.78rem;">2nd Prize</th>
-                  <th class="pt-subhead-single pt-subhead-single-last" style="text-align: center; font-size: 0.78rem;">3rd Prize</th>
+                  <th class="pt-subhead-single pt-subhead-single-last" style="text-align: center; font-size: 0.78rem;">
+                    3rd Prize</th>
                   <th class="pt-subhead-group" style="text-align: center; font-size: 0.78rem;">1st Prize</th>
                   <th class="pt-subhead-group" style="text-align: center; font-size: 0.78rem;">2nd Prize</th>
-                  <th class="pt-subhead-group pt-subhead-group-last" style="text-align: center; font-size: 0.78rem;">3rd Prize</th>
+                  <th class="pt-subhead-group pt-subhead-group-last" style="text-align: center; font-size: 0.78rem;">3rd
+                    Prize</th>
                   <th class="pt-subhead-grades" style="text-align: center; font-size: 0.78rem;">Grade A</th>
                   <th class="pt-subhead-grades" style="text-align: center; font-size: 0.78rem;">Grade B</th>
-                  <th class="pt-subhead-grades pt-subhead-grades-last" style="text-align: center; font-size: 0.78rem;">Grade C</th>
+                  <th class="pt-subhead-grades pt-subhead-grades-last" style="text-align: center; font-size: 0.78rem;">
+                    Grade C</th>
                 </tr>
               </thead>
               <tbody id="mst-leaderboard-table-body"></tbody>
@@ -1755,7 +1807,8 @@
           </div>
           <div class="form-group">
             <label class="form-label">Role / Title *</label>
-            <input type="text" id="sup-role" class="form-input" placeholder="e.g. Festival Helpdesk Coordinator" required>
+            <input type="text" id="sup-role" class="form-input" placeholder="e.g. Festival Helpdesk Coordinator"
+              required>
           </div>
           <div class="grid-2">
             <div class="form-group">
@@ -1798,7 +1851,8 @@
           </div>
           <div class="form-group">
             <label class="form-label">Admin Name / Desk Title *</label>
-            <input type="text" id="adm-new-name" class="form-input" placeholder="e.g. Alphonsa College Coordinator" required>
+            <input type="text" id="adm-new-name" class="form-input" placeholder="e.g. Alphonsa College Coordinator"
+              required>
           </div>
           <div class="form-group">
             <label class="form-label">Assigned College *</label>
@@ -1935,21 +1989,24 @@
     <!-- Group Team Details & Rename Modal -->
     <div id="modal-group-details" class="modal-overlay">
       <div class="modal-container" style="max-width: 680px;">
-        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem; border-bottom: 1px solid var(--slate-200); padding-bottom: 0.75rem;">
+        <div
+          style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem; border-bottom: 1px solid var(--slate-200); padding-bottom: 0.75rem;">
           <h3 class="card-title" id="mst-grp-modal-title" style="margin: 0;">Group Team Details</h3>
           <button type="button" onclick="document.getElementById('modal-group-details').classList.remove('active')"
             style="border: none; background: none; font-size: 22px; cursor: pointer;">&times;</button>
         </div>
         <div id="mst-grp-modal-body"></div>
         <div style="margin-top: 1rem; padding-top: 1rem; border-top: 1px solid var(--slate-200);">
-          <form id="form-mst-rename-group" onsubmit="event.preventDefault(); saveMasterGroupRename();" style="display: flex; gap: 10px; align-items: flex-end; flex-wrap: wrap;">
+          <form id="form-mst-rename-group" onsubmit="event.preventDefault(); saveMasterGroupRename();"
+            style="display: flex; gap: 10px; align-items: flex-end; flex-wrap: wrap;">
             <input type="hidden" id="mst-grp-edit-id" value="">
             <div style="flex: 1; min-width: 220px;">
               <label class="form-label">Edit Team Name (Permanent Team No cannot be changed)</label>
               <input type="text" id="mst-grp-edit-name" class="form-input" required minlength="2">
             </div>
             <button type="submit" class="btn btn-primary btn-sm">💾 Update Team Name</button>
-            <button type="button" onclick="document.getElementById('modal-group-details').classList.remove('active')" class="btn btn-outline btn-sm">Close</button>
+            <button type="button" onclick="document.getElementById('modal-group-details').classList.remove('active')"
+              class="btn btn-outline btn-sm">Close</button>
           </form>
         </div>
       </div>
