@@ -6,11 +6,16 @@ from typing import Any, Dict, List, Optional
 from xml.sax.saxutils import escape
 
 from reportlab.lib import colors
-from reportlab.lib.enums import TA_CENTER
+from reportlab.lib.enums import TA_CENTER, TA_RIGHT
 from reportlab.lib.pagesizes import A4, landscape
 from reportlab.lib.styles import ParagraphStyle, getSampleStyleSheet
 from reportlab.lib.units import mm
-from reportlab.platypus import HRFlowable, Image, Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle
+from reportlab.platypus import Flowable, HRFlowable, Image, Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle
+
+try:
+    import uharfbuzz as _hb
+except ImportError:
+    _hb = None
 
 from .config import STATIC_DIR
 from .scoring import get_college_leaderboard, get_student_leaderboard
@@ -77,8 +82,199 @@ def _get_festival_header_info(conn: sqlite3.Connection) -> Dict[str, str]:
     }
 
 
-def _cell_paragraph(text: Any, style: ParagraphStyle) -> Paragraph:
-    safe_text = escape(str(text if text is not None else "-")).replace("\n", "<br/>")
+FONTS_DIR = STATIC_DIR / "fonts"
+_HB_FONT_CACHE: Dict[bool, Any] = {}
+
+
+def _get_hb_font(is_bold: bool):
+    """Loads and caches HarfBuzz Font + UPEM for Noto Sans Malayalam (Regular/Bold)."""
+    if _hb is None:
+        return None
+    if is_bold in _HB_FONT_CACHE:
+        return _HB_FONT_CACHE[is_bold]
+    font_name = "NotoSansMalayalam-Bold.ttf" if is_bold else "NotoSansMalayalam-Regular.ttf"
+    font_path = FONTS_DIR / font_name
+    if not font_path.exists():
+        font_path = FONTS_DIR / "NotoSansMalayalam-Regular.ttf"
+    if not font_path.exists():
+        _HB_FONT_CACHE[is_bold] = None
+        return None
+    blob = _hb.Blob.from_file_path(str(font_path))
+    face = _hb.Face(blob)
+    font = _hb.Font(face)
+    _HB_FONT_CACHE[is_bold] = (font, float(face.upem or 1000))
+    return _HB_FONT_CACHE[is_bold]
+
+
+def _needs_complex_shaping(text: str) -> bool:
+    """Returns True if text contains Malayalam or other non-Latin complex script codepoints."""
+    return any(0x0D00 <= ord(ch) <= 0x0D7F for ch in text)
+
+
+def _shape_line(hb_font, upem: float, text: str, font_size: float):
+    buf = _hb.Buffer()
+    buf.add_str(text)
+    buf.guess_segment_properties()
+    _hb.shape(hb_font, buf)
+    scale = font_size / upem
+    width = sum(pos.x_advance for pos in buf.glyph_positions) * scale
+    return buf.glyph_infos, buf.glyph_positions, width, scale
+
+
+_HB_DRAW_FUNCS = None
+
+
+def _get_hb_draw_funcs():
+    """Creates and caches HarfBuzz DrawFuncs that write glyph outlines into a ReportLab path."""
+    global _HB_DRAW_FUNCS
+    if _HB_DRAW_FUNCS is not None:
+        return _HB_DRAW_FUNCS
+
+    df = _hb.DrawFuncs()
+
+    def _move_to(x, y, st):
+        tx, ty = st["gx"] + x * st["sc"], st["gy"] + y * st["sc"]
+        st["path"].moveTo(tx, ty)
+        st["cx"], st["cy"] = tx, ty
+
+    def _line_to(x, y, st):
+        tx, ty = st["gx"] + x * st["sc"], st["gy"] + y * st["sc"]
+        st["path"].lineTo(tx, ty)
+        st["cx"], st["cy"] = tx, ty
+
+    def _quad_to(cx, cy, x, y, st):
+        qcx, qcy = st["gx"] + cx * st["sc"], st["gy"] + cy * st["sc"]
+        tx, ty = st["gx"] + x * st["sc"], st["gy"] + y * st["sc"]
+        px, py = st["cx"], st["cy"]
+        c1x = px + (2.0 / 3.0) * (qcx - px)
+        c1y = py + (2.0 / 3.0) * (qcy - py)
+        c2x = tx + (2.0 / 3.0) * (qcx - tx)
+        c2y = ty + (2.0 / 3.0) * (qcy - ty)
+        st["path"].curveTo(c1x, c1y, c2x, c2y, tx, ty)
+        st["cx"], st["cy"] = tx, ty
+
+    def _cubic_to(c1x, c1y, c2x, c2y, x, y, st):
+        tx, ty = st["gx"] + x * st["sc"], st["gy"] + y * st["sc"]
+        st["path"].curveTo(
+            st["gx"] + c1x * st["sc"], st["gy"] + c1y * st["sc"],
+            st["gx"] + c2x * st["sc"], st["gy"] + c2y * st["sc"],
+            tx, ty,
+        )
+        st["cx"], st["cy"] = tx, ty
+
+    def _close_path(st):
+        st["path"].close()
+
+    df.set_move_to_func(_move_to)
+    df.set_line_to_func(_line_to)
+    df.set_quadratic_to_func(_quad_to)
+    df.set_cubic_to_func(_cubic_to)
+    df.set_close_path_func(_close_path)
+    _HB_DRAW_FUNCS = df
+    return _HB_DRAW_FUNCS
+
+
+class ShapedTextFlowable(Flowable):
+    """ReportLab Flowable that shapes and renders Malayalam + mixed text via HarfBuzz vector paths."""
+
+    def __init__(self, text: str, style: ParagraphStyle):
+        super().__init__()
+        self.raw_text = text
+        self.style = style
+        is_bold = "bold" in (style.fontName or "").lower()
+        loaded = _get_hb_font(is_bold)
+        self.hb_font, self.upem = loaded if loaded else (None, 1000.0)
+        self.avail_width = 0.0
+        self.wrapped_lines: List[Any] = []
+        self.width = 0.0
+        self.height = style.leading
+
+    def wrap(self, availWidth: float, availHeight: float):
+        self.avail_width = max(availWidth, 20.0)
+        if self.hb_font is None:
+            self.width = self.avail_width
+            self.height = self.style.leading
+            return self.width, self.height
+
+        font_size = self.style.fontSize
+        lines_out = []
+        max_w = 0.0
+
+        for raw_line in self.raw_text.split("\n"):
+            line = raw_line.strip()
+            if not line:
+                lines_out.append(([], [], 0.0, font_size / self.upem))
+                continue
+
+            words = line.split(" ")
+            current = words[0]
+            for w in words[1:]:
+                candidate = f"{current} {w}"
+                _, _, cand_w, _ = _shape_line(self.hb_font, self.upem, candidate, font_size)
+                if cand_w <= self.avail_width:
+                    current = candidate
+                else:
+                    infos, poss, lw, sc = _shape_line(self.hb_font, self.upem, current, font_size)
+                    lines_out.append((infos, poss, lw, sc))
+                    max_w = max(max_w, lw)
+                    current = w
+
+            infos, poss, lw, sc = _shape_line(self.hb_font, self.upem, current, font_size)
+            lines_out.append((infos, poss, lw, sc))
+            max_w = max(max_w, lw)
+
+        self.wrapped_lines = lines_out
+        space_after = getattr(self.style, "spaceAfter", 0) or 0
+        self.width = self.avail_width
+        self.height = max(1, len(lines_out)) * self.style.leading + space_after
+        return self.width, self.height
+
+    def draw(self):
+        if self.hb_font is None or not self.wrapped_lines:
+            return
+        canv = self.canv
+        canv.saveState()
+        canv.setFillColor(self.style.textColor)
+
+        font_size = self.style.fontSize
+        leading = self.style.leading
+        space_after = getattr(self.style, "spaceAfter", 0) or 0
+        # Top baseline inside line box
+        top_y = self.height - space_after
+
+        for idx, (infos, poss, line_w, scale) in enumerate(self.wrapped_lines):
+            if not infos:
+                continue
+            if self.style.alignment == TA_CENTER:
+                pen_x = (self.avail_width - line_w) / 2.0
+            elif self.style.alignment == TA_RIGHT:
+                pen_x = self.avail_width - line_w
+            else:
+                pen_x = 0.0
+
+            baseline_y = top_y - (idx + 1) * leading + (leading - font_size) * 0.35 + font_size * 0.15
+            path = canv.beginPath()
+            draw_funcs = _get_hb_draw_funcs()
+
+            for info, pos in zip(infos, poss):
+                gx = pen_x + pos.x_offset * scale
+                gy = baseline_y + pos.y_offset * scale
+                state = {"path": path, "gx": gx, "gy": gy, "sc": scale, "cx": gx, "cy": gy}
+                self.hb_font.draw_glyph(info.codepoint, draw_funcs, state)
+
+                pen_x += pos.x_advance * scale
+                baseline_y += pos.y_advance * scale
+
+            canv.drawPath(path, stroke=0, fill=1)
+
+        canv.restoreState()
+
+
+def _cell_paragraph(text: Any, style: ParagraphStyle):
+    raw_str = str(text if text is not None else "-")
+    if _needs_complex_shaping(raw_str) and _get_hb_font("bold" in (style.fontName or "").lower()) is not None:
+        return ShapedTextFlowable(raw_str, style)
+    safe_text = escape(raw_str).replace("\n", "<br/>")
     return Paragraph(safe_text, style)
 
 
