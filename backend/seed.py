@@ -202,24 +202,6 @@ def seed_database():
                 VALUES (?, ?, ?, ?, ?, ?);
             """, contacts)
 
-        # 7. Check if initial demo students need to be seeded (A101 through A106)
-        cursor.execute("SELECT COUNT(*) FROM students;")
-        if cursor.fetchone()[0] == 0:
-            sample_students = [
-                ("Mathew Jacob", "+91 98950 11111", "Male", 1, "mathew.jacob@example.com"),
-                ("Ann Mary George", "+91 98950 22222", "Female", 1, "ann.mary@example.com"),
-                ("Sebin Kurian", "+91 98950 33333", "Male", 2, "sebin.kurian@example.com"),
-                ("Riya Rose Varghese", "+91 98950 44444", "Female", 2, "riya.rose@example.com"),
-                ("Antony Joseph", "+91 98950 55555", "Male", 3, "antony.j@example.com"),
-                ("Teresa Sunny", "+91 98950 66666", "Female", 3, "teresa.s@example.com")
-            ]
-            for name, phone, gender, cid, email in sample_students:
-                reg_no = get_next_registration_number(conn)
-                cursor.execute("""
-                    INSERT INTO students (reg_no, name, phone, gender, college_id, email, status)
-                    VALUES (?, ?, ?, ?, ?, ?, 'active');
-                """, (reg_no, name, phone, gender, cid, email))
-
     conn.close()
     print("MELIORA Database seeded successfully.")
 

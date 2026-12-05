@@ -10,6 +10,7 @@ from .config import (
     STUDENT_REG_PREFIX,
     GROUP_TEAM_START,
     GROUP_TEAM_PREFIX,
+    PAYMENT_UPLOADS_DIR,
 )
 
 logger = logging.getLogger("meliora.database")
@@ -555,4 +556,61 @@ def log_audit(conn: sqlite3.Connection, user_type: str, user_id: Any, user_name:
     INSERT INTO audit_logs (user_type, user_id, user_name, action, target_entity, target_id, details, ip_address)
     VALUES (?, ?, ?, ?, ?, ?, ?, ?);
     """, (user_type, str(user_id) if user_id is not None else "", user_name, action, target_entity, str(target_id), details, ip_address))
+
+
+def reset_all_registrations_and_results(conn: sqlite3.Connection) -> Dict[str, int]:
+    """
+    Removes all registered students, individual/group registrations, payments, QR passes,
+    admissions, and published/draft results (returning the point table to 0).
+    Resets counters so the next student starts at A101 and the next group team starts at G01.
+    Must be called inside an active transaction (`with conn:`).
+    """
+    cursor = conn.cursor()
+    counts = {}
+    delete_order = [
+        "admission_records",
+        "results",
+        "qr_codes",
+        "group_members",
+        "group_registrations",
+        "individual_registrations",
+        "payment_records",
+        "student_edit_history",
+        "students",
+    ]
+    for tbl in delete_order:
+        cursor.execute(f"DELETE FROM {tbl};")
+        counts[tbl] = cursor.rowcount if cursor.rowcount >= 0 else 0
+
+    cursor.execute("DELETE FROM user_sessions WHERE user_type = 'student';")
+    counts["student_sessions"] = cursor.rowcount if cursor.rowcount >= 0 else 0
+
+    student_reset_val = STUDENT_REG_START - 1
+    group_reset_val = GROUP_TEAM_START - 1
+    cursor.execute(
+        "UPDATE registration_sequences SET current_value = ? WHERE sequence_name = 'student_reg';",
+        (student_reset_val,),
+    )
+    cursor.execute(
+        "UPDATE registration_counters SET current_value = ? WHERE counter_name = 'student_reg';",
+        (student_reset_val,),
+    )
+    cursor.execute(
+        "UPDATE registration_sequences SET current_value = ? WHERE sequence_name = 'group_team';",
+        (group_reset_val,),
+    )
+    cursor.execute(
+        "UPDATE registration_counters SET current_value = ? WHERE counter_name = 'group_team';",
+        (group_reset_val,),
+    )
+
+    if PAYMENT_UPLOADS_DIR.exists():
+        for fpath in PAYMENT_UPLOADS_DIR.iterdir():
+            if fpath.is_file():
+                try:
+                    fpath.unlink()
+                except OSError:
+                    pass
+
+    return counts
 

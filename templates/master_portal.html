@@ -338,6 +338,10 @@
                 style="justify-content: flex-start;">
                 ⚙️ Adjust Scoring Points &amp; Recalculate
               </button>
+              <button type="button" onclick="confirmResetAllRegistrations()" class="btn btn-outline"
+                style="justify-content: flex-start; color: var(--crimson-primary); border-color: #fecaca; background: #fef2f2;">
+                🗑️ Delete All Students, Group Items &amp; Reset Point Table
+              </button>
             </div>
           </div>
 
@@ -407,7 +411,11 @@
                   Full registry of participants. Registration numbers are permanent and never reused.
                 </p>
               </div>
-              <button onclick="loadMasterStudents()" class="btn btn-outline btn-sm">🔄 Refresh List</button>
+              <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+                <button type="button" onclick="confirmResetAllRegistrations()" class="btn btn-outline btn-sm"
+                  style="color: var(--crimson-primary); border-color: #fecaca;">🗑️ Delete All &amp; Reset to A101</button>
+                <button onclick="loadMasterStudents()" class="btn btn-outline btn-sm">🔄 Refresh List</button>
+              </div>
             </div>
 
             <div style="display: flex; gap: 10px; margin-bottom: 1.25rem; flex-wrap: wrap; align-items: center;">
@@ -713,7 +721,11 @@
                   Register Number.
                 </p>
               </div>
-              <button onclick="loadMasterGroups()" class="btn btn-outline btn-sm">🔄 Refresh Teams</button>
+              <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+                <button type="button" onclick="confirmResetAllRegistrations()" class="btn btn-outline btn-sm"
+                  style="color: var(--crimson-primary); border-color: #fecaca;">🗑️ Delete All &amp; Reset to G01</button>
+                <button onclick="loadMasterGroups()" class="btn btn-outline btn-sm">🔄 Refresh Teams</button>
+              </div>
             </div>
 
             <div style="display: flex; gap: 10px; margin-bottom: 1.25rem; flex-wrap: wrap; align-items: center;">
@@ -2016,7 +2028,7 @@
 
   <script src="/static/js/api.js?v=2041"></script>
   <script src="/static/js/roster.js?v=2042"></script>
-  <script src="/static/js/master.js?v=2047"></script>
+  <script src="/static/js/master.js?v=2048"></script>
 </body>
 
 </html>

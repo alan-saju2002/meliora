@@ -2187,4 +2187,27 @@ async function saveMasterGroupRename() {
   }
 }
 
+function confirmResetAllRegistrations() {
+  Meliora.confirm(
+    "Delete All Students, Group Items & Reset Results",
+    "This will permanently delete ALL registered students, ALL individual and group registrations, ALL payment proofs, and ALL published/draft results. The college & student point tables will return to 0, and registration numbers will reset so the next student starts at A101 and the next group team starts at G01.",
+    async () => {
+      try {
+        const resp = await Meliora.post("/api/master/reset-all-registrations", {});
+        Meliora.toast(resp.message || "All registrations and results reset successfully.", "success");
+        loadMasterDashboard();
+        loadMasterStudents();
+        loadMasterGroups();
+        loadMasterPayments();
+        loadMasterLeaderboard();
+        loadMasterEvents();
+      } catch (err) {
+        Meliora.toast(err.message, "error");
+      }
+    },
+    true,
+    "Delete All & Reset"
+  );
+}
+
 

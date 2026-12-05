@@ -66,45 +66,63 @@ function showDashboardView() {
 }
 
 // Login form
-function setupLoginForm() {
-  const form = document.getElementById("student-login-form");
+async function performStudentLogin(targetTab = "tab-home") {
   const errBox = document.getElementById("login-error");
   const btn = document.getElementById("login-submit-btn");
+  const resBtn = document.getElementById("login-results-btn");
+  const name = document.getElementById("login-name").value.trim();
+  const collegeId = document.getElementById("login-college-id").value;
+  const regNo = document.getElementById("login-reg-no").value.trim();
+
+  if (!name || !collegeId || !regNo) {
+    errBox.innerText = "Please enter Student Name, College, and Registration Number.";
+    errBox.style.display = "block";
+    return;
+  }
+
+  errBox.style.display = "none";
+  if (btn) { btn.disabled = true; btn.innerText = "Signing in..."; }
+  if (resBtn) { resBtn.disabled = true; }
+
+  try {
+    const resp = await Meliora.post("/api/student/login", {
+      name: name,
+      college_id: parseInt(collegeId),
+      reg_no: regNo
+    });
+    Meliora.setToken(resp.session_token);
+    Meliora.setUser(resp.student);
+    currentStudent = resp.student;
+    showDashboardView();
+    Meliora.toast(resp.message, "success");
+    await loadInitialData();
+    if (targetTab && targetTab !== "tab-home") {
+      switchTab(targetTab);
+    }
+  } catch (err) {
+    errBox.innerText = err.message;
+    errBox.style.display = "block";
+    if (btn) { btn.disabled = false; btn.innerText = "Sign In to Dashboard →"; }
+    if (resBtn) { resBtn.disabled = false; }
+  }
+}
+
+function submitStudentLoginForResults() {
+  performStudentLogin("tab-my-results");
+}
+
+function setupLoginForm() {
+  const form = document.getElementById("student-login-form");
 
   form.onsubmit = async (e) => {
     e.preventDefault();
-    errBox.style.display = "none";
-    btn.disabled = true;
-    btn.innerText = "Signing in...";
-
-    const name = document.getElementById("login-name").value.trim();
-    const collegeId = document.getElementById("login-college-id").value;
-    const regNo = document.getElementById("login-reg-no").value.trim();
-
-    try {
-      const resp = await Meliora.post("/api/student/login", {
-        name: name,
-        college_id: parseInt(collegeId),
-        reg_no: regNo
-      });
-      Meliora.setToken(resp.session_token);
-      Meliora.setUser(resp.student);
-      currentStudent = resp.student;
-      showDashboardView();
-      Meliora.toast(resp.message, "success");
-      await loadInitialData();
-    } catch (err) {
-      errBox.innerText = err.message;
-      errBox.style.display = "block";
-      btn.disabled = false;
-      btn.innerText = "Sign In to Dashboard →";
-    }
+    await performStudentLogin("tab-home");
   };
 
   document.getElementById("logout-btn").onclick = async () => {
     try {
       await Meliora.post("/api/student/logout", {});
-    } catch (e) {}
+    } catch (e) { }
     Meliora.clearToken();
     window.location.reload();
   };
@@ -574,10 +592,10 @@ function renderMyIndividualItems(items) {
         </span>
       </td>
       <td>
-        ${item.admission_time 
-          ? `<span class="badge badge-admitted">Admitted (${Meliora.formatDateTimeDDMMYYYY(item.admission_time)})</span>` 
-          : `<span class="badge badge-open">Pass Ready</span>`
-        }
+        ${item.admission_time
+      ? `<span class="badge badge-admitted">Admitted (${Meliora.formatDateTimeDDMMYYYY(item.admission_time)})</span>`
+      : `<span class="badge badge-open">Pass Ready</span>`
+    }
       </td>
       <td>
         <button onclick="viewQrPass('${escapeHtml(item.registration_code || '')}', '${escapeHtml(item.event_name)}', '${escapeHtml(item.venue)}', '${Meliora.formatDateDDMMYYYY(item.event_date)} ${item.event_time}', '${escapeHtml(currentStudent.name)} (${escapeHtml(currentStudent.reg_no)})')" class="btn btn-outline btn-sm">
@@ -624,10 +642,10 @@ function renderMyGroupItems(items) {
           </span>
         </td>
         <td>
-          ${item.admission_time 
-            ? `<span class="badge badge-admitted">Admitted</span>` 
-            : `<span class="badge badge-open">Pass Ready</span>`
-          }
+          ${item.admission_time
+        ? `<span class="badge badge-admitted">Admitted</span>`
+        : `<span class="badge badge-open">Pass Ready</span>`
+      }
         </td>
         <td>
           <button onclick="viewQrPass('${escapeHtml(teamCode)}', '${escapeHtml(item.event_name)}', '${escapeHtml(item.venue)}', '${Meliora.formatDateDDMMYYYY(item.event_date)} ${item.event_time}', 'Team: ${escapeHtml(item.team_name)} (${escapeHtml(teamCode)})', '${escapeHtml(memberRegNos)}', true)" class="btn btn-outline btn-sm">

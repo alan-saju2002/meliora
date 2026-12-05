@@ -149,9 +149,20 @@
               Sign In to Dashboard →
             </button>
 
-            <div style="text-align: center; margin-top: 1.25rem; font-size: 0.85rem; color: var(--slate-600);">
+            <button type="button" id="login-results-btn" onclick="submitStudentLoginForResults()" class="btn btn-gold"
+              style="width: 100%; padding: 0.72rem; margin-top: 0.65rem;">
+              🏅 Sign In &amp; View My Results
+            </button>
+
+            <div style="text-align: center; margin-top: 1.15rem; font-size: 0.85rem; color: var(--slate-600);">
               Not registered yet? <a href="/register" style="color: var(--navy-secondary); font-weight: 700;">Register
                 as New Student</a>
+              <div style="margin-top: 0.45rem;">
+                <a href="/api/public/results/pdf" target="_blank"
+                  style="color: var(--gold-dark); font-weight: 700; text-decoration: none;">
+                  📄 Download Overall Published Results PDF
+                </a>
+              </div>
             </div>
           </form>
         </div>
@@ -246,6 +257,9 @@
               <button onclick="switchTab('tab-my-items')" class="btn btn-outline" style="justify-content: flex-start;">
                 🎫 View My Event Admission Passes
               </button>
+              <button onclick="switchTab('tab-my-results')" class="btn btn-gold" style="justify-content: flex-start;">
+                🏅 View My Competition Results
+              </button>
             </div>
           </div>
 
@@ -290,7 +304,8 @@
           <div class="card-header">
             <div>
               <h3 class="card-title">🎨 Arts Fest — Choose Category</h3>
-              <p style="font-size: 0.85rem; color: var(--slate-600);">Select Single Item or Group Item to view events and register.</p>
+              <p style="font-size: 0.85rem; color: var(--slate-600);">Select Single Item or Group Item to view events
+                and register.</p>
             </div>
           </div>
           <div class="grid-2" style="gap: 1rem;">
@@ -299,7 +314,8 @@
               <div>
                 <span class="badge badge-open" style="margin-bottom: 0.5rem;">Max 2 Individual Items</span>
                 <h4 style="font-size: 1.25rem; color: var(--navy-primary); margin-bottom: 0.35rem;">🎤 Single Item</h4>
-                <p style="font-size: 0.84rem; color: var(--slate-600);">Individual performing &amp; fine arts competitions (₹30 per item).</p>
+                <p style="font-size: 0.84rem; color: var(--slate-600);">Individual performing &amp; fine arts
+                  competitions (₹30 per item).</p>
               </div>
               <div style="display: flex; justify-content: flex-end;">
                 <span class="btn btn-primary btn-sm">Open Single Items →</span>
@@ -310,7 +326,8 @@
               <div>
                 <span class="badge badge-1st" style="margin-bottom: 0.5rem;">Max 2 Group Items • 1 Team/College</span>
                 <h4 style="font-size: 1.25rem; color: var(--navy-primary); margin-bottom: 0.35rem;">👥 Group Item</h4>
-                <p style="font-size: 0.84rem; color: var(--slate-600);">Team cultural competitions with permanent Team No (₹100 per team).</p>
+                <p style="font-size: 0.84rem; color: var(--slate-600);">Team cultural competitions with permanent Team
+                  No (₹100 per team).</p>
               </div>
               <div style="display: flex; justify-content: flex-end;">
                 <span class="btn btn-gold btn-sm">Open Group Items →</span>
@@ -323,10 +340,12 @@
         <div id="student-arts-single-view" class="card" style="display: none;">
           <div class="card-header" style="flex-wrap: wrap; gap: 10px;">
             <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
-              <button type="button" onclick="switchStudentArtsView('choice')" class="btn btn-outline btn-sm">← Back to Arts Fest</button>
+              <button type="button" onclick="switchStudentArtsView('choice')" class="btn btn-outline btn-sm">← Back to
+                Arts Fest</button>
               <div>
                 <h3 class="card-title">🎨 Arts Fest — Single Items</h3>
-                <p id="arts-ind-tab-subtitle" style="font-size: 0.85rem; color: var(--slate-600);">Schedule &amp; Venue •
+                <p id="arts-ind-tab-subtitle" style="font-size: 0.85rem; color: var(--slate-600);">Schedule &amp; Venue
+                  •
                   Registration Fee: ₹30 per item</p>
               </div>
             </div>
@@ -341,10 +360,12 @@
         <div id="student-arts-group-view" class="card" style="display: none;">
           <div class="card-header" style="flex-wrap: wrap; gap: 10px;">
             <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
-              <button type="button" onclick="switchStudentArtsView('choice')" class="btn btn-outline btn-sm">← Back to Arts Fest</button>
+              <button type="button" onclick="switchStudentArtsView('choice')" class="btn btn-outline btn-sm">← Back to
+                Arts Fest</button>
               <div>
                 <h3 class="card-title">👥 Arts Fest — Group Items</h3>
-                <p id="arts-grp-tab-subtitle" style="font-size: 0.85rem; color: var(--slate-600);">Schedule &amp; Venue •
+                <p id="arts-grp-tab-subtitle" style="font-size: 0.85rem; color: var(--slate-600);">Schedule &amp; Venue
+                  •
                   Registration Fee: ₹100 per team</p>
               </div>
             </div>
@@ -638,7 +659,7 @@
   </main>
 
   <script src="/static/js/api.js?v=2040"></script>
-  <script src="/static/js/student.js?v=2049"></script>
+  <script src="/static/js/student.js?v=2050"></script>
 </body>
 
 </html>

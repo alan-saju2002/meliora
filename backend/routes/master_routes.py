@@ -12,7 +12,7 @@ from ..config import (
     ALLOWED_EXTENSIONS, MAX_FILE_SIZE, PAYMENT_QR_UPLOADS_DIR, LIMITS,
     DB_PATH, IS_PERSISTENT_STORAGE
 )
-from ..database import get_db_connection, log_audit
+from ..database import get_db_connection, log_audit, reset_all_registrations_and_results
 from ..auth import hash_password, require_master
 from ..validation import detect_image_format
 from ..scoring import (
@@ -2396,6 +2396,43 @@ async def master_edit_group_details(request: web.Request):
         return web.json_response({
             "success": True,
             "message": f"Team {team['registration_code']} updated successfully.",
+        })
+    finally:
+        conn.close()
+
+
+@master_routes.post("/api/master/reset-all-registrations")
+async def master_reset_all_registrations(request: web.Request):
+    """
+    Single Master action to delete all registered students, individual/group event registrations,
+    payments, passes, admissions, and published/draft results (resetting leaderboard points to 0),
+    and reset counters so the next student starts at A101 and next group team starts at G01.
+    """
+    master = await require_master(request)
+    conn = get_db_connection()
+    try:
+        with conn:
+            counts = reset_all_registrations_and_results(conn)
+            log_audit(
+                conn,
+                user_type="master",
+                user_id=master["id"],
+                user_name=master["full_name"],
+                action="MASTER_FULL_REGISTRATION_RESET",
+                target_entity="system",
+                target_id="all_registrations_and_results",
+                details=(
+                    f"Deleted {counts.get('students', 0)} students, "
+                    f"{counts.get('individual_registrations', 0)} individual regs, "
+                    f"{counts.get('group_registrations', 0)} group teams, "
+                    f"{counts.get('results', 0)} results. Point table reset to 0. Next student: A101, Next group: G01."
+                ),
+                ip_address=request.remote or "",
+            )
+        return web.json_response({
+            "success": True,
+            "message": "All students, group registrations, and results removed. Point table is back to 0 and next student starts from A101.",
+            "deleted_counts": counts,
         })
     finally:
         conn.close()
