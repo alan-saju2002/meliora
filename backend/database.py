@@ -585,6 +585,22 @@ def reset_all_registrations_and_results(conn: sqlite3.Connection) -> Dict[str, i
     cursor.execute("DELETE FROM user_sessions WHERE user_type = 'student';")
     counts["student_sessions"] = cursor.rowcount if cursor.rowcount >= 0 else 0
 
+    cursor.execute("""
+        DELETE FROM audit_logs WHERE action IN (
+            'INDIVIDUAL_EVENT_REGISTRATION',
+            'GROUP_EVENT_REGISTRATION',
+            'RESULTS_PUBLISHED',
+            'STUDENT_DELETED',
+            'STUDENT_DETAILS_EDITED',
+            'STUDENT_LOGIN',
+            'STUDENT_REGISTRATION',
+            'TEST_PAYMENT_REVERSAL',
+            'ADMISSION_RECORDED',
+            'PAYMENT_REVERSED'
+        );
+    """)
+    counts["cleared_audit_logs"] = cursor.rowcount if cursor.rowcount >= 0 else 0
+
     student_reset_val = STUDENT_REG_START - 1
     group_reset_val = GROUP_TEAM_START - 1
     cursor.execute(
