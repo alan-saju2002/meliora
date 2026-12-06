@@ -1968,16 +1968,25 @@ async function loadMasterLeaderboard() {
   }
 }
 
-// 11. PRINTABLE 8-PER-SHEET PDF & GROUP MANAGEMENT
+function _readMasterRowsPerSheet(inputId, fallback = 8) {
+  let perPage = parseInt(document.getElementById(inputId)?.value || String(fallback), 10);
+  if (isNaN(perPage) || perPage < 1) perPage = 1;
+  if (perPage > 30) perPage = 30;
+  return perPage;
+}
+
+// 11. PRINTABLE SHEET PDF & GROUP MANAGEMENT
 function downloadMasterStudentSheetsPdf() {
   const collegeSel = document.getElementById("mst-student-college-filter");
   const searchInput = document.getElementById("mst-student-search-input");
   const collegeId = collegeSel ? collegeSel.value : "";
   const search = searchInput ? searchInput.value.trim() : "";
+  const perPage = _readMasterRowsPerSheet("mst-student-rows-per-sheet", 8);
 
   const params = new URLSearchParams();
   if (collegeId) params.set("college_id", collegeId);
   if (search) params.set("search", search);
+  params.set("per_page", String(perPage));
 
   const qStr = params.toString();
   const url = `/api/master/students/college-sheets/pdf${qStr ? `?${qStr}` : ""}`;
@@ -2081,11 +2090,13 @@ function downloadMasterGroupSheetsPdf() {
   const collegeId = document.getElementById("mst-group-college-filter")?.value || "";
   const eventId = document.getElementById("mst-group-event-filter")?.value || "";
   const search = (document.getElementById("mst-group-search-input")?.value || "").trim();
+  const perPage = _readMasterRowsPerSheet("mst-group-rows-per-sheet", 8);
 
   const params = new URLSearchParams();
   if (collegeId) params.set("college_id", collegeId);
   if (eventId) params.set("event_id", eventId);
   if (search) params.set("search", search);
+  params.set("per_page", String(perPage));
 
   const qStr = params.toString();
   const url = `/api/master/groups/sheets/pdf${qStr ? `?${qStr}` : ""}`;

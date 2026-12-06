@@ -2158,10 +2158,15 @@ def _attach_group_team_members(cursor: sqlite3.Cursor, teams: list):
 
 @master_routes.get("/api/master/students/college-sheets/pdf")
 async def master_college_student_sheets_pdf(request: web.Request):
-    """Downloads an 8-students-per-sheet PDF of registered students for a college (or all colleges)."""
+    """Downloads a customizable N-students-per-sheet PDF of registered students for a college (or all colleges)."""
     await require_master(request)
     college_id_raw = (request.query.get("college_id") or "").strip()
     search = (request.query.get("search") or "").strip()
+    per_page_raw = (request.query.get("per_page") or "8").strip()
+    try:
+        per_page = max(1, min(30, int(per_page_raw)))
+    except ValueError:
+        per_page = 8
     college_id = int(college_id_raw) if college_id_raw else None
 
     conn = get_db_connection()
@@ -2173,7 +2178,9 @@ async def master_college_student_sheets_pdf(request: web.Request):
                 return web.json_response({"error": "College not found."}, status=404)
             filename = f"meliora_{col['code']}_student_sheets.pdf"
 
-        pdf_bytes = generate_college_student_sheets_pdf(conn, college_id=college_id, search=search)
+        pdf_bytes = generate_college_student_sheets_pdf(
+            conn, college_id=college_id, search=search, per_page=per_page
+        )
         return web.Response(
             body=pdf_bytes,
             content_type="application/pdf",
@@ -2311,11 +2318,16 @@ async def master_search_groups(request: web.Request):
 
 @master_routes.get("/api/master/groups/sheets/pdf")
 async def master_group_team_sheets_pdf(request: web.Request):
-    """Downloads an 8-teams-per-sheet PDF of registered group teams."""
+    """Downloads a customizable N-teams-per-sheet PDF of registered group teams."""
     await require_master(request)
     college_id_raw = (request.query.get("college_id") or "").strip()
     event_id_raw = (request.query.get("event_id") or "").strip()
     search = (request.query.get("search") or "").strip()
+    per_page_raw = (request.query.get("per_page") or "8").strip()
+    try:
+        per_page = max(1, min(30, int(per_page_raw)))
+    except ValueError:
+        per_page = 8
 
     college_id = int(college_id_raw) if college_id_raw else None
     event_id = int(event_id_raw) if event_id_raw else None
@@ -2333,6 +2345,7 @@ async def master_group_team_sheets_pdf(request: web.Request):
             college_id=college_id,
             event_id=event_id,
             search=search,
+            per_page=per_page,
         )
         return web.Response(
             body=pdf_bytes,

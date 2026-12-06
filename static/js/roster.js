@@ -118,11 +118,18 @@ const MelioraRoster = {
             </div>
           </div>
 
-          <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+          <div style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center;">
             <a href="/api/admin/events/${eventId}/export?token=${encodeURIComponent(Meliora.getToken())}" target="_blank" class="btn btn-outline btn-sm">
               📥 Download CSV
             </a>
-            <button type="button" onclick="Meliora.downloadPdf('/api/admin/events/${eventId}/participants/pdf', 'Meliora_${this._esc(ev.event_code)}_Registered_Students.pdf')" class="btn btn-gold btn-sm">
+            ${containerId.startsWith("mst") ? `
+              <label style="display: inline-flex; align-items: center; gap: 5px; font-size: 0.8rem; font-weight: 600; color: var(--slate-700);">
+                Rows/Sheet:
+                <input type="number" id="${this._esc(containerId)}-rows-per-sheet" class="form-input" value="8" min="1" max="50"
+                  placeholder="All" style="width: 66px; padding: 0.3rem 0.45rem;">
+              </label>
+            ` : ""}
+            <button type="button" onclick="MelioraRoster.downloadParticipantsPdf('${this._esc(containerId)}', ${eventId}, '${this._esc(ev.event_code)}')" class="btn btn-gold btn-sm">
               📄 Download PDF
             </button>
           </div>
@@ -139,6 +146,19 @@ const MelioraRoster = {
     `;
 
     this._renderCollegeBlocks(containerId);
+  },
+
+  downloadParticipantsPdf(containerId, eventId, eventCode) {
+    const inp = document.getElementById(`${containerId}-rows-per-sheet`);
+    let url = `/api/admin/events/${eventId}/participants/pdf`;
+    if (inp && inp.value.trim() !== "") {
+      let n = parseInt(inp.value.trim(), 10);
+      if (!isNaN(n) && n >= 1) {
+        if (n > 50) n = 50;
+        url += `?per_page=${n}`;
+      }
+    }
+    Meliora.downloadPdf(url, `Meliora_${eventCode}_Registered_Students.pdf`);
   },
 
   _renderCollegeBlocks(containerId) {

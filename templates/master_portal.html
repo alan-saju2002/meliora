@@ -426,8 +426,13 @@
                 <option value="">All Colleges</option>
               </select>
               <button onclick="loadMasterStudents()" class="btn btn-primary btn-sm">Filter</button>
+              <label style="display: inline-flex; align-items: center; gap: 6px; font-size: 0.82rem; font-weight: 600; color: var(--slate-700);">
+                Rows/Sheet:
+                <input type="number" id="mst-student-rows-per-sheet" class="form-input" value="8" min="1" max="30"
+                  style="width: 70px; padding: 0.35rem 0.5rem;">
+              </label>
               <button type="button" onclick="downloadMasterStudentSheetsPdf()" class="btn btn-gold btn-sm">
-                📄 Download 8/Page College Sheet PDF
+                📄 Download College Sheet PDF
               </button>
             </div>
 
@@ -743,8 +748,13 @@
                 <option value="all">All Statuses</option>
               </select>
               <button onclick="loadMasterGroups()" class="btn btn-primary btn-sm">Filter</button>
+              <label style="display: inline-flex; align-items: center; gap: 6px; font-size: 0.82rem; font-weight: 600; color: var(--slate-700);">
+                Rows/Sheet:
+                <input type="number" id="mst-group-rows-per-sheet" class="form-input" value="8" min="1" max="30"
+                  style="width: 70px; padding: 0.35rem 0.5rem;">
+              </label>
               <button type="button" onclick="downloadMasterGroupSheetsPdf()" class="btn btn-gold btn-sm">
-                📄 Download 8/Page Group Sheet PDF
+                📄 Download Group Sheet PDF
               </button>
             </div>
 
@@ -2120,8 +2130,8 @@
   </main>
 
   <script src="/static/js/api.js?v=2041"></script>
-  <script src="/static/js/roster.js?v=2042"></script>
-  <script src="/static/js/master.js?v=2050"></script>
+  <script src="/static/js/roster.js?v=2043"></script>
+  <script src="/static/js/master.js?v=2051"></script>
 </body>
 
 </html>

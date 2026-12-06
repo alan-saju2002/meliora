@@ -789,8 +789,9 @@ def generate_event_participants_pdf(
     conn: sqlite3.Connection,
     event_id: int,
     college_id: Optional[int] = None,
+    rows_per_sheet: Optional[int] = None,
 ) -> bytes:
-    """Generates a college-grouped registered participants PDF for a specific event (optionally scoped to one college)."""
+    """Generates a college-grouped registered participants PDF for a specific event (optionally paginated to N rows per sheet)."""
     cursor = conn.cursor()
     ev = cursor.execute("SELECT * FROM events WHERE id = ?;", (event_id,)).fetchone()
     if not ev:
@@ -892,9 +893,46 @@ def generate_event_participants_pdf(
             )
         col_widths = [46, 20, 30, 34, 72, 20, 30]
 
+    title = f"Registered Students — {ev['name']} ({ev['event_code']})"
+    if rows_per_sheet is not None:
+        per_sheet = max(1, min(50, int(rows_per_sheet)))
+        if not rows:
+            return build_pdf_table_document(
+                conn,
+                title=title,
+                headers=headers,
+                rows=[],
+                col_widths=col_widths,
+                landscape_mode=True,
+                meta_lines=meta_lines,
+            )
+        total_sheets = (len(rows) + per_sheet - 1) // per_sheet
+        sections = []
+        for s_idx in range(total_sheets):
+            chunk = rows[s_idx * per_sheet : (s_idx + 1) * per_sheet]
+            sections.append(
+                {
+                    "title": title,
+                    "headers": headers,
+                    "rows": chunk,
+                    "col_widths": col_widths,
+                    "meta_lines": [
+                        *meta_lines,
+                        f"Sheet {s_idx + 1} of {total_sheets} | Rows per Sheet: {per_sheet} | Total Registered: {len(rows)}",
+                    ],
+                }
+            )
+        return build_pdf_sections_document(
+            conn,
+            doc_title=title,
+            sections=sections,
+            landscape_mode=True,
+            compact_header=True,
+        )
+
     return build_pdf_table_document(
         conn,
-        title=f"Registered Students — {ev['name']} ({ev['event_code']})",
+        title=title,
         headers=headers,
         rows=rows,
         col_widths=col_widths,
@@ -914,9 +952,21 @@ def _build_8_per_sheet_pdf(
     per_page: int = 8,
 ) -> bytes:
     """
-    Renders printable A4 Portrait sheets with at most 8 entries per page and large permanent codes.
+    Renders printable A4 Portrait sheets with customizable entries per page and large permanent codes.
     Each college section starts on a fresh page so sheets can be handed out directly per college.
     """
+    per_page = max(1, min(30, int(per_page or 8)))
+    if per_page <= 8:
+        row_h_mm = min(34.0, 216.0 / float(per_page))
+    else:
+        row_h_mm = max(10.0, 220.0 / float(per_page))
+
+    code_font_sz = max(10.5, min(23.0, row_h_mm * 0.85))
+    code_leading = code_font_sz + 3.0
+    col3_fs = 7.4 if per_page >= 12 else 9.0
+    col4_fs = 7.0 if per_page >= 12 else 8.3
+    cell_pad_v = 1.5 if per_page >= 12 else 3
+
     fest = _get_festival_header_info(conn)
     buffer = io.BytesIO()
     pagesize = A4
@@ -968,8 +1018,8 @@ def _build_8_per_sheet_pdf(
         "MelioraSheetSlCell",
         parent=styles["Normal"],
         fontName="Helvetica-Bold",
-        fontSize=10,
-        leading=12,
+        fontSize=9.5 if per_page <= 10 else 8.0,
+        leading=11.5,
         textColor=TEXT_MUTED,
         alignment=TA_CENTER,
     )
@@ -977,8 +1027,8 @@ def _build_8_per_sheet_pdf(
         "MelioraSheetBigCode",
         parent=styles["Normal"],
         fontName="Helvetica-Bold",
-        fontSize=23,
-        leading=26,
+        fontSize=code_font_sz,
+        leading=code_leading,
         textColor=NAVY_PRIMARY,
         alignment=TA_CENTER,
     )
@@ -986,16 +1036,16 @@ def _build_8_per_sheet_pdf(
         "MelioraSheetCol3",
         parent=styles["Normal"],
         fontName="Helvetica-Bold",
-        fontSize=9,
-        leading=11,
+        fontSize=col3_fs,
+        leading=col3_fs + 1.8,
         textColor=TEXT_DARK,
     )
     col4_style = ParagraphStyle(
         "MelioraSheetCol4",
         parent=styles["Normal"],
         fontName="Helvetica",
-        fontSize=8.3,
-        leading=10.3,
+        fontSize=col4_fs,
+        leading=col4_fs + 1.6,
         textColor=TEXT_DARK,
     )
     footer_style = ParagraphStyle(
@@ -1086,7 +1136,7 @@ def _build_8_per_sheet_pdf(
                     ]
                 )
 
-            row_heights = [8.5 * mm] + [27.0 * mm] * len(chunk)
+            row_heights = [8.5 * mm] + [row_h_mm * mm] * len(chunk)
             sheet_tbl = Table(table_rows, colWidths=col_widths, rowHeights=row_heights, repeatRows=1)
             sheet_tbl.setStyle(
                 TableStyle(
@@ -1098,8 +1148,8 @@ def _build_8_per_sheet_pdf(
                         ("ROWBACKGROUNDS", (2, 1), (-1, -1), [colors.Color(1, 1, 1, alpha=0.15), colors.Color(0.945, 0.961, 0.980, alpha=0.45)]),
                         ("GRID", (0, 0), (-1, -1), 0.7, SLATE_BORDER),
                         ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
-                        ("TOPPADDING", (0, 0), (-1, -1), 3),
-                        ("BOTTOMPADDING", (0, 0), (-1, -1), 3),
+                        ("TOPPADDING", (0, 0), (-1, -1), cell_pad_v),
+                        ("BOTTOMPADDING", (0, 0), (-1, -1), cell_pad_v),
                         ("LEFTPADDING", (0, 0), (-1, -1), 5),
                         ("RIGHTPADDING", (0, 0), (-1, -1), 5),
                     ]
@@ -1109,7 +1159,7 @@ def _build_8_per_sheet_pdf(
             elements.append(Spacer(1, 2.5 * mm))
             elements.append(
                 _cell_paragraph(
-                    f"Generated on {generated_stamp} • {section['college_title']} • Sheet {sheet_idx + 1}/{total_sheets} (Max 8 per sheet)",
+                    f"Generated on {generated_stamp} • {section['college_title']} • Sheet {sheet_idx + 1}/{total_sheets} (Max {per_page} per sheet)",
                     footer_style,
                 )
             )
@@ -1126,9 +1176,10 @@ def generate_college_student_sheets_pdf(
     conn: sqlite3.Connection,
     college_id: Optional[int] = None,
     search: str = "",
+    per_page: int = 8,
 ) -> bytes:
     """
-    Generates an 8-students-per-sheet printable PDF for a college (or all colleges),
+    Generates a customizable N-students-per-sheet printable PDF for a college (or all colleges),
     featuring big permanent register numbers (A101...) and registered event names.
     """
     cursor = conn.cursor()
@@ -1206,15 +1257,16 @@ def generate_college_student_sheets_pdf(
             }
         )
 
+    per_page = max(1, min(30, int(per_page or 8)))
     return _build_8_per_sheet_pdf(
         conn,
-        doc_title="Student Registration Sheets (8 Per Sheet)",
+        doc_title=f"Student Registration Sheets ({per_page} Per Sheet)",
         sheet_heading="Student Event Registration Sheet",
         code_col_header="Register No",
         col3_header="Student Name & Contact",
         col4_header="Registered Events",
         college_sections=college_sections,
-        per_page=8,
+        per_page=per_page,
     )
 
 
@@ -1223,9 +1275,10 @@ def generate_group_team_sheets_pdf(
     college_id: Optional[int] = None,
     event_id: Optional[int] = None,
     search: str = "",
+    per_page: int = 8,
 ) -> bytes:
     """
-    Generates an 8-teams-per-sheet printable PDF for group event registrations,
+    Generates a customizable N-teams-per-sheet printable PDF for group event registrations,
     featuring big permanent team numbers (G01...), event names, and member register numbers.
     """
     cursor = conn.cursor()
@@ -1300,15 +1353,16 @@ def generate_group_team_sheets_pdf(
             }
         )
 
+    per_page = max(1, min(30, int(per_page or 8)))
     return _build_8_per_sheet_pdf(
         conn,
-        doc_title="Group Event Team Sheets (8 Per Sheet)",
+        doc_title=f"Group Event Team Sheets ({per_page} Per Sheet)",
         sheet_heading="Group Event Team Sheet",
         code_col_header="Team No",
         col3_header="Event Name & Team",
         col4_header="Team Members (Reg No)",
         college_sections=list(grouped.values()),
-        per_page=8,
+        per_page=per_page,
     )
 
 

@@ -689,17 +689,26 @@ async def export_event_participants(request: web.Request):
 
 @admin_routes.get("/api/admin/events/{event_id}/participants/pdf")
 async def export_event_participants_pdf(request: web.Request):
-    """Downloads college-grouped registered students for an event as PDF (College-scoped for Admin, full for Master)."""
+    """Downloads college-grouped registered students for an event as PDF (optionally N rows per sheet)."""
     admin = await require_admin(request)
     scoped_cid = admin.get("college_id") if admin.get("user_type") == "admin" else None
     event_id = int(request.match_info["event_id"])
+    per_page_raw = (request.query.get("per_page") or "").strip()
+    rows_per_sheet = None
+    if per_page_raw:
+        try:
+            rows_per_sheet = max(1, min(50, int(per_page_raw)))
+        except ValueError:
+            rows_per_sheet = None
 
     conn = get_db_connection()
     try:
         ev = conn.execute("SELECT event_code FROM events WHERE id = ?;", (event_id,)).fetchone()
         if not ev:
             return web.json_response({"error": "Event not found."}, status=404)
-        pdf_bytes = generate_event_participants_pdf(conn, event_id, college_id=scoped_cid)
+        pdf_bytes = generate_event_participants_pdf(
+            conn, event_id, college_id=scoped_cid, rows_per_sheet=rows_per_sheet
+        )
         return web.Response(
             body=pdf_bytes,
             content_type="application/pdf",
