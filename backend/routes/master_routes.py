@@ -1744,7 +1744,7 @@ async def master_save_event_results(request: web.Request):
                 grade = alloc.get("grade", "None")
                 pos = alloc.get("position", "None")
 
-                points = compute_points_for_result(grade, pos, scoring_config)
+                points = compute_points_for_result(grade, pos, scoring_config, registration_type=reg_type)
 
                 # Check if existing result record
                 cursor.execute("""
@@ -1803,6 +1803,9 @@ async def master_update_scoring(request: web.Request):
     first_pts = float(data.get("first_prize_points", 10))
     second_pts = float(data.get("second_prize_points", 6))
     third_pts = float(data.get("third_prize_points", 4))
+    grp_first_pts = float(data.get("group_first_prize_points", first_pts))
+    grp_second_pts = float(data.get("group_second_prize_points", second_pts))
+    grp_third_pts = float(data.get("group_third_prize_points", third_pts))
     grade_a_pts = float(data.get("grade_a_points", 5))
     grade_b_pts = float(data.get("grade_b_points", 3))
     grade_c_pts = float(data.get("grade_c_points", 1))
@@ -1816,10 +1819,16 @@ async def master_update_scoring(request: web.Request):
             cursor.execute("""
                 UPDATE scoring_configurations 
                 SET first_prize_points = ?, second_prize_points = ?, third_prize_points = ?,
+                    group_first_prize_points = ?, group_second_prize_points = ?, group_third_prize_points = ?,
                     grade_a_points = ?, grade_b_points = ?, grade_c_points = ?, grade_d_points = ?,
                     cumulative_grade_points = ?, updated_by = ?, updated_at = CURRENT_TIMESTAMP
                 WHERE config_key = 'default';
-            """, (first_pts, second_pts, third_pts, grade_a_pts, grade_b_pts, grade_c_pts, grade_d_pts, cumulative, master["full_name"]))
+            """, (
+                first_pts, second_pts, third_pts,
+                grp_first_pts, grp_second_pts, grp_third_pts,
+                grade_a_pts, grade_b_pts, grade_c_pts, grade_d_pts,
+                cumulative, master["full_name"],
+            ))
 
             # Recalculate stored points for all results
             recalculate_all_result_points(conn)
@@ -1827,7 +1836,12 @@ async def master_update_scoring(request: web.Request):
             log_audit(
                 conn, user_type="master", user_id=master["id"], user_name=master["full_name"],
                 action="SCORING_CONFIG_UPDATED", target_entity="scoring_configurations", target_id="default",
-                details=f"Prizes: 1st={first_pts}, 2nd={second_pts}, 3rd={third_pts}. Cumulative={bool(cumulative)}. All leaderboards recalculated."
+                details=(
+                    f"Single(1st={first_pts}, 2nd={second_pts}, 3rd={third_pts}) | "
+                    f"Group(1st={grp_first_pts}, 2nd={grp_second_pts}, 3rd={grp_third_pts}) | "
+                    f"Grades(A={grade_a_pts}, B={grade_b_pts}, C={grade_c_pts}, D={grade_d_pts}) | "
+                    f"Cumulative={bool(cumulative)}. All leaderboards recalculated."
+                )
             )
 
         return web.json_response({

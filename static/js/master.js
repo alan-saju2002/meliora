@@ -1443,6 +1443,9 @@ async function loadScoringConfig() {
     document.getElementById("pts-first").value = cfg.first_prize_points;
     document.getElementById("pts-second").value = cfg.second_prize_points;
     document.getElementById("pts-third").value = cfg.third_prize_points;
+    document.getElementById("pts-group-first").value = cfg.group_first_prize_points ?? cfg.first_prize_points;
+    document.getElementById("pts-group-second").value = cfg.group_second_prize_points ?? cfg.second_prize_points;
+    document.getElementById("pts-group-third").value = cfg.group_third_prize_points ?? cfg.third_prize_points;
     document.getElementById("pts-grade-a").value = cfg.grade_a_points;
     document.getElementById("pts-grade-b").value = cfg.grade_b_points;
     document.getElementById("pts-grade-c").value = cfg.grade_c_points;
@@ -1461,6 +1464,9 @@ function setupScoringForm() {
       first_prize_points: parseFloat(document.getElementById("pts-first").value),
       second_prize_points: parseFloat(document.getElementById("pts-second").value),
       third_prize_points: parseFloat(document.getElementById("pts-third").value),
+      group_first_prize_points: parseFloat(document.getElementById("pts-group-first").value),
+      group_second_prize_points: parseFloat(document.getElementById("pts-group-second").value),
+      group_third_prize_points: parseFloat(document.getElementById("pts-group-third").value),
       grade_a_points: parseFloat(document.getElementById("pts-grade-a").value),
       grade_b_points: parseFloat(document.getElementById("pts-grade-b").value),
       grade_c_points: parseFloat(document.getElementById("pts-grade-c").value),
@@ -1471,6 +1477,7 @@ function setupScoringForm() {
     try {
       const resp = await Meliora.post("/api/master/scoring", payload);
       Meliora.toast(resp.message, "success");
+      loadMasterLeaderboard();
     } catch (err) {
       Meliora.toast(err.message, "error");
     }

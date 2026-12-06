@@ -4,6 +4,7 @@ from .database import get_db_connection
 
 def get_active_scoring_config(conn: sqlite3.Connection) -> Dict[str, Any]:
     """Retrieves current active scoring configuration from database."""
+    from .config import DEFAULT_SCORING
     cursor = conn.cursor()
     cursor.execute("""
         SELECT * FROM scoring_configurations 
@@ -11,63 +12,67 @@ def get_active_scoring_config(conn: sqlite3.Connection) -> Dict[str, Any]:
     """)
     row = cursor.fetchone()
     if not row:
-        from .config import DEFAULT_SCORING
-        return DEFAULT_SCORING
-    return dict(row)
+        return dict(DEFAULT_SCORING)
+    cfg = dict(row)
+    for k, default_v in DEFAULT_SCORING.items():
+        if cfg.get(k) is None:
+            cfg[k] = default_v
+    return cfg
 
-def compute_points_for_result(grade: str, position: str, config: Dict[str, Any]) -> float:
+def compute_points_for_result(
+    grade: str,
+    position: str,
+    config: Dict[str, Any],
+    registration_type: str = "individual",
+) -> float:
     """
-    Computes total points for a result based on scoring configuration.
+    Computes total points for a result based on separate single-item, group-item, and grade scoring configuration.
     If cumulative_grade_points is False:
-       points = prize points (if prize awarded) OR grade points (if no prize awarded, or only prize points count).
-       Prompt requirement: "Default to prize points for college ranking unless the master enables additional grade points."
+       points = prize points (if prize awarded) OR grade points (if no prize awarded).
     If cumulative_grade_points is True:
        points = prize points + grade points.
     """
-    first_pts = float(config.get("first_prize_points", 10))
-    second_pts = float(config.get("second_prize_points", 6))
-    third_pts = float(config.get("third_prize_points", 4))
+    is_group = (registration_type or "").lower() == "group"
+    if is_group:
+        first_pts = float(config.get("group_first_prize_points", config.get("first_prize_points", 15)))
+        second_pts = float(config.get("group_second_prize_points", config.get("second_prize_points", 10)))
+        third_pts = float(config.get("group_third_prize_points", config.get("third_prize_points", 5)))
+    else:
+        first_pts = float(config.get("first_prize_points", 10))
+        second_pts = float(config.get("second_prize_points", 6))
+        third_pts = float(config.get("third_prize_points", 4))
+
     grade_a_pts = float(config.get("grade_a_points", 5))
     grade_b_pts = float(config.get("grade_b_points", 3))
     grade_c_pts = float(config.get("grade_c_points", 1))
     grade_d_pts = float(config.get("grade_d_points", 0))
     cumulative = bool(config.get("cumulative_grade_points", False))
 
-    prize_points = 0.0
-    if position == "First":
-        prize_points = first_pts
-    elif position == "Second":
-        prize_points = second_pts
-    elif position == "Third":
-        prize_points = third_pts
-
-    grade_points = 0.0
-    if grade == "A":
-        grade_points = grade_a_pts
-    elif grade == "B":
-        grade_points = grade_b_pts
-    elif grade == "C":
-        grade_points = grade_c_pts
-    elif grade == "D":
-        grade_points = grade_d_pts
+    prize_map = {"First": first_pts, "Second": second_pts, "Third": third_pts}
+    grade_map = {"A": grade_a_pts, "B": grade_b_pts, "C": grade_c_pts, "D": grade_d_pts}
+    prize_points = prize_map.get(position, 0.0)
+    grade_points = grade_map.get(grade, 0.0)
 
     if cumulative:
         return prize_points + grade_points
-    else:
-        # Default behavior: Prize points take priority; if no prize, award grade points or prize only
-        return prize_points if prize_points > 0 else grade_points
+    return prize_points if prize_points > 0 else grade_points
 
 def recalculate_all_result_points(conn: sqlite3.Connection):
     """
-    Recalculates points stored on all published results whenever scoring configuration changes.
+    Recalculates points stored on all published and draft results whenever scoring configuration changes.
     """
     config = get_active_scoring_config(conn)
     cursor = conn.cursor()
-    cursor.execute("SELECT id, grade, position FROM results;")
+    cursor.execute("SELECT id, grade, position, registration_type FROM results;")
     results = cursor.fetchall()
 
     for r in results:
-        pts = compute_points_for_result(r["grade"], r["position"], config)
+        pts = compute_points_for_result(
+            r["grade"],
+            r["position"],
+            config,
+            registration_type=r["registration_type"] or "individual",
+        )
         cursor.execute("UPDATE results SET points = ? WHERE id = ?;", (pts, r["id"]))
 
 def get_college_leaderboard(conn: Optional[sqlite3.Connection] = None) -> List[Dict[str, Any]]:

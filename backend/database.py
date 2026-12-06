@@ -339,6 +339,9 @@ def init_db():
             first_prize_points REAL NOT NULL,
             second_prize_points REAL NOT NULL,
             third_prize_points REAL NOT NULL,
+            group_first_prize_points REAL NOT NULL DEFAULT 15,
+            group_second_prize_points REAL NOT NULL DEFAULT 10,
+            group_third_prize_points REAL NOT NULL DEFAULT 5,
             grade_a_points REAL NOT NULL,
             grade_b_points REAL NOT NULL,
             grade_c_points REAL NOT NULL,
@@ -348,6 +351,20 @@ def init_db():
             updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
         );
         """)
+        cursor.execute("PRAGMA table_info(scoring_configurations);")
+        sc_cols = {r[1] for r in cursor.fetchall()}
+        for col_name, src_col, default_val in [
+            ("group_first_prize_points", "first_prize_points", DEFAULT_SCORING["group_first_prize_points"]),
+            ("group_second_prize_points", "second_prize_points", DEFAULT_SCORING["group_second_prize_points"]),
+            ("group_third_prize_points", "third_prize_points", DEFAULT_SCORING["group_third_prize_points"]),
+        ]:
+            if col_name not in sc_cols:
+                cursor.execute(
+                    f"ALTER TABLE scoring_configurations ADD COLUMN {col_name} REAL NOT NULL DEFAULT {float(default_val)};"
+                )
+                cursor.execute(
+                    f"UPDATE scoring_configurations SET {col_name} = {src_col} WHERE {col_name} = {float(default_val)};"
+                )
 
         # 16. Support Contacts
         cursor.execute("""
@@ -484,13 +501,17 @@ def init_db():
         cursor.execute("""
         INSERT OR IGNORE INTO scoring_configurations 
         (config_key, first_prize_points, second_prize_points, third_prize_points, 
+         group_first_prize_points, group_second_prize_points, group_third_prize_points,
          grade_a_points, grade_b_points, grade_c_points, grade_d_points, 
          cumulative_grade_points, updated_by)
-        VALUES ('default', ?, ?, ?, ?, ?, ?, ?, ?, 'system');
+        VALUES ('default', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'system');
         """, (
             DEFAULT_SCORING["first_prize_points"],
             DEFAULT_SCORING["second_prize_points"],
             DEFAULT_SCORING["third_prize_points"],
+            DEFAULT_SCORING["group_first_prize_points"],
+            DEFAULT_SCORING["group_second_prize_points"],
+            DEFAULT_SCORING["group_third_prize_points"],
             DEFAULT_SCORING["grade_a_points"],
             DEFAULT_SCORING["grade_b_points"],
             DEFAULT_SCORING["grade_c_points"],

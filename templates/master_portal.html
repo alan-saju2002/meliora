@@ -1297,56 +1297,89 @@
             </div>
           </div>
 
-          <form id="scoring-config-form" style="max-width: 650px;">
-            <h4 style="font-size: 1rem; color: var(--navy-primary); margin-bottom: 10px;">Prize Points</h4>
-            <div class="grid-3" style="margin-bottom: 1.5rem;">
-              <div class="form-group">
-                <label class="form-label">First Prize Points *</label>
-                <input type="number" step="0.5" id="pts-first" class="form-input" required>
-              </div>
-              <div class="form-group">
-                <label class="form-label">Second Prize Points *</label>
-                <input type="number" step="0.5" id="pts-second" class="form-input" required>
-              </div>
-              <div class="form-group">
-                <label class="form-label">Third Prize Points *</label>
-                <input type="number" step="0.5" id="pts-third" class="form-input" required>
-              </div>
-            </div>
-
-            <h4 style="font-size: 1rem; color: var(--navy-primary); margin-bottom: 10px;">Grade Points</h4>
-            <div class="grid-4" style="margin-bottom: 1.5rem;">
-              <div class="form-group">
-                <label class="form-label">Grade A Points</label>
-                <input type="number" step="0.5" id="pts-grade-a" class="form-input" required>
-              </div>
-              <div class="form-group">
-                <label class="form-label">Grade B Points</label>
-                <input type="number" step="0.5" id="pts-grade-b" class="form-input" required>
-              </div>
-              <div class="form-group">
-                <label class="form-label">Grade C Points</label>
-                <input type="number" step="0.5" id="pts-grade-c" class="form-input" required>
-              </div>
-              <div class="form-group">
-                <label class="form-label">Grade D Points</label>
-                <input type="number" step="0.5" id="pts-grade-d" class="form-input" required>
-              </div>
-            </div>
-
-            <div class="form-group"
-              style="background: var(--slate-50); border: 1px solid var(--slate-200); border-radius: 8px; padding: 1rem; margin-bottom: 1.5rem;">
-              <label style="display: flex; align-items: flex-start; gap: 10px; cursor: pointer;">
-                <input type="checkbox" id="pts-cumulative" style="margin-top: 4px;">
-                <div>
-                  <strong>Cumulative Grade Points Mode</strong>
-                  <div style="font-size: 0.8rem; color: var(--slate-600); margin-top: 2px;">
-                    When checked: Total points = Prize points + Grade points.<br>
-                    When unchecked (Default): College ranking is based on Prize Points. If no prize is won, grade points
-                    apply.
-                  </div>
+          <form id="scoring-config-form" style="max-width: 780px;">
+            <!-- 1. Single Item Prize Points -->
+            <div style="background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 10px; padding: 1.15rem; margin-bottom: 1.25rem;">
+              <h4 style="font-size: 1rem; color: var(--navy-primary); margin-bottom: 4px;">🎯 Single Item Scoring (Individual Events)</h4>
+              <p style="font-size: 0.8rem; color: var(--slate-600); margin-bottom: 12px;">
+                Points awarded for First, Second, and Third prize in Individual / Single items.
+              </p>
+              <div class="grid-3">
+                <div class="form-group" style="margin-bottom: 0;">
+                  <label class="form-label">First Prize Points *</label>
+                  <input type="number" step="0.5" id="pts-first" class="form-input" required>
                 </div>
-              </label>
+                <div class="form-group" style="margin-bottom: 0;">
+                  <label class="form-label">Second Prize Points *</label>
+                  <input type="number" step="0.5" id="pts-second" class="form-input" required>
+                </div>
+                <div class="form-group" style="margin-bottom: 0;">
+                  <label class="form-label">Third Prize Points *</label>
+                  <input type="number" step="0.5" id="pts-third" class="form-input" required>
+                </div>
+              </div>
+            </div>
+
+            <!-- 2. Group Item Prize Points -->
+            <div style="background: #fffbeb; border: 1px solid #fde68a; border-radius: 10px; padding: 1.15rem; margin-bottom: 1.25rem;">
+              <h4 style="font-size: 1rem; color: #92400e; margin-bottom: 4px;">👥 Group Item Scoring (Team Events)</h4>
+              <p style="font-size: 0.8rem; color: var(--slate-600); margin-bottom: 12px;">
+                Points awarded for First, Second, and Third prize in Group / Team events.
+              </p>
+              <div class="grid-3">
+                <div class="form-group" style="margin-bottom: 0;">
+                  <label class="form-label">Group First Prize Points *</label>
+                  <input type="number" step="0.5" id="pts-group-first" class="form-input" required>
+                </div>
+                <div class="form-group" style="margin-bottom: 0;">
+                  <label class="form-label">Group Second Prize Points *</label>
+                  <input type="number" step="0.5" id="pts-group-second" class="form-input" required>
+                </div>
+                <div class="form-group" style="margin-bottom: 0;">
+                  <label class="form-label">Group Third Prize Points *</label>
+                  <input type="number" step="0.5" id="pts-group-third" class="form-input" required>
+                </div>
+              </div>
+            </div>
+
+            <!-- 3. Grade Points -->
+            <div style="background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 10px; padding: 1.15rem; margin-bottom: 1.25rem;">
+              <h4 style="font-size: 1rem; color: #14532d; margin-bottom: 4px;">🏅 Grade Points</h4>
+              <p style="font-size: 0.8rem; color: var(--slate-600); margin-bottom: 12px;">
+                Points awarded for grades A, B, C, and D across competition items.
+              </p>
+              <div class="grid-4" style="margin-bottom: 1rem;">
+                <div class="form-group" style="margin-bottom: 0;">
+                  <label class="form-label">Grade A Points</label>
+                  <input type="number" step="0.5" id="pts-grade-a" class="form-input" required>
+                </div>
+                <div class="form-group" style="margin-bottom: 0;">
+                  <label class="form-label">Grade B Points</label>
+                  <input type="number" step="0.5" id="pts-grade-b" class="form-input" required>
+                </div>
+                <div class="form-group" style="margin-bottom: 0;">
+                  <label class="form-label">Grade C Points</label>
+                  <input type="number" step="0.5" id="pts-grade-c" class="form-input" required>
+                </div>
+                <div class="form-group" style="margin-bottom: 0;">
+                  <label class="form-label">Grade D Points</label>
+                  <input type="number" step="0.5" id="pts-grade-d" class="form-input" required>
+                </div>
+              </div>
+
+              <div class="form-group"
+                style="background: #ffffff; border: 1px solid #bbf7d0; border-radius: 8px; padding: 0.85rem; margin-bottom: 0;">
+                <label style="display: flex; align-items: flex-start; gap: 10px; cursor: pointer;">
+                  <input type="checkbox" id="pts-cumulative" style="margin-top: 4px;">
+                  <div>
+                    <strong>Cumulative Grade Points Mode</strong>
+                    <div style="font-size: 0.8rem; color: var(--slate-600); margin-top: 2px;">
+                      When checked: Total points = Prize points + Grade points.<br>
+                      When unchecked (Default): Prize points apply first; if no prize is won, grade points apply.
+                    </div>
+                  </div>
+                </label>
+              </div>
             </div>
 
             <button type="submit" id="btn-save-scoring" class="btn btn-gold">
@@ -2028,7 +2061,7 @@
 
   <script src="/static/js/api.js?v=2041"></script>
   <script src="/static/js/roster.js?v=2042"></script>
-  <script src="/static/js/master.js?v=2048"></script>
+  <script src="/static/js/master.js?v=2049"></script>
 </body>
 
 </html>
