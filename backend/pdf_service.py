@@ -300,18 +300,20 @@ def build_pdf_sections_document(
     doc_title: str,
     sections: List[Dict[str, Any]],
     landscape_mode: bool = True,
+    compact_header: bool = False,
 ) -> bytes:
     """Renders a styled PDF report with one or more independent titled table sections (one section starting per fresh page)."""
     fest = _get_festival_header_info(conn)
     buffer = io.BytesIO()
     pagesize = landscape(A4) if landscape_mode else A4
+    top_bot_margin = (7 * mm) if compact_header else (12 * mm)
     doc = SimpleDocTemplate(
         buffer,
         pagesize=pagesize,
         leftMargin=12 * mm,
         rightMargin=12 * mm,
-        topMargin=12 * mm,
-        bottomMargin=12 * mm,
+        topMargin=top_bot_margin,
+        bottomMargin=top_bot_margin,
         title=doc_title,
     )
 
@@ -394,29 +396,30 @@ def build_pdf_sections_document(
             elements.append(PageBreak())
 
         if logo_path.exists():
-            logo_img = Image(str(logo_path), width=13 * mm, height=13 * mm)
+            logo_sz = (9 * mm) if compact_header else (13 * mm)
+            logo_img = Image(str(logo_path), width=logo_sz, height=logo_sz)
             logo_img.hAlign = "CENTER"
             elements.append(logo_img)
-            elements.append(Spacer(1, 1.5 * mm))
+            elements.append(Spacer(1, (0.8 * mm) if compact_header else (1.5 * mm)))
 
         elements.append(_cell_paragraph("CSM INTER-EPARCHIAL", eparchial_style))
 
         if kalolsavam_path.exists():
             # Preserve exact 1171:681 aspect ratio for the colorful Malayalam Kalolsavam lettering
-            kal_h = 20 * mm if len(sections) > 1 else 22 * mm
+            kal_h = (13 * mm) if compact_header else ((20 * mm) if len(sections) > 1 else (22 * mm))
             kal_w = kal_h * (1171.0 / 681.0)
             kal_img = Image(str(kalolsavam_path), width=kal_w, height=kal_h)
             kal_img.hAlign = "CENTER"
             elements.append(kal_img)
-            elements.append(Spacer(1, 1.5 * mm))
+            elements.append(Spacer(1, (1 * mm) if compact_header else (1.5 * mm)))
 
         elements.extend(
             [
                 _cell_paragraph(fest["festival_name"], meliora_title_style),
                 _cell_paragraph(fest["festival_subtitle"], subtitle_style),
-                Spacer(1, 1.5 * mm),
+                Spacer(1, (1 * mm) if compact_header else (1.5 * mm)),
                 HRFlowable(width="45%", thickness=1.2, color=GOLD_ACCENT, hAlign="CENTER"),
-                Spacer(1, 3 * mm),
+                Spacer(1, (2 * mm) if compact_header else (3 * mm)),
                 _cell_paragraph(sec["title"], report_title_style),
             ]
         )
@@ -424,17 +427,19 @@ def build_pdf_sections_document(
         if meta_lines:
             for line in meta_lines:
                 elements.append(_cell_paragraph(line, meta_style))
-        elements.append(Spacer(1, 3 * mm))
+        elements.append(Spacer(1, (2 * mm) if compact_header else (3 * mm)))
 
         headers = sec["headers"]
         rows = sec["rows"]
         col_widths = sec.get("col_widths")
         if not rows:
-            elements.append(_cell_paragraph("No records available to display.", body_cell_style))
+            elements.append(_cell_paragraph(sec.get("empty_message", "No records available to display."), body_cell_style))
         else:
-            table_data = [[_cell_paragraph(h, header_cell_style) for h in headers]]
+            hdr_style_use = sec.get("header_style", header_cell_style)
+            cell_style_use = sec.get("body_style", body_cell_style)
+            table_data = [[_cell_paragraph(h, hdr_style_use) for h in headers]]
             for r in rows:
-                table_data.append([_cell_paragraph(cell, body_cell_style) for cell in r])
+                table_data.append([_cell_paragraph(cell, cell_style_use) for cell in r])
 
             if col_widths is None:
                 scaled_widths = [usable_width / len(headers)] * len(headers)
@@ -442,7 +447,8 @@ def build_pdf_sections_document(
                 scale = usable_width / sum(col_widths)
                 scaled_widths = [w * scale for w in col_widths]
 
-            table = Table(table_data, colWidths=scaled_widths, repeatRows=1)
+            row_heights = sec.get("row_heights")
+            table = Table(table_data, colWidths=scaled_widths, rowHeights=row_heights, repeatRows=1)
             table.setStyle(
                 TableStyle(
                     [
@@ -452,8 +458,8 @@ def build_pdf_sections_document(
                         ("ROWBACKGROUNDS", (0, 1), (-1, -1), [colors.Color(1, 1, 1, alpha=0.0), colors.Color(0.945, 0.961, 0.980, alpha=0.35)]),
                         ("GRID", (0, 0), (-1, -1), 0.5, SLATE_BORDER),
                         ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
-                        ("TOPPADDING", (0, 0), (-1, -1), 5),
-                        ("BOTTOMPADDING", (0, 0), (-1, -1), 5),
+                        ("TOPPADDING", (0, 0), (-1, -1), 3 if compact_header else 5),
+                        ("BOTTOMPADDING", (0, 0), (-1, -1), 3 if compact_header else 5),
                         ("LEFTPADDING", (0, 0), (-1, -1), 5),
                         ("RIGHTPADDING", (0, 0), (-1, -1), 5),
                     ]
@@ -461,9 +467,13 @@ def build_pdf_sections_document(
             )
             elements.append(table)
 
+        extra_flowables = sec.get("extra_flowables")
+        if extra_flowables:
+            elements.extend(extra_flowables)
+
         elements.extend(
             [
-                Spacer(1, 5 * mm),
+                Spacer(1, (3 * mm) if compact_header else (5 * mm)),
                 _cell_paragraph(f"Generated on {generated_stamp}", meta_style),
             ]
         )
@@ -1299,4 +1309,177 @@ def generate_group_team_sheets_pdf(
         col4_header="Team Members (Reg No)",
         college_sections=list(grouped.values()),
         per_page=8,
+    )
+
+
+def generate_event_sheet_pdf(
+    conn: sqlite3.Connection,
+    event_id: int,
+    num_columns: int = 3,
+    custom_labels: Optional[List[str]] = None,
+) -> bytes:
+    """
+    Generates an Event Judge/Evaluation Sheet PDF with the Event Result PDF outlook:
+    - Strictly 10 register/team numbers per page (blind list: registration numbers only)
+    - Customizable number of criteria columns between Register No and Total
+    - Total as the final column for every row
+    - Judge Name and Signature lines at the end of the PDF
+    """
+    cursor = conn.cursor()
+    ev = cursor.execute("SELECT * FROM events WHERE id = ?;", (event_id,)).fetchone()
+    if not ev:
+        raise ValueError(f"Event ID {event_id} not found.")
+
+    num_columns = max(1, min(12, int(num_columns or 3)))
+    parsed_labels = [lbl.strip() for lbl in (custom_labels or []) if lbl is not None]
+    default_prefix = "C" if num_columns > 7 else "Col "
+    criteria_headers = [
+        parsed_labels[i] if i < len(parsed_labels) and parsed_labels[i] else f"{default_prefix}{i + 1}"
+        for i in range(num_columns)
+    ]
+
+    is_ind = ev["item_type"] == "individual"
+    reg_col_header = "Register No" if is_ind else "Team No"
+    if is_ind:
+        rows_raw = cursor.execute(
+            """
+            SELECT s.reg_no as reg_code
+            FROM individual_registrations ir
+            JOIN students s ON ir.student_id = s.id
+            WHERE ir.event_id = ? AND ir.status = 'confirmed'
+            ORDER BY s.reg_no ASC;
+            """,
+            (event_id,),
+        ).fetchall()
+    else:
+        rows_raw = cursor.execute(
+            """
+            SELECT gr.registration_code as reg_code
+            FROM group_registrations gr
+            WHERE gr.event_id = ? AND gr.status = 'confirmed'
+            ORDER BY gr.registration_code ASC;
+            """,
+            (event_id,),
+        ).fetchall()
+
+    reg_codes = [r["reg_code"] for r in rows_raw]
+    headers = ["Sl", reg_col_header, *criteria_headers, "Total"]
+
+    usable_width = landscape(A4)[0] - (24 * mm)  # 273mm
+    sl_w = 12.0 * mm
+    reg_w = 34.0 * mm
+    total_w = 28.0 * mm
+    crit_w = (usable_width - sl_w - reg_w - total_w) / float(num_columns)
+    col_widths = [sl_w, reg_w, *([crit_w] * num_columns), total_w]
+
+    styles = getSampleStyleSheet()
+    centered_header_style = ParagraphStyle(
+        "MelioraSheetHeaderCentered",
+        parent=styles["Normal"],
+        fontName="Helvetica-Bold",
+        fontSize=8.5,
+        leading=10.5,
+        textColor=colors.white,
+        alignment=TA_CENTER,
+    )
+    reg_cell_style = ParagraphStyle(
+        "MelioraSheetRegCell",
+        parent=styles["Normal"],
+        fontName="Helvetica-Bold",
+        fontSize=10.5,
+        leading=12.5,
+        textColor=NAVY_PRIMARY,
+        alignment=TA_CENTER,
+    )
+    sign_label_style = ParagraphStyle(
+        "MelioraSheetSignLabel",
+        parent=styles["Normal"],
+        fontName="Helvetica-Bold",
+        fontSize=9.5,
+        leading=13,
+        textColor=NAVY_PRIMARY,
+    )
+
+    judge_sign_tbl = Table(
+        [
+            [
+                _cell_paragraph("Name of the Judge: ______________________________________________", sign_label_style),
+                _cell_paragraph("Signature: ____________________________________", sign_label_style),
+            ]
+        ],
+        colWidths=[usable_width * 0.56, usable_width * 0.44],
+        rowHeights=[11.5 * mm],
+    )
+    judge_sign_tbl.setStyle(
+        TableStyle(
+            [
+                ("BOX", (0, 0), (-1, -1), 0.9, GOLD_ACCENT),
+                ("BACKGROUND", (0, 0), (-1, -1), colors.Color(0.996, 0.988, 0.955, alpha=0.85)),
+                ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
+                ("LEFTPADDING", (0, 0), (-1, -1), 10),
+                ("RIGHTPADDING", (0, 0), (-1, -1), 10),
+            ]
+        )
+    )
+    judge_extra = [Spacer(1, 3 * mm), judge_sign_tbl]
+
+    base_title = f"Event Sheet — {ev['name']} ({ev['event_code']})"
+    base_meta = (
+        f"Category: {ev['fest_category'].upper()} ({ev['item_type'].upper()}) | "
+        f"Schedule: {format_date_ddmmyyyy(ev['event_date'])} at {ev['event_time']} | Venue: {ev['venue']}"
+    )
+
+    if not reg_codes:
+        return build_pdf_sections_document(
+            conn,
+            doc_title=base_title,
+            sections=[
+                {
+                    "title": base_title,
+                    "headers": headers,
+                    "rows": [],
+                    "col_widths": col_widths,
+                    "meta_lines": [f"{base_meta} | Total Registered: 0"],
+                    "empty_message": "No registered participants/teams for this event yet.",
+                    "extra_flowables": judge_extra,
+                }
+            ],
+            landscape_mode=True,
+            compact_header=True,
+        )
+
+    per_sheet = 10
+    total_sheets = (len(reg_codes) + per_sheet - 1) // per_sheet
+    sections: List[Dict[str, Any]] = []
+
+    for sheet_idx in range(total_sheets):
+        start_idx = sheet_idx * per_sheet
+        chunk = reg_codes[start_idx : start_idx + per_sheet]
+        rows = [
+            [str(start_idx + i + 1), code, *([""] * (num_columns + 1))]
+            for i, code in enumerate(chunk)
+        ]
+        is_last = (sheet_idx == total_sheets - 1)
+        sections.append(
+            {
+                "title": base_title,
+                "headers": headers,
+                "rows": rows,
+                "col_widths": col_widths,
+                "row_heights": [7.5 * mm] + [8.2 * mm] * len(chunk),
+                "header_style": centered_header_style,
+                "body_style": reg_cell_style,
+                "meta_lines": [
+                    f"{base_meta} | Sheet {sheet_idx + 1} of {total_sheets} | Registered: {len(reg_codes)}"
+                ],
+                "extra_flowables": judge_extra if is_last else None,
+            }
+        )
+
+    return build_pdf_sections_document(
+        conn,
+        doc_title=base_title,
+        sections=sections,
+        landscape_mode=True,
+        compact_header=True,
     )

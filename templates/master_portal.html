@@ -220,6 +220,7 @@
         <button class="tab-btn" data-tab="tab-mst-payments">💳 Payment Management</button>
         <button class="tab-btn" data-tab="tab-mst-admins">🏫 College Portal Users</button>
         <button class="tab-btn" data-tab="tab-mst-events">🎭 Events</button>
+        <button class="tab-btn" data-tab="tab-mst-event-sheets">📝 Event Sheets</button>
         <button class="tab-btn" data-tab="tab-mst-registrations">📋 Registrations</button>
         <button class="tab-btn" data-tab="tab-mst-results">🏅 Publish Results</button>
         <button class="tab-btn" data-tab="tab-mst-scoring">⚙️ Scoring Settings</button>
@@ -829,6 +830,65 @@
                   <tbody id="mst-group-search-results-body"></tbody>
                 </table>
               </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 4B: EVENT SHEETS (CUSTOMIZABLE JUDGE EVALUATION SHEETS) -->
+      <div id="tab-mst-event-sheets" class="tab-content">
+        <div class="card">
+          <div class="card-header" style="flex-wrap: wrap; gap: 10px;">
+            <div>
+              <h3 class="card-title">📝 Event Sheets (Judge Evaluation PDF)</h3>
+              <p style="color: var(--slate-600); font-size: 0.85rem;">
+                Generate printable sheets matching the Event Result PDF layout: displays only Register Numbers (10 per page), customizable scoring columns before Total, and Judge Name &amp; Signature at the end.
+              </p>
+            </div>
+          </div>
+
+          <div class="grid-3" style="margin-bottom: 1.25rem; align-items: end;">
+            <div class="form-group" style="margin-bottom: 0;">
+              <label class="form-label" for="mst-es-event-select">Select Competition Event *</label>
+              <select id="mst-es-event-select" class="form-select" onchange="updateEventSheetPreview()">
+                <option value="">-- Choose Event --</option>
+              </select>
+            </div>
+            <div class="form-group" style="margin-bottom: 0;">
+              <label class="form-label" for="mst-es-cols">Columns Between Reg No &amp; Total (1–12) *</label>
+              <input type="number" id="mst-es-cols" class="form-input" value="3" min="1" max="12"
+                oninput="updateEventSheetPreview()">
+            </div>
+            <div class="form-group" style="margin-bottom: 0;">
+              <label class="form-label" for="mst-es-labels">Optional Column Names (comma-separated)</label>
+              <input type="text" id="mst-es-labels" class="form-input"
+                placeholder="e.g. Expression, Rhythm, Stage Presence" oninput="updateEventSheetPreview()">
+            </div>
+          </div>
+
+          <div style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-bottom: 1.5rem;">
+            <button type="button" onclick="downloadMasterEventSheetPdf()" class="btn btn-gold">
+              📄 Download Event Sheet PDF (10/Sheet)
+            </button>
+            <span style="font-size: 0.82rem; color: var(--slate-600);">
+              Includes Event Result header, watermark, 10 register numbers per sheet, Total column, and Judge Name &amp; Signature at the end.
+            </span>
+          </div>
+
+          <!-- Live Layout Preview -->
+          <div style="background: var(--slate-50); border: 1px solid var(--slate-200); border-radius: 10px; padding: 1rem;">
+            <div style="font-size: 0.85rem; font-weight: 700; color: var(--navy-primary); margin-bottom: 0.65rem;" id="mst-es-preview-heading">
+              Sheet Column Layout Preview
+            </div>
+            <div class="table-responsive">
+              <table class="data-table" style="background: #ffffff; margin: 0;">
+                <thead id="mst-es-preview-head"></thead>
+                <tbody id="mst-es-preview-body"></tbody>
+              </table>
+            </div>
+            <div style="margin-top: 0.75rem; padding: 0.65rem 0.9rem; background: #fffbeb; border: 1px solid var(--gold-primary); border-radius: 6px; font-size: 0.82rem; color: var(--navy-primary); display: flex; justify-content: space-between; flex-wrap: wrap; gap: 10px;">
+              <span><strong>Name of the Judge:</strong> ____________________________</span>
+              <span><strong>Signature:</strong> ________________________</span>
             </div>
           </div>
         </div>
@@ -2061,7 +2121,7 @@
 
   <script src="/static/js/api.js?v=2041"></script>
   <script src="/static/js/roster.js?v=2042"></script>
-  <script src="/static/js/master.js?v=2049"></script>
+  <script src="/static/js/master.js?v=2050"></script>
 </body>
 
 </html>

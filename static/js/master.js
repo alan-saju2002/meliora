@@ -117,6 +117,7 @@ function switchMasterTab(tabId) {
     MelioraRoster.closeEventRosterPage("mst-events-list-view", "mst-event-roster-view");
     loadMasterEvents();
   }
+  if (tabId === "tab-mst-event-sheets") loadEventSheetsTab();
   if (tabId === "tab-mst-registrations") {
     MelioraRoster.closeEventRosterPage("mst-regs-list-view", "mst-regs-roster-view");
     loadMasterRegistrations();
@@ -2215,6 +2216,97 @@ function confirmResetAllRegistrations() {
     true,
     "Delete All & Reset"
   );
+}
+
+// 12. EVENT SHEETS (CUSTOMIZABLE JUDGE SHEETS - 10 PER PAGE)
+async function loadEventSheetsTab() {
+  const sel = document.getElementById("mst-es-event-select");
+  if (!sel) return;
+  try {
+    const data = await Meliora.get("/api/admin/events");
+    allEventsList = data.events || [];
+    const prev = sel.value;
+    sel.innerHTML = '<option value="">-- Choose Event --</option>' +
+      allEventsList.map(ev =>
+        `<option value="${ev.id}">${escapeMasterHtml(ev.name)} (${escapeMasterHtml(ev.event_code)}) - ${escapeMasterHtml(ev.fest_category.toUpperCase())} (${escapeMasterHtml(ev.item_type.toUpperCase())})</option>`
+      ).join("");
+    if (prev) sel.value = prev;
+  } catch (err) {
+    Meliora.toast(err.message || "Failed to load events.", "error");
+  }
+  updateEventSheetPreview();
+}
+
+function updateEventSheetPreview() {
+  const headEl = document.getElementById("mst-es-preview-head");
+  const bodyEl = document.getElementById("mst-es-preview-body");
+  const headingEl = document.getElementById("mst-es-preview-heading");
+  const sel = document.getElementById("mst-es-event-select");
+  if (!headEl || !bodyEl) return;
+
+  let cols = parseInt(document.getElementById("mst-es-cols")?.value || "3", 10);
+  if (isNaN(cols) || cols < 1) cols = 1;
+  if (cols > 12) cols = 12;
+
+  const rawLabels = (document.getElementById("mst-es-labels")?.value || "")
+    .split(",")
+    .map(s => s.trim());
+  const defaultPrefix = cols > 7 ? "C" : "Col ";
+  const customHeaders = [];
+  for (let i = 0; i < cols; i++) {
+    customHeaders.push(rawLabels[i] ? rawLabels[i] : `${defaultPrefix}${i + 1}`);
+  }
+
+  const ev = allEventsList.find(e => String(e.id) === String(sel ? sel.value : ""));
+  const isGroup = ev && ev.item_type === "group";
+  const regHeader = isGroup ? "Team No" : "Register No";
+  const sampleCode = isGroup ? "G01" : "A101";
+
+  if (headingEl) {
+    headingEl.innerText = ev
+      ? `Sheet Column Layout Preview — ${ev.name} (${ev.event_code}) • 10 ${regHeader}s per page`
+      : `Sheet Column Layout Preview (${cols} customizable columns between Register No and Total)`;
+  }
+
+  headEl.innerHTML = `
+    <tr>
+      <th style="width: 55px; text-align: center;">Sl</th>
+      <th style="width: 130px; text-align: center;">${regHeader}</th>
+      ${customHeaders.map(h => `<th style="text-align: center;">${escapeMasterHtml(h)}</th>`).join("")}
+      <th style="width: 110px; text-align: center;">Total</th>
+    </tr>
+  `;
+
+  bodyEl.innerHTML = [1, 2].map(i => `
+    <tr>
+      <td style="text-align: center; color: var(--slate-600);">${i}</td>
+      <td style="text-align: center; font-weight: 800; color: var(--navy-primary); font-family: monospace;">${isGroup ? `G0${i}` : `A10${i}`}</td>
+      ${customHeaders.map(() => `<td style="color: var(--slate-400); text-align: center;">—</td>`).join("")}
+      <td style="color: var(--slate-400); text-align: center;">—</td>
+    </tr>
+  `).join("");
+}
+
+function downloadMasterEventSheetPdf() {
+  const sel = document.getElementById("mst-es-event-select");
+  const eventId = sel ? sel.value : "";
+  if (!eventId) {
+    Meliora.toast("Please select an event first.", "info");
+    return;
+  }
+
+  let cols = parseInt(document.getElementById("mst-es-cols")?.value || "3", 10);
+  if (isNaN(cols) || cols < 1) cols = 1;
+  if (cols > 12) cols = 12;
+
+  const labels = (document.getElementById("mst-es-labels")?.value || "").trim();
+  const params = new URLSearchParams();
+  params.set("cols", String(cols));
+  if (labels) params.set("labels", labels);
+
+  const ev = allEventsList.find(e => String(e.id) === String(eventId));
+  const code = ev ? ev.event_code : eventId;
+  Meliora.downloadPdf(`/api/master/events/${eventId}/sheet/pdf?${params.toString()}`, `meliora_event_sheet_${code}.pdf`);
 }
 
 

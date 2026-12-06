@@ -24,6 +24,7 @@ from ..pdf_service import (
     generate_leaderboard_pdf,
     generate_college_student_sheets_pdf,
     generate_group_team_sheets_pdf,
+    generate_event_sheet_pdf,
 )
 
 master_routes = web.RouteTableDef()
@@ -2448,6 +2449,44 @@ async def master_reset_all_registrations(request: web.Request):
             "message": "All students, group registrations, and results removed. Point table is back to 0 and next student starts from A101.",
             "deleted_counts": counts,
         })
+    finally:
+        conn.close()
+
+
+@master_routes.get("/api/master/events/{id}/sheet/pdf")
+async def master_export_event_sheet_pdf(request: web.Request):
+    """
+    Downloads a customizable Event Evaluation / Judge Sheet PDF for the selected event:
+    10 register/team numbers per page, custom criteria columns between Register No and Total,
+    and Judge Name & Signature lines at the end of the PDF.
+    """
+    await require_master(request)
+    event_id = int(request.match_info["id"])
+    cols_raw = (request.query.get("cols") or "3").strip()
+    try:
+        num_columns = max(1, min(12, int(cols_raw)))
+    except ValueError:
+        num_columns = 3
+    labels_raw = request.query.get("labels") or ""
+    custom_labels = [x.strip() for x in labels_raw.split(",")] if labels_raw.strip() else None
+
+    conn = get_db_connection()
+    try:
+        ev = conn.execute("SELECT event_code FROM events WHERE id = ?;", (event_id,)).fetchone()
+        if not ev:
+            return web.json_response({"error": "Event not found."}, status=404)
+        pdf_bytes = generate_event_sheet_pdf(
+            conn,
+            event_id=event_id,
+            num_columns=num_columns,
+            custom_labels=custom_labels,
+        )
+        filename = f"meliora_event_sheet_{ev['event_code']}.pdf"
+        return web.Response(
+            body=pdf_bytes,
+            content_type="application/pdf",
+            headers={"Content-Disposition": f'attachment; filename="{filename}"'},
+        )
     finally:
         conn.close()
 
