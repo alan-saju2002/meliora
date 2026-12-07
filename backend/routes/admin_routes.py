@@ -7,7 +7,7 @@ from ..config import LIMITS
 from ..database import get_db_connection, log_audit
 from ..auth import verify_password, create_session, delete_session, require_admin
 from ..export_service import generate_event_participants_csv
-from ..pdf_service import generate_event_participants_pdf
+from ..pdf_service import generate_event_participants_pdf, parse_pdf_layout_params
 from ..scoring import get_college_leaderboard, get_student_leaderboard
 
 admin_routes = web.RouteTableDef()
@@ -689,17 +689,11 @@ async def export_event_participants(request: web.Request):
 
 @admin_routes.get("/api/admin/events/{event_id}/participants/pdf")
 async def export_event_participants_pdf(request: web.Request):
-    """Downloads college-grouped registered students for an event as PDF (optionally N rows per sheet)."""
+    """Downloads college-grouped registered students for an event as PDF (customizable orientation, rows, heights, column widths)."""
     admin = await require_admin(request)
     scoped_cid = admin.get("college_id") if admin.get("user_type") == "admin" else None
     event_id = int(request.match_info["event_id"])
-    per_page_raw = (request.query.get("per_page") or "").strip()
-    rows_per_sheet = None
-    if per_page_raw:
-        try:
-            rows_per_sheet = max(1, min(50, int(per_page_raw)))
-        except ValueError:
-            rows_per_sheet = None
+    layout = parse_pdf_layout_params(request.query)
 
     conn = get_db_connection()
     try:
@@ -707,7 +701,13 @@ async def export_event_participants_pdf(request: web.Request):
         if not ev:
             return web.json_response({"error": "Event not found."}, status=404)
         pdf_bytes = generate_event_participants_pdf(
-            conn, event_id, college_id=scoped_cid, rows_per_sheet=rows_per_sheet
+            conn,
+            event_id,
+            college_id=scoped_cid,
+            rows_per_sheet=layout["rows_per_page"],
+            landscape_mode=layout["landscape_mode"],
+            row_height_mm=layout["row_height_mm"],
+            col_widths=layout["col_widths"],
         )
         return web.Response(
             body=pdf_bytes,

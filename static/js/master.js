@@ -1848,18 +1848,18 @@ function renderGenderResultsRows(list, emptyMsg) {
 
     return `
       <tr>
-        <td><span class="badge ${s.rank === 1 ? 'badge-1st' : s.rank === 2 ? 'badge-2nd' : s.rank === 3 ? 'badge-3rd' : 'badge-pending'}">#${s.rank}</span></td>
+        <td class="pt-col-rank"><span class="badge ${s.rank === 1 ? 'badge-1st' : s.rank === 2 ? 'badge-2nd' : s.rank === 3 ? 'badge-3rd' : 'badge-pending'}">#${s.rank}</span></td>
         <td><strong>${escapeMasterHtml(s.name)}</strong></td>
         <td><code>${escapeMasterHtml(s.reg_no)}</code></td>
-        <td>${escapeMasterHtml(s.college_name)} (${escapeMasterHtml(s.college_code)})</td>
-        <td>${breakdown || '<span style="color: var(--slate-500); font-size: 0.8rem;">No prizes/grades yet</span>'}</td>
-        <td style="text-align: center;">${s.first_prizes || 0}</td>
-        <td style="text-align: center;">${s.second_prizes || 0}</td>
-        <td style="text-align: center;">${s.third_prizes || 0}</td>
-        <td style="text-align: center;">${s.grade_a_count || 0}</td>
-        <td style="text-align: center;">${s.grade_b_count || 0}</td>
-        <td style="text-align: center;">${s.grade_c_count || 0}</td>
-        <td style="text-align: right; font-weight: 800; color: var(--navy-primary);">${s.total_points || 0} pts</td>
+        <td class="pt-col-college">${escapeMasterHtml(s.college_name)} (${escapeMasterHtml(s.college_code)})</td>
+        <td class="pt-col-college">${breakdown || '<span style="color: var(--slate-500); font-size: 0.8rem;">No prizes/grades yet</span>'}</td>
+        <td class="pt-cell-single">${s.first_prizes || 0}</td>
+        <td class="pt-cell-single">${s.second_prizes || 0}</td>
+        <td class="pt-cell-single pt-cell-single-last">${s.third_prizes || 0}</td>
+        <td class="pt-cell-grade pt-cell-grade-a">${s.grade_a_count || 0}</td>
+        <td class="pt-cell-grade pt-cell-grade-b">${s.grade_b_count || 0}</td>
+        <td class="pt-cell-grade pt-cell-grade-c pt-cell-grades-last">${s.grade_c_count || 0}</td>
+        <td class="pt-cell-total">${s.total_points || 0}</td>
       </tr>
     `;
   }).join("");
@@ -1910,7 +1910,14 @@ function downloadMasterEventResultsPdf() {
     Meliora.toast("Please select an event first.", "info");
     return;
   }
-  Meliora.downloadPdf(`/api/master/events/${eventId}/results/pdf`, `meliora_event_${eventId}_results.pdf`);
+  MelioraPdfCustomizer.open({
+    reportType: "results",
+    title: "Event Results PDF",
+    basePdfUrl: `/api/master/events/${eventId}/results/pdf`,
+    defaultFilename: `meliora_event_${eventId}_results.pdf`,
+    defaultPerPage: "",
+    params: { event_id: eventId, include_drafts: "1" },
+  });
 }
 
 async function loadMasterLeaderboard() {
@@ -1960,7 +1967,7 @@ async function loadMasterLeaderboard() {
         <td class="pt-cell-grade pt-cell-grade-a">${c.grade_a_count || 0}</td>
         <td class="pt-cell-grade pt-cell-grade-b">${c.grade_b_count || 0}</td>
         <td class="pt-cell-grade pt-cell-grade-c pt-cell-grades-last">${c.grade_c_count || 0}</td>
-        <td class="pt-cell-total">${c.total_points} pts</td>
+        <td class="pt-cell-total">${c.total_points || 0}</td>
       </tr>
     `).join("");
   } catch (err) {
@@ -1986,12 +1993,19 @@ function downloadMasterStudentSheetsPdf() {
   const params = new URLSearchParams();
   if (collegeId) params.set("college_id", collegeId);
   if (search) params.set("search", search);
-  params.set("per_page", String(perPage));
 
   const qStr = params.toString();
-  const url = `/api/master/students/college-sheets/pdf${qStr ? `?${qStr}` : ""}`;
+  const basePdfUrl = `/api/master/students/college-sheets/pdf${qStr ? `?${qStr}` : ""}`;
   const filename = collegeId ? `meliora_college_${collegeId}_student_sheets.pdf` : "meliora_all_colleges_student_sheets.pdf";
-  Meliora.downloadPdf(url, filename);
+
+  MelioraPdfCustomizer.open({
+    reportType: "college_sheets",
+    title: "Student Registration Sheets PDF",
+    basePdfUrl,
+    defaultFilename: filename,
+    defaultPerPage: perPage,
+    params: { college_id: collegeId, search },
+  });
 }
 
 function switchGroupSubTab(tab) {
@@ -2096,12 +2110,19 @@ function downloadMasterGroupSheetsPdf() {
   if (collegeId) params.set("college_id", collegeId);
   if (eventId) params.set("event_id", eventId);
   if (search) params.set("search", search);
-  params.set("per_page", String(perPage));
 
   const qStr = params.toString();
-  const url = `/api/master/groups/sheets/pdf${qStr ? `?${qStr}` : ""}`;
+  const basePdfUrl = `/api/master/groups/sheets/pdf${qStr ? `?${qStr}` : ""}`;
   const filename = collegeId ? `meliora_college_${collegeId}_group_sheets.pdf` : "meliora_group_team_sheets.pdf";
-  Meliora.downloadPdf(url, filename);
+
+  MelioraPdfCustomizer.open({
+    reportType: "group_sheets",
+    title: "Group Team Registration Sheets PDF",
+    basePdfUrl,
+    defaultFilename: filename,
+    defaultPerPage: perPage,
+    params: { college_id: collegeId, event_id: eventId, search },
+  });
 }
 
 async function executeAdvancedGroupSearch() {
@@ -2229,7 +2250,10 @@ function confirmResetAllRegistrations() {
   );
 }
 
-// 12. EVENT SHEETS (CUSTOMIZABLE JUDGE SHEETS - 10 PER PAGE)
+// 12. EVENT SHEETS (CUSTOMIZABLE JUDGE SHEETS - LIVE PREVIEW & CUSTOM LAYOUT)
+let _esColWidthsDirty = false;
+let _esPreviewTimer = null;
+
 async function loadEventSheetsTab() {
   const sel = document.getElementById("mst-es-event-select");
   if (!sel) return;
@@ -2248,54 +2272,177 @@ async function loadEventSheetsTab() {
   updateEventSheetPreview();
 }
 
-function updateEventSheetPreview() {
-  const headEl = document.getElementById("mst-es-preview-head");
-  const bodyEl = document.getElementById("mst-es-preview-body");
-  const headingEl = document.getElementById("mst-es-preview-heading");
-  const sel = document.getElementById("mst-es-event-select");
-  if (!headEl || !bodyEl) return;
+function onEventSheetConfigChange(resetWidths = false) {
+  if (resetWidths) {
+    _esColWidthsDirty = false;
+    const gridEl = document.getElementById("mst-es-col-widths-grid");
+    if (gridEl) gridEl.innerHTML = "";
+  }
+  updateEventSheetPreview();
+}
 
+function scheduleEventSheetPreview(resetWidths = false) {
+  if (resetWidths) {
+    _esColWidthsDirty = false;
+    const gridEl = document.getElementById("mst-es-col-widths-grid");
+    if (gridEl) gridEl.innerHTML = "";
+  }
+  clearTimeout(_esPreviewTimer);
+  _esPreviewTimer = setTimeout(() => updateEventSheetPreview(), 220);
+}
+
+function resetEventSheetLayout() {
+  const orientEl = document.getElementById("mst-es-orientation");
+  const perPageEl = document.getElementById("mst-es-per-page");
+  const rowH = document.getElementById("mst-es-row-height");
+  if (orientEl) orientEl.value = "portrait";
+  if (perPageEl) perPageEl.value = "10";
+  if (rowH) rowH.value = "";
+  onEventSheetConfigChange(true);
+}
+
+function _readEventSheetParams() {
   let cols = parseInt(document.getElementById("mst-es-cols")?.value || "3", 10);
   if (isNaN(cols) || cols < 1) cols = 1;
   if (cols > 12) cols = 12;
 
-  const rawLabels = (document.getElementById("mst-es-labels")?.value || "")
-    .split(",")
-    .map(s => s.trim());
-  const defaultPrefix = cols > 7 ? "C" : "Col ";
+  const labels = (document.getElementById("mst-es-labels")?.value || "").trim();
+  const orientation = document.getElementById("mst-es-orientation")?.value || "portrait";
+
+  let perPage = parseInt(document.getElementById("mst-es-per-page")?.value || "10", 10);
+  if (isNaN(perPage) || perPage < 1) perPage = 10;
+  if (perPage > 50) perPage = 50;
+
+  const rhRaw = (document.getElementById("mst-es-row-height")?.value || "").trim();
+  let rowHeight = "";
+  if (rhRaw) {
+    const rhVal = parseFloat(rhRaw);
+    if (!isNaN(rhVal) && rhVal >= 4) {
+      rowHeight = String(Math.min(80, rhVal));
+    }
+  }
+
+  let colWidths = "";
+  const widthInputs = Array.from(document.querySelectorAll("#mst-es-col-widths-grid input[data-col-idx]"));
+  if (widthInputs.length === cols + 3 && _esColWidthsDirty) {
+    colWidths = widthInputs.map(inp => {
+      const v = parseFloat(inp.value);
+      return isNaN(v) || v < 4 ? "10" : String(v);
+    }).join(",");
+  }
+
+  return { cols, labels, orientation, perPage, rowHeight, colWidths };
+}
+
+async function updateEventSheetPreview() {
+  const previewBox = document.getElementById("mst-es-live-preview-container");
+  const gridEl = document.getElementById("mst-es-col-widths-grid");
+  const sumEl = document.getElementById("mst-es-col-width-sum");
+  const sel = document.getElementById("mst-es-event-select");
+  if (!previewBox) return;
+
+  const cfg = _readEventSheetParams();
+  const rawLabels = cfg.labels.split(",").map(s => s.trim());
+  const defaultPrefix = cfg.cols > 7 ? "C" : "Col ";
   const customHeaders = [];
-  for (let i = 0; i < cols; i++) {
+  for (let i = 0; i < cfg.cols; i++) {
     customHeaders.push(rawLabels[i] ? rawLabels[i] : `${defaultPrefix}${i + 1}`);
   }
 
-  const ev = allEventsList.find(e => String(e.id) === String(sel ? sel.value : ""));
-  const isGroup = ev && ev.item_type === "group";
-  const regHeader = isGroup ? "Team No" : "Register No";
-  const sampleCode = isGroup ? "G01" : "A101";
+  const eventId = sel ? sel.value : "";
+  const ev = allEventsList.find(e => String(e.id) === String(eventId));
 
-  if (headingEl) {
-    headingEl.innerText = ev
-      ? `Sheet Column Layout Preview — ${ev.name} (${ev.event_code}) • 10 ${regHeader}s per page`
-      : `Sheet Column Layout Preview (${cols} customizable columns between Register No and Total)`;
+  if (!eventId) {
+    const isLandscape = cfg.orientation === "landscape";
+    const usableMm = isLandscape ? 273.0 : 186.0;
+    const slW = isLandscape ? 12.0 : 10.0;
+    const regW = isLandscape ? 34.0 : 28.0;
+    const totalW = isLandscape ? 28.0 : 24.0;
+    const critW = parseFloat(((usableMm - slW - regW - totalW) / cfg.cols).toFixed(1));
+    const defaultWidths = [slW, regW, ...Array(cfg.cols).fill(critW), totalW];
+    const headers = ["Sl", "Register No", ...customHeaders, "Total"];
+
+    let activeWidths = defaultWidths;
+    if (cfg.colWidths) {
+      const parts = cfg.colWidths.split(",").map(x => parseFloat(x) || 10);
+      const sum = parts.reduce((a, b) => a + b, 0) || usableMm;
+      activeWidths = parts.map(v => parseFloat(((v / sum) * usableMm).toFixed(1)));
+    }
+    if (gridEl && sumEl && typeof MelioraPdfCustomizer !== "undefined") {
+      // Update header labels if column names changed while keeping values
+      const existingInputs = gridEl.querySelectorAll("input[data-col-idx]");
+      if (existingInputs.length === headers.length) {
+        const spans = gridEl.querySelectorAll("label span");
+        headers.forEach((h, i) => { if (spans[i]) { spans[i].textContent = h; spans[i].title = h; } });
+      }
+      MelioraPdfCustomizer._renderColWidthInputs(
+        headers,
+        activeWidths,
+        usableMm,
+        gridEl,
+        sumEl,
+        "scheduleEventSheetPreview(false);",
+        "_esColWidthsDirty = true;"
+      );
+    }
+
+    const effRh = cfg.rowHeight ? parseFloat(cfg.rowHeight) : 8.2;
+    const sampleRows = [];
+    for (let r = 1; r <= Math.min(cfg.perPage, 5); r++) {
+      sampleRows.push([String(r), `A10${r}`, ...Array(cfg.cols + 1).fill("")]);
+    }
+    if (typeof MelioraPdfCustomizer !== "undefined") {
+      MelioraPdfCustomizer.renderPreviewSheetsInto(previewBox, {
+        doc_title: "Event Sheet Sample Preview (Select an Event Above for Registered Numbers)",
+        orientation: cfg.orientation,
+        usable_width_mm: usableMm,
+        rows_per_page: cfg.perPage,
+        row_height_mm: effRh,
+        headers,
+        col_widths_mm: activeWidths,
+        sections: [{
+          title: "Event Sheet Sample — Select an Event Above",
+          meta_lines: [`Showing sample layout (${cfg.perPage} rows/sheet) • Select an event to load all registered numbers`],
+          rows: sampleRows,
+          show_judge_signature: true,
+        }],
+      });
+    }
+    return;
   }
 
-  headEl.innerHTML = `
-    <tr>
-      <th style="width: 55px; text-align: center;">Sl</th>
-      <th style="width: 130px; text-align: center;">${regHeader}</th>
-      ${customHeaders.map(h => `<th style="text-align: center;">${escapeMasterHtml(h)}</th>`).join("")}
-      <th style="width: 110px; text-align: center;">Total</th>
-    </tr>
-  `;
+  try {
+    const q = new URLSearchParams();
+    q.set("type", "event_sheet");
+    q.set("event_id", String(eventId));
+    q.set("cols", String(cfg.cols));
+    if (cfg.labels) q.set("labels", cfg.labels);
+    q.set("orientation", cfg.orientation);
+    q.set("per_page", String(cfg.perPage));
+    if (cfg.rowHeight) q.set("row_height", cfg.rowHeight);
+    if (cfg.colWidths) q.set("col_widths", cfg.colWidths);
 
-  bodyEl.innerHTML = [1, 2].map(i => `
-    <tr>
-      <td style="text-align: center; color: var(--slate-600);">${i}</td>
-      <td style="text-align: center; font-weight: 800; color: var(--navy-primary); font-family: monospace;">${isGroup ? `G0${i}` : `A10${i}`}</td>
-      ${customHeaders.map(() => `<td style="color: var(--slate-400); text-align: center;">—</td>`).join("")}
-      <td style="color: var(--slate-400); text-align: center;">—</td>
-    </tr>
-  `).join("");
+    const data = await Meliora.get(`/api/master/pdf-preview?${q.toString()}`);
+    if (gridEl && sumEl && typeof MelioraPdfCustomizer !== "undefined") {
+      const existingInputs = gridEl.querySelectorAll("input[data-col-idx]");
+      if (existingInputs.length === (data.headers || []).length) {
+        const spans = gridEl.querySelectorAll("label span");
+        (data.headers || []).forEach((h, i) => { if (spans[i]) { spans[i].textContent = h; spans[i].title = h; } });
+      }
+      MelioraPdfCustomizer._renderColWidthInputs(
+        data.headers || [],
+        data.col_widths_mm || [],
+        data.usable_width_mm,
+        gridEl,
+        sumEl,
+        "scheduleEventSheetPreview(false);",
+        "_esColWidthsDirty = true;"
+      );
+      MelioraPdfCustomizer.renderPreviewSheetsInto(previewBox, data);
+    }
+  } catch (err) {
+    previewBox.innerHTML = `<div style="color: var(--crimson-primary); padding: 1rem;">Preview error: ${escapeMasterHtml(err.message)}</div>`;
+  }
 }
 
 function downloadMasterEventSheetPdf() {
@@ -2306,14 +2453,14 @@ function downloadMasterEventSheetPdf() {
     return;
   }
 
-  let cols = parseInt(document.getElementById("mst-es-cols")?.value || "3", 10);
-  if (isNaN(cols) || cols < 1) cols = 1;
-  if (cols > 12) cols = 12;
-
-  const labels = (document.getElementById("mst-es-labels")?.value || "").trim();
+  const cfg = _readEventSheetParams();
   const params = new URLSearchParams();
-  params.set("cols", String(cols));
-  if (labels) params.set("labels", labels);
+  params.set("cols", String(cfg.cols));
+  if (cfg.labels) params.set("labels", cfg.labels);
+  params.set("orientation", cfg.orientation);
+  params.set("per_page", String(cfg.perPage));
+  if (cfg.rowHeight) params.set("row_height", cfg.rowHeight);
+  if (cfg.colWidths) params.set("col_widths", cfg.colWidths);
 
   const ev = allEventsList.find(e => String(e.id) === String(eventId));
   const code = ev ? ev.event_code : eventId;

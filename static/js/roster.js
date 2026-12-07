@@ -150,15 +150,31 @@ const MelioraRoster = {
 
   downloadParticipantsPdf(containerId, eventId, eventCode) {
     const inp = document.getElementById(`${containerId}-rows-per-sheet`);
-    let url = `/api/admin/events/${eventId}/participants/pdf`;
+    let defaultPerPage = "";
     if (inp && inp.value.trim() !== "") {
       let n = parseInt(inp.value.trim(), 10);
       if (!isNaN(n) && n >= 1) {
         if (n > 50) n = 50;
-        url += `?per_page=${n}`;
+        defaultPerPage = String(n);
       }
     }
-    Meliora.downloadPdf(url, `Meliora_${eventCode}_Registered_Students.pdf`);
+    const basePdfUrl = `/api/admin/events/${eventId}/participants/pdf`;
+    const filename = `Meliora_${eventCode}_Registered_Students.pdf`;
+
+    if (typeof MelioraPdfCustomizer !== "undefined" && containerId.startsWith("mst")) {
+      MelioraPdfCustomizer.open({
+        reportType: "participants",
+        title: `Event Participants PDF — ${eventCode}`,
+        basePdfUrl,
+        defaultFilename: filename,
+        defaultPerPage,
+        params: { event_id: eventId },
+      });
+      return;
+    }
+
+    const url = defaultPerPage ? `${basePdfUrl}?per_page=${defaultPerPage}` : basePdfUrl;
+    Meliora.downloadPdf(url, filename);
   },
 
   _renderCollegeBlocks(containerId) {

@@ -5,7 +5,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>കലോത്സവം – MELIORA 2K27 | CSM Inter-Eparchial Arts Fest</title>
-  <link rel="stylesheet" href="/static/css/meliora.css?v=2049">
+  <link rel="stylesheet" href="/static/css/meliora.css?v=2053">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link
@@ -307,7 +307,7 @@
               <th colspan="3" class="pt-head-single" style="text-align: center;">Single Items</th>
               <th colspan="3" class="pt-head-group" style="text-align: center;">Group Items</th>
               <th colspan="3" class="pt-head-grades" style="text-align: center;">Grades</th>
-              <th rowspan="2" class="pt-head-total" style="text-align: right; font-weight: 800; vertical-align: middle;">Total</th>
+              <th rowspan="2" class="pt-head-total" style="text-align: center; font-weight: 800; vertical-align: middle;">TOTAL POINTS</th>
             </tr>
             <tr>
               <th class="pt-subhead-single" style="text-align: center; font-size: 0.78rem;">1st Prize</th>
@@ -316,9 +316,9 @@
               <th class="pt-subhead-group" style="text-align: center; font-size: 0.78rem;">1st Prize</th>
               <th class="pt-subhead-group" style="text-align: center; font-size: 0.78rem;">2nd Prize</th>
               <th class="pt-subhead-group pt-subhead-group-last" style="text-align: center; font-size: 0.78rem;">3rd Prize</th>
-              <th class="pt-subhead-grades" style="text-align: center; font-size: 0.78rem;">Grade A</th>
-              <th class="pt-subhead-grades" style="text-align: center; font-size: 0.78rem;">Grade B</th>
-              <th class="pt-subhead-grades pt-subhead-grades-last" style="text-align: center; font-size: 0.78rem;">Grade C</th>
+              <th class="pt-subhead-grades" style="text-align: center; font-size: 0.78rem;">A</th>
+              <th class="pt-subhead-grades" style="text-align: center; font-size: 0.78rem;">B</th>
+              <th class="pt-subhead-grades pt-subhead-grades-last" style="text-align: center; font-size: 0.78rem;">C</th>
             </tr>
           </thead>
           <tbody id="public-leaderboard-body">
@@ -396,7 +396,7 @@
             <td class="pt-cell-grade pt-cell-grade-b">${c.grade_b_count || 0}</td>
             <td class="pt-cell-grade pt-cell-grade-c pt-cell-grades-last">${c.grade_c_count || 0}</td>
             <td class="pt-cell-total">
-              ${c.total_points} pts
+              ${c.total_points || 0}
             </td>
           </tr>
         `).join("");

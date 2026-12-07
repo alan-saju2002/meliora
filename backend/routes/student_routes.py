@@ -15,7 +15,7 @@ from ..validation import (
 )
 from ..qr_service import generate_qr_token, render_qr_svg
 from ..email_service import send_student_registration_email
-from ..pdf_service import generate_student_results_pdf
+from ..pdf_service import generate_student_results_pdf, parse_pdf_layout_params
 
 student_routes = web.RouteTableDef()
 
@@ -856,11 +856,18 @@ async def get_my_results(request: web.Request):
 
 @student_routes.get("/api/student/my-results/pdf")
 async def get_my_results_pdf(request: web.Request):
-    """Downloads the authenticated student's published results as a PDF table."""
+    """Downloads the authenticated student's published results as a PDF table (Vertical by default)."""
     student = await require_student(request)
+    layout = parse_pdf_layout_params(request.query)
     conn = get_db_connection()
     try:
-        pdf_bytes = generate_student_results_pdf(conn, student)
+        pdf_bytes = generate_student_results_pdf(
+            conn,
+            student,
+            landscape_mode=layout["landscape_mode"],
+            rows_per_page=layout["rows_per_page"],
+            row_height_mm=layout["row_height_mm"],
+        )
         filename = f"meliora_my_results_{student['reg_no']}.pdf"
         return web.Response(
             body=pdf_bytes,

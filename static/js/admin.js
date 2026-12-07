@@ -382,7 +382,7 @@ async function loadAdminLeaderboard() {
             <th colspan="3" class="pt-head-single" style="text-align: center;">Single Items</th>
             <th colspan="3" class="pt-head-group" style="text-align: center;">Group Items</th>
             <th colspan="3" class="pt-head-grades" style="text-align: center;">Grades</th>
-            <th rowspan="2" class="pt-head-total" style="text-align: right; vertical-align: middle;">Total</th>
+            <th rowspan="2" class="pt-head-total" style="text-align: center; vertical-align: middle;">TOTAL POINTS</th>
           </tr>
           <tr>
             <th class="pt-subhead-single" style="text-align: center; font-size: 0.78rem;">1st Prize</th>
@@ -391,9 +391,9 @@ async function loadAdminLeaderboard() {
             <th class="pt-subhead-group" style="text-align: center; font-size: 0.78rem;">1st Prize</th>
             <th class="pt-subhead-group" style="text-align: center; font-size: 0.78rem;">2nd Prize</th>
             <th class="pt-subhead-group pt-subhead-group-last" style="text-align: center; font-size: 0.78rem;">3rd Prize</th>
-            <th class="pt-subhead-grades" style="text-align: center; font-size: 0.78rem;">Grade A</th>
-            <th class="pt-subhead-grades" style="text-align: center; font-size: 0.78rem;">Grade B</th>
-            <th class="pt-subhead-grades pt-subhead-grades-last" style="text-align: center; font-size: 0.78rem;">Grade C</th>
+            <th class="pt-subhead-grades" style="text-align: center; font-size: 0.78rem;">A</th>
+            <th class="pt-subhead-grades" style="text-align: center; font-size: 0.78rem;">B</th>
+            <th class="pt-subhead-grades pt-subhead-grades-last" style="text-align: center; font-size: 0.78rem;">C</th>
           </tr>
         </thead>
         ${list.map(c => {
@@ -411,7 +411,7 @@ async function loadAdminLeaderboard() {
             <td class="pt-cell-grade pt-cell-grade-a">${c.grade_a_count || 0}</td>
             <td class="pt-cell-grade pt-cell-grade-b">${c.grade_b_count || 0}</td>
             <td class="pt-cell-grade pt-cell-grade-c pt-cell-grades-last">${c.grade_c_count || 0}</td>
-            <td class="pt-cell-total">${c.total_points} pts</td>
+            <td class="pt-cell-total">${c.total_points || 0}</td>
           </tr>
         `;
         }).join("")}
@@ -424,7 +424,7 @@ async function loadAdminLeaderboard() {
             <th>Student</th>
             <th>Reg No</th>
             <th>College</th>
-            <th style="text-align: right;">Points</th>
+            <th class="pt-head-total" style="text-align: center;">TOTAL POINTS</th>
           </tr>
         </thead>
         ${list.map(s => `
@@ -433,7 +433,7 @@ async function loadAdminLeaderboard() {
             <td><strong>${s.name}</strong></td>
             <td><code>${s.reg_no}</code></td>
             <td>${s.college_name}</td>
-            <td style="text-align: right; font-weight: 900; color: var(--navy-primary);">${s.total_points} pts</td>
+            <td class="pt-cell-total">${s.total_points || 0}</td>
           </tr>
         `).join("")}
       `;

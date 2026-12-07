@@ -25,6 +25,8 @@ from ..pdf_service import (
     generate_college_student_sheets_pdf,
     generate_group_team_sheets_pdf,
     generate_event_sheet_pdf,
+    parse_pdf_layout_params,
+    get_pdf_preview_data,
 )
 
 master_routes = web.RouteTableDef()
@@ -2034,12 +2036,21 @@ async def master_export_event_results_pdf(request: web.Request):
     """Downloads a specific event's results table (draft or published) as PDF for Master."""
     master = await require_master(request)
     event_id = int(request.match_info["id"])
+    layout = parse_pdf_layout_params(request.query)
     conn = get_db_connection()
     try:
         ev = conn.execute("SELECT event_code FROM events WHERE id = ?;", (event_id,)).fetchone()
         if not ev:
             return web.json_response({"error": "Event not found."}, status=404)
-        pdf_bytes = generate_overall_results_pdf(conn, event_id=event_id, include_drafts=True)
+        pdf_bytes = generate_overall_results_pdf(
+            conn,
+            event_id=event_id,
+            include_drafts=True,
+            landscape_mode=layout["landscape_mode"],
+            rows_per_page=layout["rows_per_page"],
+            row_height_mm=layout["row_height_mm"],
+            col_widths=layout["col_widths"],
+        )
         filename = f"meliora_results_{ev['event_code']}.pdf"
         return web.Response(
             body=pdf_bytes,
@@ -2054,9 +2065,17 @@ async def master_export_event_results_pdf(request: web.Request):
 async def master_individual_results_pdf(request: web.Request):
     """Downloads the Individual Student Results & Standings PDF (Master-only)."""
     await require_master(request)
+    layout = parse_pdf_layout_params(request.query)
     conn = get_db_connection()
     try:
-        pdf_bytes = generate_leaderboard_pdf(conn, lb_type="individual")
+        pdf_bytes = generate_leaderboard_pdf(
+            conn,
+            lb_type="individual",
+            landscape_mode=layout["landscape_mode"],
+            rows_per_page=layout["rows_per_page"],
+            row_height_mm=layout["row_height_mm"],
+            col_widths=layout["col_widths"],
+        )
         return web.Response(
             body=pdf_bytes,
             content_type="application/pdf",
@@ -2162,11 +2181,8 @@ async def master_college_student_sheets_pdf(request: web.Request):
     await require_master(request)
     college_id_raw = (request.query.get("college_id") or "").strip()
     search = (request.query.get("search") or "").strip()
-    per_page_raw = (request.query.get("per_page") or "8").strip()
-    try:
-        per_page = max(1, min(30, int(per_page_raw)))
-    except ValueError:
-        per_page = 8
+    layout = parse_pdf_layout_params(request.query)
+    per_page = max(1, min(50, int(layout["rows_per_page"] or 8)))
     college_id = int(college_id_raw) if college_id_raw else None
 
     conn = get_db_connection()
@@ -2179,7 +2195,13 @@ async def master_college_student_sheets_pdf(request: web.Request):
             filename = f"meliora_{col['code']}_student_sheets.pdf"
 
         pdf_bytes = generate_college_student_sheets_pdf(
-            conn, college_id=college_id, search=search, per_page=per_page
+            conn,
+            college_id=college_id,
+            search=search,
+            per_page=per_page,
+            landscape_mode=layout["landscape_mode"],
+            row_height_mm=layout["row_height_mm"],
+            col_widths=layout["col_widths"],
         )
         return web.Response(
             body=pdf_bytes,
@@ -2323,11 +2345,8 @@ async def master_group_team_sheets_pdf(request: web.Request):
     college_id_raw = (request.query.get("college_id") or "").strip()
     event_id_raw = (request.query.get("event_id") or "").strip()
     search = (request.query.get("search") or "").strip()
-    per_page_raw = (request.query.get("per_page") or "8").strip()
-    try:
-        per_page = max(1, min(30, int(per_page_raw)))
-    except ValueError:
-        per_page = 8
+    layout = parse_pdf_layout_params(request.query)
+    per_page = max(1, min(50, int(layout["rows_per_page"] or 8)))
 
     college_id = int(college_id_raw) if college_id_raw else None
     event_id = int(event_id_raw) if event_id_raw else None
@@ -2346,6 +2365,9 @@ async def master_group_team_sheets_pdf(request: web.Request):
             event_id=event_id,
             search=search,
             per_page=per_page,
+            landscape_mode=layout["landscape_mode"],
+            row_height_mm=layout["row_height_mm"],
+            col_widths=layout["col_widths"],
         )
         return web.Response(
             body=pdf_bytes,
@@ -2469,9 +2491,8 @@ async def master_reset_all_registrations(request: web.Request):
 @master_routes.get("/api/master/events/{id}/sheet/pdf")
 async def master_export_event_sheet_pdf(request: web.Request):
     """
-    Downloads a customizable Event Evaluation / Judge Sheet PDF for the selected event:
-    10 register/team numbers per page, custom criteria columns between Register No and Total,
-    and Judge Name & Signature lines at the end of the PDF.
+    Downloads a customizable Event Evaluation / Judge Sheet PDF for the selected event
+    (Vertical by default, customizable orientation, rows per sheet, row height, criteria columns & column widths).
     """
     await require_master(request)
     event_id = int(request.match_info["id"])
@@ -2482,6 +2503,8 @@ async def master_export_event_sheet_pdf(request: web.Request):
         num_columns = 3
     labels_raw = request.query.get("labels") or ""
     custom_labels = [x.strip() for x in labels_raw.split(",")] if labels_raw.strip() else None
+    layout = parse_pdf_layout_params(request.query)
+    per_page = max(1, min(50, int(layout["rows_per_page"] or 10)))
 
     conn = get_db_connection()
     try:
@@ -2493,6 +2516,10 @@ async def master_export_event_sheet_pdf(request: web.Request):
             event_id=event_id,
             num_columns=num_columns,
             custom_labels=custom_labels,
+            per_page=per_page,
+            landscape_mode=layout["landscape_mode"],
+            row_height_mm=layout["row_height_mm"],
+            col_widths=layout["col_widths"],
         )
         filename = f"meliora_event_sheet_{ev['event_code']}.pdf"
         return web.Response(
@@ -2500,6 +2527,56 @@ async def master_export_event_sheet_pdf(request: web.Request):
             content_type="application/pdf",
             headers={"Content-Disposition": f'attachment; filename="{filename}"'},
         )
+    finally:
+        conn.close()
+
+
+@master_routes.get("/api/master/pdf-preview")
+async def master_pdf_preview(request: web.Request):
+    """Returns live paginated table preview metadata and rows matching the customized PDF layout."""
+    await require_master(request)
+    report_type = (request.query.get("type") or "").strip().lower()
+    layout = parse_pdf_layout_params(request.query)
+
+    event_id_raw = (request.query.get("event_id") or "").strip()
+    college_id_raw = (request.query.get("college_id") or "").strip()
+    try:
+        event_id = int(event_id_raw) if event_id_raw else None
+        college_id = int(college_id_raw) if college_id_raw else None
+    except ValueError:
+        return web.json_response({"error": "Invalid numeric ID filter."}, status=400)
+
+    search = (request.query.get("search") or "").strip()
+    lb_type = (request.query.get("lb_type") or "college").strip().lower()
+    include_drafts = str(request.query.get("include_drafts") or "").strip().lower() in ("1", "true", "yes")
+    cols_raw = (request.query.get("cols") or "3").strip()
+    try:
+        num_columns = max(1, min(12, int(cols_raw)))
+    except ValueError:
+        num_columns = 3
+    labels_raw = request.query.get("labels") or ""
+    custom_labels = [x.strip() for x in labels_raw.split(",")] if labels_raw.strip() else None
+
+    conn = get_db_connection()
+    try:
+        preview = get_pdf_preview_data(
+            conn,
+            report_type=report_type,
+            landscape_mode=layout["landscape_mode"],
+            rows_per_page=layout["rows_per_page"],
+            row_height_mm=layout["row_height_mm"],
+            col_widths=layout["col_widths"],
+            event_id=event_id,
+            college_id=college_id,
+            search=search,
+            lb_type=lb_type,
+            include_drafts=include_drafts,
+            num_columns=num_columns,
+            custom_labels=custom_labels,
+        )
+        return web.json_response({"success": True, **preview})
+    except ValueError as ve:
+        return web.json_response({"error": str(ve)}, status=400)
     finally:
         conn.close()
 

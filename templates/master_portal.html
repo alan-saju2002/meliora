@@ -5,8 +5,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Master Portal – MELIORA 2K27 | കലോത്സവം</title>
-  <link rel="stylesheet" href="/static/css/meliora.css?v=2034">
-  <link rel="stylesheet" href="/static/css/meliora.css?v=2049">
+  <link rel="stylesheet" href="/static/css/meliora.css?v=2053">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link
@@ -852,54 +851,73 @@
             <div>
               <h3 class="card-title">📝 Event Sheets (Judge Evaluation PDF)</h3>
               <p style="color: var(--slate-600); font-size: 0.85rem;">
-                Generate printable sheets matching the Event Result PDF layout: displays only Register Numbers (10 per page), customizable scoring columns before Total, and Judge Name &amp; Signature at the end.
+                Generate printable sheets matching the Event Result PDF layout (Vertical by default): displays only Register Numbers, customizable criteria columns before Total, customizable orientation, rows per sheet, row height, column widths, and Judge Name &amp; Signature at the end.
               </p>
             </div>
           </div>
 
-          <div class="grid-3" style="margin-bottom: 1.25rem; align-items: end;">
+          <div class="grid-3" style="margin-bottom: 1rem; align-items: end;">
             <div class="form-group" style="margin-bottom: 0;">
               <label class="form-label" for="mst-es-event-select">Select Competition Event *</label>
-              <select id="mst-es-event-select" class="form-select" onchange="updateEventSheetPreview()">
+              <select id="mst-es-event-select" class="form-select" onchange="onEventSheetConfigChange(true)">
                 <option value="">-- Choose Event --</option>
               </select>
             </div>
             <div class="form-group" style="margin-bottom: 0;">
               <label class="form-label" for="mst-es-cols">Columns Between Reg No &amp; Total (1–12) *</label>
               <input type="number" id="mst-es-cols" class="form-input" value="3" min="1" max="12"
-                oninput="updateEventSheetPreview()">
+                oninput="onEventSheetConfigChange(true)">
             </div>
             <div class="form-group" style="margin-bottom: 0;">
               <label class="form-label" for="mst-es-labels">Optional Column Names (comma-separated)</label>
               <input type="text" id="mst-es-labels" class="form-input"
-                placeholder="e.g. Expression, Rhythm, Stage Presence" oninput="updateEventSheetPreview()">
+                placeholder="e.g. Expression, Rhythm, Stage Presence" oninput="scheduleEventSheetPreview(false)">
             </div>
           </div>
 
-          <div style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-bottom: 1.5rem;">
+          <div class="grid-3" style="margin-bottom: 1rem; align-items: end;">
+            <div class="form-group" style="margin-bottom: 0;">
+              <label class="form-label" for="mst-es-orientation">Print Orientation</label>
+              <select id="mst-es-orientation" class="form-select" onchange="onEventSheetConfigChange(true)">
+                <option value="portrait" selected>Vertical (Portrait)</option>
+                <option value="landscape">Horizontal (Landscape)</option>
+              </select>
+            </div>
+            <div class="form-group" style="margin-bottom: 0;">
+              <label class="form-label" for="mst-es-per-page">Rows per Sheet (1–50)</label>
+              <input type="number" id="mst-es-per-page" class="form-input" value="10" min="1" max="50"
+                oninput="scheduleEventSheetPreview(false)">
+            </div>
+            <div class="form-group" style="margin-bottom: 0;">
+              <label class="form-label" for="mst-es-row-height">Row Height (mm, optional)</label>
+              <input type="number" id="mst-es-row-height" class="form-input" min="4" max="80" step="0.5"
+                placeholder="Auto (8.2 mm)" oninput="scheduleEventSheetPreview(false)">
+            </div>
+          </div>
+
+          <div style="background: #ffffff; border: 1px solid var(--slate-200); border-radius: 10px; padding: 0.75rem 1rem; margin-bottom: 1rem;">
+            <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 0.5rem;">
+              <strong style="font-size: 0.82rem; color: var(--navy-primary);">📏 Column Widths (mm)</strong>
+              <span id="mst-es-col-width-sum" style="font-size: 0.76rem; color: var(--slate-600);"></span>
+            </div>
+            <div id="mst-es-col-widths-grid" style="display: flex; gap: 8px; flex-wrap: wrap; align-items: flex-end;"></div>
+          </div>
+
+          <div style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-bottom: 1.25rem;">
             <button type="button" onclick="downloadMasterEventSheetPdf()" class="btn btn-gold">
-              📄 Download Event Sheet PDF (10/Sheet)
+              📄 Download Customized Event Sheet PDF
+            </button>
+            <button type="button" onclick="resetEventSheetLayout()" class="btn btn-outline btn-sm">
+              ↺ Reset Sheet Layout
             </button>
             <span style="font-size: 0.82rem; color: var(--slate-600);">
-              Includes Event Result header, watermark, 10 register numbers per sheet, Total column, and Judge Name &amp; Signature at the end.
+              Live customized table below updates automatically whenever any field changes.
             </span>
           </div>
 
-          <!-- Live Layout Preview -->
-          <div style="background: var(--slate-50); border: 1px solid var(--slate-200); border-radius: 10px; padding: 1rem;">
-            <div style="font-size: 0.85rem; font-weight: 700; color: var(--navy-primary); margin-bottom: 0.65rem;" id="mst-es-preview-heading">
-              Sheet Column Layout Preview
-            </div>
-            <div class="table-responsive">
-              <table class="data-table" style="background: #ffffff; margin: 0;">
-                <thead id="mst-es-preview-head"></thead>
-                <tbody id="mst-es-preview-body"></tbody>
-              </table>
-            </div>
-            <div style="margin-top: 0.75rem; padding: 0.65rem 0.9rem; background: #fffbeb; border: 1px solid var(--gold-primary); border-radius: 6px; font-size: 0.82rem; color: var(--navy-primary); display: flex; justify-content: space-between; flex-wrap: wrap; gap: 10px;">
-              <span><strong>Name of the Judge:</strong> ____________________________</span>
-              <span><strong>Signature:</strong> ________________________</span>
-            </div>
+          <!-- Full Live Paginated Table Preview -->
+          <div id="mst-es-live-preview-container" style="background: #eef2f7; border: 1px solid var(--slate-200); border-radius: 10px; padding: 1rem;">
+            <div style="text-align: center; padding: 1.5rem; color: var(--slate-500);">Loading event sheet preview...</div>
           </div>
         </div>
       </div>
@@ -1212,7 +1230,7 @@
               </p>
             </div>
             <button type="button"
-              onclick="Meliora.downloadPdf('/api/public/results/pdf', 'meliora_overall_results.pdf')"
+              onclick="MelioraPdfCustomizer.open({reportType: 'results', title: 'All Published Results PDF', basePdfUrl: '/api/public/results/pdf', defaultFilename: 'meliora_overall_results.pdf', defaultPerPage: ''})"
               class="btn btn-gold btn-sm">
               📄 Download All Published Results PDF
             </button>
@@ -1282,7 +1300,7 @@
             </div>
             <div style="display: flex; gap: 8px; flex-wrap: wrap;">
               <button type="button"
-                onclick="Meliora.downloadPdf('/api/public/leaderboard/pdf?type=male', 'meliora_male_results.pdf')"
+                onclick="MelioraPdfCustomizer.open({reportType: 'leaderboard', title: 'Male Results PDF', basePdfUrl: '/api/public/leaderboard/pdf?type=male', defaultFilename: 'meliora_male_results.pdf', defaultPerPage: '', params: {lb_type: 'male'}})"
                 class="btn btn-gold btn-sm">
                 📄 Male Results PDF
               </button>
@@ -1294,18 +1312,22 @@
             <table class="data-table">
               <thead>
                 <tr>
-                  <th style="width: 65px;">Rank</th>
-                  <th>Student Name</th>
-                  <th>Reg No</th>
-                  <th>College</th>
-                  <th>Published Event Results</th>
-                  <th style="text-align: center;">1st</th>
-                  <th style="text-align: center;">2nd</th>
-                  <th style="text-align: center;">3rd</th>
-                  <th style="text-align: center;">Gr A</th>
-                  <th style="text-align: center;">Gr B</th>
-                  <th style="text-align: center;">Gr C</th>
-                  <th style="text-align: right;">Total Pts</th>
+                  <th rowspan="2" class="pt-col-rank" style="width: 65px; vertical-align: middle;">Rank</th>
+                  <th rowspan="2" style="vertical-align: middle;">Student Name</th>
+                  <th rowspan="2" style="vertical-align: middle;">Reg No</th>
+                  <th rowspan="2" class="pt-col-college" style="vertical-align: middle;">College</th>
+                  <th rowspan="2" class="pt-col-college" style="vertical-align: middle;">Published Event Results</th>
+                  <th colspan="3" class="pt-head-single" style="text-align: center;">Prize</th>
+                  <th colspan="3" class="pt-head-grades" style="text-align: center;">Grade</th>
+                  <th rowspan="2" class="pt-head-total" style="text-align: center; vertical-align: middle;">TOTAL POINTS</th>
+                </tr>
+                <tr>
+                  <th class="pt-subhead-single" style="text-align: center; font-size: 0.78rem;">1</th>
+                  <th class="pt-subhead-single" style="text-align: center; font-size: 0.78rem;">2</th>
+                  <th class="pt-subhead-single pt-subhead-single-last" style="text-align: center; font-size: 0.78rem;">3</th>
+                  <th class="pt-subhead-grades" style="text-align: center; font-size: 0.78rem;">A</th>
+                  <th class="pt-subhead-grades" style="text-align: center; font-size: 0.78rem;">B</th>
+                  <th class="pt-subhead-grades pt-subhead-grades-last" style="text-align: center; font-size: 0.78rem;">C</th>
                 </tr>
               </thead>
               <tbody id="mst-male-results-body"></tbody>
@@ -1322,7 +1344,7 @@
             </div>
             <div style="display: flex; gap: 8px; flex-wrap: wrap;">
               <button type="button"
-                onclick="Meliora.downloadPdf('/api/public/leaderboard/pdf?type=female', 'meliora_female_results.pdf')"
+                onclick="MelioraPdfCustomizer.open({reportType: 'leaderboard', title: 'Female Results PDF', basePdfUrl: '/api/public/leaderboard/pdf?type=female', defaultFilename: 'meliora_female_results.pdf', defaultPerPage: '', params: {lb_type: 'female'}})"
                 class="btn btn-gold btn-sm">
                 📄 Female Results PDF
               </button>
@@ -1334,18 +1356,22 @@
             <table class="data-table">
               <thead>
                 <tr>
-                  <th style="width: 65px;">Rank</th>
-                  <th>Student Name</th>
-                  <th>Reg No</th>
-                  <th>College</th>
-                  <th>Published Event Results</th>
-                  <th style="text-align: center;">1st</th>
-                  <th style="text-align: center;">2nd</th>
-                  <th style="text-align: center;">3rd</th>
-                  <th style="text-align: center;">Gr A</th>
-                  <th style="text-align: center;">Gr B</th>
-                  <th style="text-align: center;">Gr C</th>
-                  <th style="text-align: right;">Total Pts</th>
+                  <th rowspan="2" class="pt-col-rank" style="width: 65px; vertical-align: middle;">Rank</th>
+                  <th rowspan="2" style="vertical-align: middle;">Student Name</th>
+                  <th rowspan="2" style="vertical-align: middle;">Reg No</th>
+                  <th rowspan="2" class="pt-col-college" style="vertical-align: middle;">College</th>
+                  <th rowspan="2" class="pt-col-college" style="vertical-align: middle;">Published Event Results</th>
+                  <th colspan="3" class="pt-head-single" style="text-align: center;">Prize</th>
+                  <th colspan="3" class="pt-head-grades" style="text-align: center;">Grade</th>
+                  <th rowspan="2" class="pt-head-total" style="text-align: center; vertical-align: middle;">TOTAL POINTS</th>
+                </tr>
+                <tr>
+                  <th class="pt-subhead-single" style="text-align: center; font-size: 0.78rem;">1</th>
+                  <th class="pt-subhead-single" style="text-align: center; font-size: 0.78rem;">2</th>
+                  <th class="pt-subhead-single pt-subhead-single-last" style="text-align: center; font-size: 0.78rem;">3</th>
+                  <th class="pt-subhead-grades" style="text-align: center; font-size: 0.78rem;">A</th>
+                  <th class="pt-subhead-grades" style="text-align: center; font-size: 0.78rem;">B</th>
+                  <th class="pt-subhead-grades pt-subhead-grades-last" style="text-align: center; font-size: 0.78rem;">C</th>
                 </tr>
               </thead>
               <tbody id="mst-female-results-body"></tbody>
@@ -1720,13 +1746,13 @@
               <button type="button" id="mst-btn-lb-fem" onclick="switchMasterLb('female')"
                 class="btn btn-outline btn-sm">👩 Female Standings</button>
               <button type="button"
-                onclick="Meliora.downloadPdf('/api/public/leaderboard/pdf?type=college', 'meliora_leaderboard_college.pdf')"
+                onclick="(() => { const t = typeof masterLbType !== 'undefined' ? masterLbType : 'college'; MelioraPdfCustomizer.open({reportType: 'leaderboard', title: 'Leaderboard PDF (' + t.toUpperCase() + ')', basePdfUrl: '/api/public/leaderboard/pdf?type=' + t, defaultFilename: 'meliora_leaderboard_' + t + '.pdf', defaultPerPage: '', params: {lb_type: t}}); })()"
                 class="btn btn-gold btn-sm">📄 Download Leaderboard PDF</button>
               <button type="button"
-                onclick="Meliora.downloadPdf('/api/master/leaderboard/individual/pdf', 'meliora_individual_results.pdf')"
+                onclick="MelioraPdfCustomizer.open({reportType: 'leaderboard', title: 'Individual Student Results PDF', basePdfUrl: '/api/master/leaderboard/individual/pdf', defaultFilename: 'meliora_individual_results.pdf', defaultPerPage: '', params: {lb_type: 'individual'}})"
                 class="btn btn-primary btn-sm">📄 Individual Result PDF</button>
               <button type="button"
-                onclick="Meliora.downloadPdf('/api/public/results/pdf', 'meliora_overall_results.pdf')"
+                onclick="MelioraPdfCustomizer.open({reportType: 'results', title: 'Published Event Results PDF', basePdfUrl: '/api/public/results/pdf', defaultFilename: 'meliora_overall_results.pdf', defaultPerPage: ''})"
                 class="btn btn-outline btn-sm">📄 Event Results PDF</button>
               <button onclick="loadMasterLeaderboard()" class="btn btn-outline btn-sm">🔄 Refresh</button>
             </div>
@@ -1741,7 +1767,7 @@
                   <th colspan="3" class="pt-head-group" style="text-align: center;">Group Items</th>
                   <th colspan="3" class="pt-head-grades" style="text-align: center;">Grades</th>
                   <th rowspan="2" class="pt-head-total"
-                    style="text-align: right; font-weight: 800; vertical-align: middle;">Total</th>
+                    style="text-align: center; font-weight: 800; vertical-align: middle;">TOTAL POINTS</th>
                 </tr>
                 <tr>
                   <th class="pt-subhead-single" style="text-align: center; font-size: 0.78rem;">1st Prize</th>
@@ -1752,10 +1778,9 @@
                   <th class="pt-subhead-group" style="text-align: center; font-size: 0.78rem;">2nd Prize</th>
                   <th class="pt-subhead-group pt-subhead-group-last" style="text-align: center; font-size: 0.78rem;">3rd
                     Prize</th>
-                  <th class="pt-subhead-grades" style="text-align: center; font-size: 0.78rem;">Grade A</th>
-                  <th class="pt-subhead-grades" style="text-align: center; font-size: 0.78rem;">Grade B</th>
-                  <th class="pt-subhead-grades pt-subhead-grades-last" style="text-align: center; font-size: 0.78rem;">
-                    Grade C</th>
+                  <th class="pt-subhead-grades" style="text-align: center; font-size: 0.78rem;">A</th>
+                  <th class="pt-subhead-grades" style="text-align: center; font-size: 0.78rem;">B</th>
+                  <th class="pt-subhead-grades pt-subhead-grades-last" style="text-align: center; font-size: 0.78rem;">C</th>
                 </tr>
               </thead>
               <tbody id="mst-leaderboard-table-body"></tbody>
@@ -1765,18 +1790,22 @@
             <table class="data-table">
               <thead>
                 <tr>
-                  <th style="width: 65px;">Rank</th>
-                  <th>Student Name</th>
-                  <th>Reg No</th>
-                  <th>College</th>
-                  <th>Published Event Results</th>
-                  <th style="text-align: center;">1st</th>
-                  <th style="text-align: center;">2nd</th>
-                  <th style="text-align: center;">3rd</th>
-                  <th style="text-align: center;">Gr A</th>
-                  <th style="text-align: center;">Gr B</th>
-                  <th style="text-align: center;">Gr C</th>
-                  <th style="text-align: right;">Total Pts</th>
+                  <th rowspan="2" class="pt-col-rank" style="width: 65px; vertical-align: middle;">Rank</th>
+                  <th rowspan="2" style="vertical-align: middle;">Student Name</th>
+                  <th rowspan="2" style="vertical-align: middle;">Reg No</th>
+                  <th rowspan="2" class="pt-col-college" style="vertical-align: middle;">College</th>
+                  <th rowspan="2" class="pt-col-college" style="vertical-align: middle;">Published Event Results</th>
+                  <th colspan="3" class="pt-head-single" style="text-align: center;">Prize</th>
+                  <th colspan="3" class="pt-head-grades" style="text-align: center;">Grade</th>
+                  <th rowspan="2" class="pt-head-total" style="text-align: center; vertical-align: middle;">TOTAL POINTS</th>
+                </tr>
+                <tr>
+                  <th class="pt-subhead-single" style="text-align: center; font-size: 0.78rem;">1</th>
+                  <th class="pt-subhead-single" style="text-align: center; font-size: 0.78rem;">2</th>
+                  <th class="pt-subhead-single pt-subhead-single-last" style="text-align: center; font-size: 0.78rem;">3</th>
+                  <th class="pt-subhead-grades" style="text-align: center; font-size: 0.78rem;">A</th>
+                  <th class="pt-subhead-grades" style="text-align: center; font-size: 0.78rem;">B</th>
+                  <th class="pt-subhead-grades pt-subhead-grades-last" style="text-align: center; font-size: 0.78rem;">C</th>
                 </tr>
               </thead>
               <tbody id="mst-leaderboard-gender-body"></tbody>
@@ -2130,8 +2159,9 @@
   </main>
 
   <script src="/static/js/api.js?v=2041"></script>
-  <script src="/static/js/roster.js?v=2043"></script>
-  <script src="/static/js/master.js?v=2051"></script>
+  <script src="/static/js/pdf_customizer.js?v=2053"></script>
+  <script src="/static/js/roster.js?v=2044"></script>
+  <script src="/static/js/master.js?v=2053"></script>
 </body>
 
 </html>

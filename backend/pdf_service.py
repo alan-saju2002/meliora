@@ -295,18 +295,130 @@ def _cell_paragraph(text: Any, style: ParagraphStyle):
     return Paragraph(safe_text, style)
 
 
+def parse_pdf_layout_params(query: Any) -> Dict[str, Any]:
+    """Extracts shared PDF layout customization query parameters (Vertical/Portrait default)."""
+    orient = str(query.get("orientation") or "portrait").strip().lower()
+    landscape_mode = orient == "landscape"
+
+    rows_per_page: Optional[int] = None
+    per_raw = str(query.get("per_page") or "").strip()
+    if per_raw:
+        try:
+            rows_per_page = max(1, min(100, int(per_raw)))
+        except ValueError:
+            rows_per_page = None
+
+    row_height_mm: Optional[float] = None
+    rh_raw = str(query.get("row_height") or "").strip()
+    if rh_raw:
+        try:
+            row_height_mm = max(4.0, min(80.0, float(rh_raw)))
+        except ValueError:
+            row_height_mm = None
+
+    col_widths: Optional[List[float]] = None
+    cw_raw = str(query.get("col_widths") or "").strip()
+    if cw_raw:
+        parsed_w: List[float] = []
+        for part in cw_raw.split(","):
+            p = part.strip()
+            if not p:
+                continue
+            try:
+                val = float(p)
+                parsed_w.append(max(4.0, val))
+            except ValueError:
+                pass
+        if parsed_w:
+            col_widths = parsed_w
+
+    return {
+        "landscape_mode": landscape_mode,
+        "orientation": "landscape" if landscape_mode else "portrait",
+        "rows_per_page": rows_per_page,
+        "row_height_mm": row_height_mm,
+        "col_widths": col_widths,
+    }
+
+
+def _scale_col_widths_mm(widths: Optional[List[float]], col_count: int, usable_width_mm: float) -> List[float]:
+    if not widths or len(widths) != col_count:
+        each = round(usable_width_mm / max(1, col_count), 1)
+        return [each] * col_count
+    total = sum(max(1.0, float(w)) for w in widths)
+    if total <= 0:
+        each = round(usable_width_mm / max(1, col_count), 1)
+        return [each] * col_count
+    return [round((max(1.0, float(w)) / total) * usable_width_mm, 1) for w in widths]
+
+
+def _apply_section_pagination_and_layout(
+    sections: List[Dict[str, Any]],
+    usable_width_pt: float,
+    rows_per_page: Optional[int] = None,
+    row_height_mm: Optional[float] = None,
+    col_widths_override: Optional[List[float]] = None,
+) -> List[Dict[str, Any]]:
+    """Splits sections cleanly when rows_per_page is provided and resolves col_widths & row_heights."""
+    out: List[Dict[str, Any]] = []
+    for sec in sections:
+        headers = sec["headers"]
+        rows = sec.get("rows") or []
+        base_widths = sec.get("col_widths")
+        if col_widths_override and len(col_widths_override) == len(headers):
+            active_widths = list(col_widths_override)
+        else:
+            active_widths = list(base_widths) if base_widths else [1.0] * len(headers)
+
+        scale = usable_width_pt / max(1e-6, sum(active_widths))
+        scaled_widths_pt = [w * scale for w in active_widths]
+
+        hdr_h = sec.get("header_row_height_mm", 8.0) * mm
+        eff_row_h_mm = row_height_mm if row_height_mm is not None else sec.get("default_row_height_mm")
+
+        if rows_per_page is not None and rows and not sec.get("_already_paginated"):
+            per_sheet = max(1, min(100, int(rows_per_page)))
+            total_sheets = (len(rows) + per_sheet - 1) // per_sheet
+            base_meta = list(sec.get("meta_lines") or [])
+            for s_idx in range(total_sheets):
+                chunk = rows[s_idx * per_sheet : (s_idx + 1) * per_sheet]
+                is_last = s_idx == total_sheets - 1
+                new_sec = dict(sec)
+                new_sec["rows"] = chunk
+                new_sec["_scaled_widths_pt"] = scaled_widths_pt
+                new_sec["meta_lines"] = [
+                    *base_meta,
+                    f"Sheet {s_idx + 1} of {total_sheets} | Rows/Sheet: {per_sheet} | Total Entries: {len(rows)}",
+                ]
+                new_sec["extra_flowables"] = sec.get("extra_flowables") if is_last else None
+                new_sec["footer_lines"] = sec.get("footer_lines") if is_last else None
+                if eff_row_h_mm is not None:
+                    new_sec["row_heights"] = [hdr_h] + [eff_row_h_mm * mm] * len(chunk)
+                out.append(new_sec)
+        else:
+            new_sec = dict(sec)
+            new_sec["_scaled_widths_pt"] = scaled_widths_pt
+            if eff_row_h_mm is not None and rows:
+                new_sec["row_heights"] = [hdr_h] + [eff_row_h_mm * mm] * len(rows)
+            out.append(new_sec)
+    return out
+
+
 def build_pdf_sections_document(
     conn: sqlite3.Connection,
     doc_title: str,
     sections: List[Dict[str, Any]],
-    landscape_mode: bool = True,
+    landscape_mode: bool = False,
     compact_header: bool = False,
+    rows_per_page: Optional[int] = None,
+    row_height_mm: Optional[float] = None,
+    col_widths_override: Optional[List[float]] = None,
 ) -> bytes:
-    """Renders a styled PDF report with one or more independent titled table sections (one section starting per fresh page)."""
+    """Renders a styled PDF report with one or more independent titled table sections (Vertical/Portrait by default)."""
     fest = _get_festival_header_info(conn)
     buffer = io.BytesIO()
     pagesize = landscape(A4) if landscape_mode else A4
-    top_bot_margin = (7 * mm) if compact_header else (12 * mm)
+    top_bot_margin = (7 * mm) if compact_header else (10 * mm)
     doc = SimpleDocTemplate(
         buffer,
         pagesize=pagesize,
@@ -368,22 +480,6 @@ def build_pdf_sections_document(
         alignment=TA_CENTER,
         spaceAfter=2,
     )
-    header_cell_style = ParagraphStyle(
-        "MelioraHeaderCell",
-        parent=styles["Normal"],
-        fontName="Helvetica-Bold",
-        fontSize=8.5,
-        leading=10.5,
-        textColor=colors.white,
-    )
-    body_cell_style = ParagraphStyle(
-        "MelioraBodyCell",
-        parent=styles["Normal"],
-        fontName="Helvetica",
-        fontSize=8.2,
-        leading=10.5,
-        textColor=TEXT_DARK,
-    )
 
     elements: List[Any] = []
     logo_path = STATIC_DIR / "images" / "csm_logo_clean.png"
@@ -391,12 +487,20 @@ def build_pdf_sections_document(
     usable_width = pagesize[0] - (24 * mm)
     generated_stamp = datetime.now().strftime("%d-%m-%Y, %I:%M %p")
 
-    for idx, sec in enumerate(sections):
+    final_sections = _apply_section_pagination_and_layout(
+        sections,
+        usable_width_pt=usable_width,
+        rows_per_page=rows_per_page,
+        row_height_mm=row_height_mm,
+        col_widths_override=col_widths_override,
+    )
+
+    for idx, sec in enumerate(final_sections):
         if idx > 0:
             elements.append(PageBreak())
 
         if logo_path.exists():
-            logo_sz = (9 * mm) if compact_header else (13 * mm)
+            logo_sz = (9 * mm) if compact_header else (12 * mm)
             logo_img = Image(str(logo_path), width=logo_sz, height=logo_sz)
             logo_img.hAlign = "CENTER"
             elements.append(logo_img)
@@ -405,8 +509,7 @@ def build_pdf_sections_document(
         elements.append(_cell_paragraph("CSM INTER-EPARCHIAL", eparchial_style))
 
         if kalolsavam_path.exists():
-            # Preserve exact 1171:681 aspect ratio for the colorful Malayalam Kalolsavam lettering
-            kal_h = (13 * mm) if compact_header else ((20 * mm) if len(sections) > 1 else (22 * mm))
+            kal_h = (13 * mm) if compact_header else ((18 * mm) if len(final_sections) > 1 else (20 * mm))
             kal_w = kal_h * (1171.0 / 681.0)
             kal_img = Image(str(kalolsavam_path), width=kal_w, height=kal_h)
             kal_img.hAlign = "CENTER"
@@ -431,7 +534,24 @@ def build_pdf_sections_document(
 
         headers = sec["headers"]
         rows = sec["rows"]
-        col_widths = sec.get("col_widths")
+        dense_portrait = (not landscape_mode) and len(headers) >= 9
+        header_cell_style = ParagraphStyle(
+            f"MelioraHeaderCell_{idx}",
+            parent=styles["Normal"],
+            fontName="Helvetica-Bold",
+            fontSize=6.8 if dense_portrait else 8.3,
+            leading=8.5 if dense_portrait else 10.3,
+            textColor=colors.white,
+        )
+        body_cell_style = ParagraphStyle(
+            f"MelioraBodyCell_{idx}",
+            parent=styles["Normal"],
+            fontName="Helvetica",
+            fontSize=6.9 if dense_portrait else 8.1,
+            leading=8.6 if dense_portrait else 10.3,
+            textColor=TEXT_DARK,
+        )
+
         if not rows:
             elements.append(_cell_paragraph(sec.get("empty_message", "No records available to display."), body_cell_style))
         else:
@@ -441,30 +561,30 @@ def build_pdf_sections_document(
             for r in rows:
                 table_data.append([_cell_paragraph(cell, cell_style_use) for cell in r])
 
-            if col_widths is None:
-                scaled_widths = [usable_width / len(headers)] * len(headers)
-            else:
-                scale = usable_width / sum(col_widths)
-                scaled_widths = [w * scale for w in col_widths]
-
+            scaled_widths = sec["_scaled_widths_pt"]
             row_heights = sec.get("row_heights")
+            pad_h = 2.5 if dense_portrait else 5
+            pad_v = 2.5 if (compact_header or dense_portrait) else 4.5
             table = Table(table_data, colWidths=scaled_widths, rowHeights=row_heights, repeatRows=1)
-            table.setStyle(
-                TableStyle(
-                    [
-                        ("BACKGROUND", (0, 0), (-1, 0), NAVY_PRIMARY),
-                        ("TEXTCOLOR", (0, 0), (-1, 0), colors.white),
-                        ("LINEBELOW", (0, 0), (-1, 0), 1.5, GOLD_ACCENT),
-                        ("ROWBACKGROUNDS", (0, 1), (-1, -1), [colors.Color(1, 1, 1, alpha=0.0), colors.Color(0.945, 0.961, 0.980, alpha=0.35)]),
-                        ("GRID", (0, 0), (-1, -1), 0.5, SLATE_BORDER),
-                        ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
-                        ("TOPPADDING", (0, 0), (-1, -1), 3 if compact_header else 5),
-                        ("BOTTOMPADDING", (0, 0), (-1, -1), 3 if compact_header else 5),
-                        ("LEFTPADDING", (0, 0), (-1, -1), 5),
-                        ("RIGHTPADDING", (0, 0), (-1, -1), 5),
-                    ]
-                )
-            )
+            table_style_cmds = [
+                ("BACKGROUND", (0, 0), (-1, 0), NAVY_PRIMARY),
+                ("TEXTCOLOR", (0, 0), (-1, 0), colors.white),
+                ("LINEBELOW", (0, 0), (-1, 0), 1.5, GOLD_ACCENT),
+                ("ROWBACKGROUNDS", (0, 1), (-1, -1), [colors.Color(1, 1, 1, alpha=0.0), colors.Color(0.945, 0.961, 0.980, alpha=0.35)]),
+                ("GRID", (0, 0), (-1, -1), 0.5, SLATE_BORDER),
+                ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
+                ("TOPPADDING", (0, 0), (-1, -1), pad_v),
+                ("BOTTOMPADDING", (0, 0), (-1, -1), pad_v),
+                ("LEFTPADDING", (0, 0), (-1, -1), pad_h),
+                ("RIGHTPADDING", (0, 0), (-1, -1), pad_h),
+            ]
+            if headers and str(headers[-1]).strip().lower() in ("total points", "total pts"):
+                table_style_cmds.extend([
+                    ("BACKGROUND", (-1, 0), (-1, 0), colors.HexColor("#b45309")),
+                    ("BACKGROUND", (-1, 1), (-1, -1), colors.Color(0.996, 0.953, 0.780, alpha=0.88)),
+                    ("FONTNAME", (-1, 1), (-1, -1), "Helvetica-Bold"),
+                ])
+            table.setStyle(TableStyle(table_style_cmds))
             elements.append(table)
 
         extra_flowables = sec.get("extra_flowables")
@@ -473,7 +593,7 @@ def build_pdf_sections_document(
 
         elements.extend(
             [
-                Spacer(1, (3 * mm) if compact_header else (5 * mm)),
+                Spacer(1, (3 * mm) if compact_header else (4 * mm)),
                 _cell_paragraph(f"Generated on {generated_stamp}", meta_style),
             ]
         )
@@ -496,11 +616,13 @@ def build_pdf_table_document(
     headers: List[str],
     rows: List[List[Any]],
     col_widths: Optional[List[float]] = None,
-    landscape_mode: bool = True,
+    landscape_mode: bool = False,
     meta_lines: Optional[List[str]] = None,
     footer_lines: Optional[List[str]] = None,
+    rows_per_page: Optional[int] = None,
+    row_height_mm: Optional[float] = None,
 ) -> bytes:
-    """Renders a styled PDF report containing a festival header and paginated table."""
+    """Renders a styled PDF report containing a festival header and paginated table (Vertical/Portrait by default)."""
     return build_pdf_sections_document(
         conn,
         doc_title=title,
@@ -515,22 +637,23 @@ def build_pdf_table_document(
             }
         ],
         landscape_mode=landscape_mode,
+        rows_per_page=rows_per_page,
+        row_height_mm=row_height_mm,
     )
 
 
-def generate_overall_results_pdf(
+def _prepare_overall_results_sections(
     conn: sqlite3.Connection,
     event_id: Optional[int] = None,
     include_drafts: bool = False,
-) -> bytes:
-    """Generates published results PDF with each event separated onto its own fresh page."""
+) -> tuple:
     cursor = conn.cursor()
     conditions = []
     params: List[Any] = []
-
     if not include_drafts:
         conditions.append("r.status = 'published'")
 
+    ev = None
     if event_id is not None:
         ev = cursor.execute("SELECT * FROM events WHERE id = ?;", (event_id,)).fetchone()
         if not ev:
@@ -575,39 +698,30 @@ def generate_overall_results_pdf(
             ]
             for r in records
         ]
-        return build_pdf_sections_document(
-            conn,
-            doc_title=f"Event Results — {ev['name']} ({ev['event_code']})",
-            sections=[
-                {
-                    "title": f"Event Results — {ev['name']} ({ev['event_code']})",
-                    "headers": headers,
-                    "rows": rows,
-                    "col_widths": [18, 14, 48, 28, 60, 16, 20],
-                    "meta_lines": [
-                        f"Category: {ev['fest_category'].upper()} ({ev['item_type'].upper()}) | "
-                        f"Schedule: {format_date_ddmmyyyy(ev['event_date'])} at {ev['event_time']} | Venue: {ev['venue']}"
-                    ],
-                }
-            ],
-            landscape_mode=True,
-        )
+        doc_title = f"Event Results — {ev['name']} ({ev['event_code']})"
+        return doc_title, [
+            {
+                "title": doc_title,
+                "headers": headers,
+                "rows": rows,
+                "col_widths": [18, 14, 46, 26, 50, 14, 18],
+                "meta_lines": [
+                    f"Category: {ev['fest_category'].upper()} ({ev['item_type'].upper()}) | "
+                    f"Schedule: {format_date_ddmmyyyy(ev['event_date'])} at {ev['event_time']} | Venue: {ev['venue']}"
+                ],
+            }
+        ]
 
     if not records:
-        return build_pdf_sections_document(
-            conn,
-            doc_title="Event Results",
-            sections=[
-                {
-                    "title": "Published Event Results",
-                    "headers": ["Prize", "Grade", "Participant / Team", "Reg / Team No", "College", "Points"],
-                    "rows": [],
-                    "col_widths": [20, 16, 54, 28, 66, 18],
-                    "meta_lines": ["Each event is published on its own sheet once results are published."],
-                }
-            ],
-            landscape_mode=True,
-        )
+        return "Event Results", [
+            {
+                "title": "Published Event Results",
+                "headers": ["Prize", "Grade", "Participant / Team", "Reg / Team No", "College", "Points"],
+                "rows": [],
+                "col_widths": [20, 14, 48, 26, 62, 16],
+                "meta_lines": ["Each event is published on its own sheet once results are published."],
+            }
+        ]
 
     events_grouped: Dict[int, Dict[str, Any]] = {}
     for r in records:
@@ -617,7 +731,7 @@ def generate_overall_results_pdf(
                 "title": f"Event Results — {r['event_name']} ({r['event_code']})",
                 "headers": ["Prize", "Grade", "Participant / Team", "Reg / Team No", "College", "Points"],
                 "rows": [],
-                "col_widths": [20, 16, 54, 28, 66, 18],
+                "col_widths": [20, 14, 48, 26, 62, 16],
                 "meta_lines": [
                     f"Category: {r['fest_category'].upper()} ({r['item_type'].upper()}) | "
                     f"Schedule: {format_date_ddmmyyyy(r['event_date'])} at {r['event_time']} | Venue: {r['venue']}"
@@ -633,17 +747,32 @@ def generate_overall_results_pdf(
                 f"{r['points']}",
             ]
         )
+    return "Event Results — All Published Events", list(events_grouped.values())
 
+
+def generate_overall_results_pdf(
+    conn: sqlite3.Connection,
+    event_id: Optional[int] = None,
+    include_drafts: bool = False,
+    landscape_mode: bool = False,
+    rows_per_page: Optional[int] = None,
+    row_height_mm: Optional[float] = None,
+    col_widths: Optional[List[float]] = None,
+) -> bytes:
+    """Generates published results PDF with each event separated onto its own fresh page (Vertical by default)."""
+    doc_title, sections = _prepare_overall_results_sections(conn, event_id=event_id, include_drafts=include_drafts)
     return build_pdf_sections_document(
         conn,
-        doc_title="Event Results — All Published Events",
-        sections=list(events_grouped.values()),
-        landscape_mode=True,
+        doc_title=doc_title,
+        sections=sections,
+        landscape_mode=landscape_mode,
+        rows_per_page=rows_per_page,
+        row_height_mm=row_height_mm,
+        col_widths_override=col_widths,
     )
 
 
-def generate_leaderboard_pdf(conn: sqlite3.Connection, lb_type: str = "college") -> bytes:
-    """Generates a PDF table of College, Male Individual, or Female Individual standings."""
+def _prepare_leaderboard_sections(conn: sqlite3.Connection, lb_type: str = "college") -> tuple:
     lb_type = (lb_type or "college").lower()
     if lb_type == "college":
         standings = get_college_leaderboard(conn)
@@ -660,7 +789,7 @@ def generate_leaderboard_pdf(conn: sqlite3.Connection, lb_type: str = "college")
             "Gr A",
             "Gr B",
             "Gr C",
-            "Total Pts",
+            "TOTAL POINTS",
         ]
         rows = [
             [
@@ -680,16 +809,15 @@ def generate_leaderboard_pdf(conn: sqlite3.Connection, lb_type: str = "college")
             ]
             for c in standings
         ]
-        col_widths = [14, 62, 16, 12, 12, 12, 12, 12, 12, 12, 12, 12, 20]
-        return build_pdf_table_document(
-            conn,
-            title="Overall College Leaderboard Standings",
-            headers=headers,
-            rows=rows,
-            col_widths=col_widths,
-            landscape_mode=True,
-            footer_lines=["Legend: S = Single Items, G = Group Items, Gr = Grades"],
-        )
+        return "Overall College Leaderboard Standings", [
+            {
+                "title": "Overall College Leaderboard Standings",
+                "headers": headers,
+                "rows": rows,
+                "col_widths": [11, 50, 14, 9, 9, 9, 9, 9, 9, 9, 9, 9, 16],
+                "footer_lines": ["Legend: S = Single Items, G = Group Items, Gr = Grades"],
+            }
+        ]
 
     lb_configs = {
         "individual": (None, "Individual Student Results & Standings"),
@@ -698,7 +826,7 @@ def generate_leaderboard_pdf(conn: sqlite3.Connection, lb_type: str = "college")
     }
     gender_filter, title = lb_configs.get(lb_type, (None, "Individual Student Results & Standings"))
     standings = get_student_leaderboard(gender_filter=gender_filter, conn=conn)
-    headers = ["Rank", "Student Name", "Reg No", "Gender", "College", "1st", "2nd", "3rd", "Gr A", "Gr B", "Gr C", "Total Pts"]
+    headers = ["Rank", "Student Name", "Reg No", "Gender", "College", "Prize 1", "Prize 2", "Prize 3", "Grade A", "Grade B", "Grade C", "TOTAL POINTS"]
     rows = [
         [
             f"#{s['rank']}",
@@ -716,20 +844,47 @@ def generate_leaderboard_pdf(conn: sqlite3.Connection, lb_type: str = "college")
         ]
         for s in standings
     ]
-    col_widths = [14, 42, 18, 16, 54, 12, 12, 12, 12, 12, 12, 20]
-    return build_pdf_table_document(
+    return title, [
+        {
+            "title": title,
+            "headers": headers,
+            "rows": rows,
+            "col_widths": [11, 34, 15, 13, 42, 9, 9, 9, 9, 9, 9, 17],
+            "footer_lines": ["Legend: Gr = Grades"],
+        }
+    ]
+
+
+def generate_leaderboard_pdf(
+    conn: sqlite3.Connection,
+    lb_type: str = "college",
+    landscape_mode: bool = False,
+    rows_per_page: Optional[int] = None,
+    row_height_mm: Optional[float] = None,
+    col_widths: Optional[List[float]] = None,
+) -> bytes:
+    """Generates a PDF table of College, Male Individual, or Female Individual standings (Vertical by default)."""
+    doc_title, sections = _prepare_leaderboard_sections(conn, lb_type=lb_type)
+    return build_pdf_sections_document(
         conn,
-        title=title,
-        headers=headers,
-        rows=rows,
-        col_widths=col_widths,
-        landscape_mode=True,
-        footer_lines=["Legend: Gr = Grades"],
+        doc_title=doc_title,
+        sections=sections,
+        landscape_mode=landscape_mode,
+        rows_per_page=rows_per_page,
+        row_height_mm=row_height_mm,
+        col_widths_override=col_widths,
     )
 
 
-def generate_student_results_pdf(conn: sqlite3.Connection, student: Dict[str, Any]) -> bytes:
-    """Generates a personal published results PDF for an authenticated student."""
+def generate_student_results_pdf(
+    conn: sqlite3.Connection,
+    student: Dict[str, Any],
+    landscape_mode: bool = False,
+    rows_per_page: Optional[int] = None,
+    row_height_mm: Optional[float] = None,
+    col_widths: Optional[List[float]] = None,
+) -> bytes:
+    """Generates a personal published results PDF for an authenticated student (Vertical by default)."""
     cursor = conn.cursor()
     student_id = student["id"]
 
@@ -769,7 +924,7 @@ def generate_student_results_pdf(conn: sqlite3.Connection, student: Dict[str, An
         ]
         for r in records
     ]
-    col_widths = [18, 46, 22, 34, 16, 24, 16, 36]
+    default_widths = col_widths if (col_widths and len(col_widths) == len(headers)) else [15, 38, 18, 28, 14, 22, 14, 26]
     meta_lines = [
         f"Student: {student['name']} ({student['reg_no']}) | College: {student['college_name']} ({student['college_code']})",
         f"Total Published Points: {total_points}",
@@ -779,19 +934,19 @@ def generate_student_results_pdf(conn: sqlite3.Connection, student: Dict[str, An
         title=f"My Competition Results — {student['reg_no']}",
         headers=headers,
         rows=rows,
-        col_widths=col_widths,
-        landscape_mode=True,
+        col_widths=default_widths,
+        landscape_mode=landscape_mode,
         meta_lines=meta_lines,
+        rows_per_page=rows_per_page,
+        row_height_mm=row_height_mm,
     )
 
 
-def generate_event_participants_pdf(
+def _prepare_event_participants_sections(
     conn: sqlite3.Connection,
     event_id: int,
     college_id: Optional[int] = None,
-    rows_per_sheet: Optional[int] = None,
-) -> bytes:
-    """Generates a college-grouped registered participants PDF for a specific event (optionally paginated to N rows per sheet)."""
+) -> tuple:
     cursor = conn.cursor()
     ev = cursor.execute("SELECT * FROM events WHERE id = ?;", (event_id,)).fetchone()
     if not ev:
@@ -845,7 +1000,7 @@ def generate_event_participants_pdf(
                     f"Admitted ({format_date_ddmmyyyy(r['admission_time'], include_time=True)})" if r["admission_time"] else "Pending",
                 ]
             )
-        col_widths = [52, 14, 38, 18, 16, 26, 26, 20, 32]
+        col_widths = [34, 12, 28, 16, 13, 22, 20, 17, 24]
     else:
         grp_query = """
             SELECT c.name as college_name, c.code as college_code,
@@ -891,53 +1046,40 @@ def generate_event_participants_pdf(
                     f"Admitted ({format_date_ddmmyyyy(t['admission_time'], include_time=True)})" if t["admission_time"] else "Pending",
                 ]
             )
-        col_widths = [46, 20, 30, 34, 72, 20, 30]
+        col_widths = [32, 16, 22, 26, 52, 16, 22]
 
     title = f"Registered Students — {ev['name']} ({ev['event_code']})"
-    if rows_per_sheet is not None:
-        per_sheet = max(1, min(50, int(rows_per_sheet)))
-        if not rows:
-            return build_pdf_table_document(
-                conn,
-                title=title,
-                headers=headers,
-                rows=[],
-                col_widths=col_widths,
-                landscape_mode=True,
-                meta_lines=meta_lines,
-            )
-        total_sheets = (len(rows) + per_sheet - 1) // per_sheet
-        sections = []
-        for s_idx in range(total_sheets):
-            chunk = rows[s_idx * per_sheet : (s_idx + 1) * per_sheet]
-            sections.append(
-                {
-                    "title": title,
-                    "headers": headers,
-                    "rows": chunk,
-                    "col_widths": col_widths,
-                    "meta_lines": [
-                        *meta_lines,
-                        f"Sheet {s_idx + 1} of {total_sheets} | Rows per Sheet: {per_sheet} | Total Registered: {len(rows)}",
-                    ],
-                }
-            )
-        return build_pdf_sections_document(
-            conn,
-            doc_title=title,
-            sections=sections,
-            landscape_mode=True,
-            compact_header=True,
-        )
+    return title, [
+        {
+            "title": title,
+            "headers": headers,
+            "rows": rows,
+            "col_widths": col_widths,
+            "meta_lines": meta_lines,
+        }
+    ]
 
-    return build_pdf_table_document(
+
+def generate_event_participants_pdf(
+    conn: sqlite3.Connection,
+    event_id: int,
+    college_id: Optional[int] = None,
+    rows_per_sheet: Optional[int] = None,
+    landscape_mode: bool = False,
+    row_height_mm: Optional[float] = None,
+    col_widths: Optional[List[float]] = None,
+) -> bytes:
+    """Generates a registered participants PDF for a specific event (Vertical by default, customizable layout)."""
+    title, sections = _prepare_event_participants_sections(conn, event_id=event_id, college_id=college_id)
+    return build_pdf_sections_document(
         conn,
-        title=title,
-        headers=headers,
-        rows=rows,
-        col_widths=col_widths,
-        landscape_mode=True,
-        meta_lines=meta_lines,
+        doc_title=title,
+        sections=sections,
+        landscape_mode=landscape_mode,
+        compact_header=bool(rows_per_sheet is not None),
+        rows_per_page=rows_per_sheet,
+        row_height_mm=row_height_mm,
+        col_widths_override=col_widths,
     )
 
 
@@ -950,26 +1092,30 @@ def _build_8_per_sheet_pdf(
     col4_header: str,
     college_sections: List[Dict[str, Any]],
     per_page: int = 8,
+    landscape_mode: bool = False,
+    row_height_mm: Optional[float] = None,
+    col_widths: Optional[List[float]] = None,
 ) -> bytes:
     """
-    Renders printable A4 Portrait sheets with customizable entries per page and large permanent codes.
-    Each college section starts on a fresh page so sheets can be handed out directly per college.
+    Renders printable A4 sheets (Vertical/Portrait by default) with customizable entries per page,
+    row height, and per-column widths. Each college section starts on a fresh page.
     """
-    per_page = max(1, min(30, int(per_page or 8)))
-    if per_page <= 8:
-        row_h_mm = min(34.0, 216.0 / float(per_page))
+    per_page = max(1, min(50, int(per_page or 8)))
+    if row_height_mm is not None:
+        row_h_mm = max(5.0, min(80.0, float(row_height_mm)))
     else:
-        row_h_mm = max(10.0, 220.0 / float(per_page))
+        avail_h_mm = 135.0 if landscape_mode else 218.0
+        row_h_mm = min(34.0, avail_h_mm / float(per_page)) if per_page <= 8 else max(10.0, avail_h_mm / float(per_page))
 
-    code_font_sz = max(10.5, min(23.0, row_h_mm * 0.85))
+    code_font_sz = max(9.5, min(23.0, row_h_mm * 0.78))
     code_leading = code_font_sz + 3.0
-    col3_fs = 7.4 if per_page >= 12 else 9.0
-    col4_fs = 7.0 if per_page >= 12 else 8.3
-    cell_pad_v = 1.5 if per_page >= 12 else 3
+    col3_fs = 7.4 if per_page >= 12 or row_h_mm < 15.0 else 9.0
+    col4_fs = 7.0 if per_page >= 12 or row_h_mm < 15.0 else 8.3
+    cell_pad_v = 1.5 if per_page >= 12 or row_h_mm < 15.0 else 3
 
     fest = _get_festival_header_info(conn)
     buffer = io.BytesIO()
-    pagesize = A4
+    pagesize = landscape(A4) if landscape_mode else A4
     doc = SimpleDocTemplate(
         buffer,
         pagesize=pagesize,
@@ -1060,8 +1206,11 @@ def _build_8_per_sheet_pdf(
 
     logo_path = STATIC_DIR / "images" / "csm_logo_clean.png"
     elements: List[Any] = []
-    usable_width = pagesize[0] - (20 * mm)  # 190mm
-    col_widths = [10 * mm, 40 * mm, 52 * mm, usable_width - 102 * mm]
+    usable_width = pagesize[0] - (20 * mm)
+    usable_width_mm = usable_width / mm
+    default_col_widths_mm = [10.0, 40.0, 52.0, usable_width_mm - 102.0]
+    chosen_mm = _scale_col_widths_mm(col_widths or default_col_widths_mm, 4, usable_width_mm)
+    resolved_col_widths = [w * mm for w in chosen_mm]
     generated_stamp = datetime.now().strftime("%d-%m-%Y, %I:%M %p")
 
     non_empty_sections = [s for s in college_sections if s.get("entries")]
@@ -1137,7 +1286,7 @@ def _build_8_per_sheet_pdf(
                 )
 
             row_heights = [8.5 * mm] + [row_h_mm * mm] * len(chunk)
-            sheet_tbl = Table(table_rows, colWidths=col_widths, rowHeights=row_heights, repeatRows=1)
+            sheet_tbl = Table(table_rows, colWidths=resolved_col_widths, rowHeights=row_heights, repeatRows=1)
             sheet_tbl.setStyle(
                 TableStyle(
                     [
@@ -1172,16 +1321,11 @@ def _build_8_per_sheet_pdf(
     return buffer.getvalue()
 
 
-def generate_college_student_sheets_pdf(
+def _prepare_college_student_sections(
     conn: sqlite3.Connection,
     college_id: Optional[int] = None,
     search: str = "",
-    per_page: int = 8,
-) -> bytes:
-    """
-    Generates a customizable N-students-per-sheet printable PDF for a college (or all colleges),
-    featuring big permanent register numbers (A101...) and registered event names.
-    """
+) -> List[Dict[str, Any]]:
     cursor = conn.cursor()
     if college_id is not None:
         colleges = cursor.execute(
@@ -1256,8 +1400,24 @@ def generate_college_student_sheets_pdf(
                 "entries": entries,
             }
         )
+    return college_sections
 
-    per_page = max(1, min(30, int(per_page or 8)))
+
+def generate_college_student_sheets_pdf(
+    conn: sqlite3.Connection,
+    college_id: Optional[int] = None,
+    search: str = "",
+    per_page: int = 8,
+    landscape_mode: bool = False,
+    row_height_mm: Optional[float] = None,
+    col_widths: Optional[List[float]] = None,
+) -> bytes:
+    """
+    Generates a customizable N-students-per-sheet printable PDF for a college (or all colleges),
+    featuring big permanent register numbers (A101...) and registered event names (Vertical by default).
+    """
+    college_sections = _prepare_college_student_sections(conn, college_id=college_id, search=search)
+    per_page = max(1, min(50, int(per_page or 8)))
     return _build_8_per_sheet_pdf(
         conn,
         doc_title=f"Student Registration Sheets ({per_page} Per Sheet)",
@@ -1267,20 +1427,18 @@ def generate_college_student_sheets_pdf(
         col4_header="Registered Events",
         college_sections=college_sections,
         per_page=per_page,
+        landscape_mode=landscape_mode,
+        row_height_mm=row_height_mm,
+        col_widths=col_widths,
     )
 
 
-def generate_group_team_sheets_pdf(
+def _prepare_group_team_sections(
     conn: sqlite3.Connection,
     college_id: Optional[int] = None,
     event_id: Optional[int] = None,
     search: str = "",
-    per_page: int = 8,
-) -> bytes:
-    """
-    Generates a customizable N-teams-per-sheet printable PDF for group event registrations,
-    featuring big permanent team numbers (G01...), event names, and member register numbers.
-    """
+) -> List[Dict[str, Any]]:
     cursor = conn.cursor()
     query = """
         SELECT gr.id as group_id, gr.registration_code, gr.team_name, gr.college_id,
@@ -1352,8 +1510,27 @@ def generate_group_team_sheets_pdf(
                 "col4": "\n".join(lines) if lines else "No members listed",
             }
         )
+    return list(grouped.values())
 
-    per_page = max(1, min(30, int(per_page or 8)))
+
+def generate_group_team_sheets_pdf(
+    conn: sqlite3.Connection,
+    college_id: Optional[int] = None,
+    event_id: Optional[int] = None,
+    search: str = "",
+    per_page: int = 8,
+    landscape_mode: bool = False,
+    row_height_mm: Optional[float] = None,
+    col_widths: Optional[List[float]] = None,
+) -> bytes:
+    """
+    Generates a customizable N-teams-per-sheet printable PDF for group event registrations,
+    featuring big permanent team numbers (G01...), event names, and member register numbers (Vertical by default).
+    """
+    college_sections = _prepare_group_team_sections(
+        conn, college_id=college_id, event_id=event_id, search=search
+    )
+    per_page = max(1, min(50, int(per_page or 8)))
     return _build_8_per_sheet_pdf(
         conn,
         doc_title=f"Group Event Team Sheets ({per_page} Per Sheet)",
@@ -1361,30 +1538,29 @@ def generate_group_team_sheets_pdf(
         code_col_header="Team No",
         col3_header="Event Name & Team",
         col4_header="Team Members (Reg No)",
-        college_sections=list(grouped.values()),
+        college_sections=college_sections,
         per_page=per_page,
+        landscape_mode=landscape_mode,
+        row_height_mm=row_height_mm,
+        col_widths=col_widths,
     )
 
 
-def generate_event_sheet_pdf(
+def _prepare_event_sheet_sections(
     conn: sqlite3.Connection,
     event_id: int,
     num_columns: int = 3,
     custom_labels: Optional[List[str]] = None,
-) -> bytes:
-    """
-    Generates an Event Judge/Evaluation Sheet PDF with the Event Result PDF outlook:
-    - Strictly 10 register/team numbers per page (blind list: registration numbers only)
-    - Customizable number of criteria columns between Register No and Total
-    - Total as the final column for every row
-    - Judge Name and Signature lines at the end of the PDF
-    """
+    per_page: int = 10,
+    landscape_mode: bool = False,
+) -> tuple:
     cursor = conn.cursor()
     ev = cursor.execute("SELECT * FROM events WHERE id = ?;", (event_id,)).fetchone()
     if not ev:
         raise ValueError(f"Event ID {event_id} not found.")
 
     num_columns = max(1, min(12, int(num_columns or 3)))
+    per_page = max(1, min(50, int(per_page or 10)))
     parsed_labels = [lbl.strip() for lbl in (custom_labels or []) if lbl is not None]
     default_prefix = "C" if num_columns > 7 else "Col "
     criteria_headers = [
@@ -1419,20 +1595,23 @@ def generate_event_sheet_pdf(
     reg_codes = [r["reg_code"] for r in rows_raw]
     headers = ["Sl", reg_col_header, *criteria_headers, "Total"]
 
-    usable_width = landscape(A4)[0] - (24 * mm)  # 273mm
-    sl_w = 12.0 * mm
-    reg_w = 34.0 * mm
-    total_w = 28.0 * mm
-    crit_w = (usable_width - sl_w - reg_w - total_w) / float(num_columns)
-    col_widths = [sl_w, reg_w, *([crit_w] * num_columns), total_w]
+    pagesize = landscape(A4) if landscape_mode else A4
+    usable_width = pagesize[0] - (24 * mm)
+    usable_mm = usable_width / mm
+    sl_w = 10.0 if not landscape_mode else 12.0
+    reg_w = 28.0 if not landscape_mode else 34.0
+    total_w = 24.0 if not landscape_mode else 28.0
+    crit_w = round((usable_mm - sl_w - reg_w - total_w) / float(num_columns), 1)
+    col_widths_mm = [sl_w, reg_w, *([crit_w] * num_columns), total_w]
+    col_widths_pt = [w * mm for w in col_widths_mm]
 
     styles = getSampleStyleSheet()
     centered_header_style = ParagraphStyle(
         "MelioraSheetHeaderCentered",
         parent=styles["Normal"],
         fontName="Helvetica-Bold",
-        fontSize=8.5,
-        leading=10.5,
+        fontSize=8.0 if not landscape_mode else 8.5,
+        leading=10.0,
         textColor=colors.white,
         alignment=TA_CENTER,
     )
@@ -1440,8 +1619,8 @@ def generate_event_sheet_pdf(
         "MelioraSheetRegCell",
         parent=styles["Normal"],
         fontName="Helvetica-Bold",
-        fontSize=10.5,
-        leading=12.5,
+        fontSize=10.0 if not landscape_mode else 10.5,
+        leading=12.0,
         textColor=NAVY_PRIMARY,
         alignment=TA_CENTER,
     )
@@ -1449,18 +1628,15 @@ def generate_event_sheet_pdf(
         "MelioraSheetSignLabel",
         parent=styles["Normal"],
         fontName="Helvetica-Bold",
-        fontSize=9.5,
-        leading=13,
+        fontSize=8.8 if not landscape_mode else 9.5,
+        leading=12,
         textColor=NAVY_PRIMARY,
     )
 
+    judge_line = "Name of the Judge: _______________________" if not landscape_mode else "Name of the Judge: ______________________________________________"
+    sign_line = "Signature: __________________" if not landscape_mode else "Signature: ____________________________________"
     judge_sign_tbl = Table(
-        [
-            [
-                _cell_paragraph("Name of the Judge: ______________________________________________", sign_label_style),
-                _cell_paragraph("Signature: ____________________________________", sign_label_style),
-            ]
-        ],
+        [[_cell_paragraph(judge_line, sign_label_style), _cell_paragraph(sign_line, sign_label_style)]],
         colWidths=[usable_width * 0.56, usable_width * 0.44],
         rowHeights=[11.5 * mm],
     )
@@ -1470,8 +1646,8 @@ def generate_event_sheet_pdf(
                 ("BOX", (0, 0), (-1, -1), 0.9, GOLD_ACCENT),
                 ("BACKGROUND", (0, 0), (-1, -1), colors.Color(0.996, 0.988, 0.955, alpha=0.85)),
                 ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
-                ("LEFTPADDING", (0, 0), (-1, -1), 10),
-                ("RIGHTPADDING", (0, 0), (-1, -1), 10),
+                ("LEFTPADDING", (0, 0), (-1, -1), 8 if not landscape_mode else 10),
+                ("RIGHTPADDING", (0, 0), (-1, -1), 8 if not landscape_mode else 10),
             ]
         )
     )
@@ -1484,56 +1660,253 @@ def generate_event_sheet_pdf(
     )
 
     if not reg_codes:
-        return build_pdf_sections_document(
-            conn,
-            doc_title=base_title,
-            sections=[
-                {
-                    "title": base_title,
-                    "headers": headers,
-                    "rows": [],
-                    "col_widths": col_widths,
-                    "meta_lines": [f"{base_meta} | Total Registered: 0"],
-                    "empty_message": "No registered participants/teams for this event yet.",
-                    "extra_flowables": judge_extra,
-                }
-            ],
-            landscape_mode=True,
-            compact_header=True,
-        )
+        return base_title, [
+            {
+                "title": base_title,
+                "headers": headers,
+                "rows": [],
+                "col_widths": col_widths_pt,
+                "header_row_height_mm": 7.5,
+                "default_row_height_mm": 8.2,
+                "meta_lines": [f"{base_meta} | Total Registered: 0"],
+                "empty_message": "No registered participants/teams for this event yet.",
+                "extra_flowables": judge_extra,
+                "_already_paginated": True,
+                "show_judge_signature": True,
+            }
+        ]
 
-    per_sheet = 10
-    total_sheets = (len(reg_codes) + per_sheet - 1) // per_sheet
+    total_sheets = (len(reg_codes) + per_page - 1) // per_page
     sections: List[Dict[str, Any]] = []
 
     for sheet_idx in range(total_sheets):
-        start_idx = sheet_idx * per_sheet
-        chunk = reg_codes[start_idx : start_idx + per_sheet]
+        start_idx = sheet_idx * per_page
+        chunk = reg_codes[start_idx : start_idx + per_page]
         rows = [
             [str(start_idx + i + 1), code, *([""] * (num_columns + 1))]
             for i, code in enumerate(chunk)
         ]
-        is_last = (sheet_idx == total_sheets - 1)
+        is_last = sheet_idx == total_sheets - 1
         sections.append(
             {
                 "title": base_title,
                 "headers": headers,
                 "rows": rows,
-                "col_widths": col_widths,
+                "col_widths": col_widths_pt,
+                "header_row_height_mm": 7.5,
+                "default_row_height_mm": 8.2,
                 "row_heights": [7.5 * mm] + [8.2 * mm] * len(chunk),
                 "header_style": centered_header_style,
                 "body_style": reg_cell_style,
                 "meta_lines": [
-                    f"{base_meta} | Sheet {sheet_idx + 1} of {total_sheets} | Registered: {len(reg_codes)}"
+                    f"{base_meta} | Sheet {sheet_idx + 1} of {total_sheets} | Rows/Sheet: {per_page} | Registered: {len(reg_codes)}"
                 ],
                 "extra_flowables": judge_extra if is_last else None,
+                "_already_paginated": True,
+                "show_judge_signature": is_last,
             }
         )
 
+    return base_title, sections
+
+
+def generate_event_sheet_pdf(
+    conn: sqlite3.Connection,
+    event_id: int,
+    num_columns: int = 3,
+    custom_labels: Optional[List[str]] = None,
+    per_page: int = 10,
+    landscape_mode: bool = False,
+    row_height_mm: Optional[float] = None,
+    col_widths: Optional[List[float]] = None,
+) -> bytes:
+    """
+    Generates an Event Judge/Evaluation Sheet PDF (Vertical by default) with customizable rows per sheet,
+    row height, column count/labels, per-column widths, Total column, and Judge Signature lines.
+    """
+    base_title, sections = _prepare_event_sheet_sections(
+        conn,
+        event_id=event_id,
+        num_columns=num_columns,
+        custom_labels=custom_labels,
+        per_page=per_page,
+        landscape_mode=landscape_mode,
+    )
     return build_pdf_sections_document(
         conn,
         doc_title=base_title,
         sections=sections,
-        landscape_mode=True,
+        landscape_mode=landscape_mode,
         compact_header=True,
+        rows_per_page=per_page,
+        row_height_mm=row_height_mm,
+        col_widths_override=col_widths,
     )
+
+
+def get_pdf_preview_data(
+    conn: sqlite3.Connection,
+    report_type: str,
+    landscape_mode: bool = False,
+    rows_per_page: Optional[int] = None,
+    row_height_mm: Optional[float] = None,
+    col_widths: Optional[List[float]] = None,
+    event_id: Optional[int] = None,
+    college_id: Optional[int] = None,
+    search: str = "",
+    lb_type: str = "college",
+    include_drafts: bool = False,
+    num_columns: int = 3,
+    custom_labels: Optional[List[str]] = None,
+) -> Dict[str, Any]:
+    """
+    Computes the exact paginated table sections, column widths (mm), and row heights (mm)
+    for live PDF layout customization preview before downloading.
+    """
+    rtype = (report_type or "").strip().lower()
+    orientation = "landscape" if landscape_mode else "portrait"
+
+    if rtype in ("college_sheets", "group_sheets"):
+        per_page = max(1, min(50, int(rows_per_page or 8)))
+        pagesize = landscape(A4) if landscape_mode else A4
+        usable_width_mm = round((pagesize[0] - (20 * mm)) / mm, 1)
+        default_row_h = (
+            min(34.0, (135.0 if landscape_mode else 218.0) / float(per_page))
+            if per_page <= 8
+            else max(10.0, (135.0 if landscape_mode else 218.0) / float(per_page))
+        )
+        eff_row_h = max(5.0, min(80.0, float(row_height_mm))) if row_height_mm is not None else round(default_row_h, 1)
+        default_widths = [10.0, 40.0, 52.0, round(usable_width_mm - 102.0, 1)]
+        resolved_widths = _scale_col_widths_mm(col_widths or default_widths, 4, usable_width_mm)
+
+        if rtype == "college_sheets":
+            raw_sections = _prepare_college_student_sections(conn, college_id=college_id, search=search)
+            doc_title = f"Student Registration Sheets ({per_page} Per Sheet)"
+            headers = ["#", "Register No", "Student Name & Contact", "Registered Events"]
+        else:
+            raw_sections = _prepare_group_team_sections(conn, college_id=college_id, event_id=event_id, search=search)
+            doc_title = f"Group Event Team Sheets ({per_page} Per Sheet)"
+            headers = ["#", "Team No", "Event Name & Team", "Team Members (Reg No)"]
+
+        preview_sections: List[Dict[str, Any]] = []
+        for col_sec in raw_sections:
+            entries = col_sec.get("entries") or []
+            if not entries:
+                continue
+            total_sheets = (len(entries) + per_page - 1) // per_page
+            for s_idx in range(total_sheets):
+                start_num = s_idx * per_page
+                chunk = entries[start_num : start_num + per_page]
+                preview_sections.append(
+                    {
+                        "title": col_sec["college_title"],
+                        "meta_lines": [
+                            f"Sheet {s_idx + 1} of {total_sheets} | Rows/Sheet: {per_page} | Total: {len(entries)}"
+                        ],
+                        "rows": [
+                            [str(start_num + i + 1), e["big_code"], e["col3"], e["col4"]]
+                            for i, e in enumerate(chunk)
+                        ],
+                        "show_judge_signature": False,
+                    }
+                )
+        if not preview_sections:
+            preview_sections = [
+                {
+                    "title": doc_title,
+                    "meta_lines": ["No registered records found for the selected filter."],
+                    "rows": [],
+                    "show_judge_signature": False,
+                }
+            ]
+
+        return {
+            "report_type": rtype,
+            "doc_title": doc_title,
+            "orientation": orientation,
+            "usable_width_mm": usable_width_mm,
+            "rows_per_page": per_page,
+            "row_height_mm": round(eff_row_h, 1),
+            "default_row_height_mm": round(default_row_h, 1),
+            "headers": headers,
+            "col_widths_mm": resolved_widths,
+            "default_col_widths_mm": _scale_col_widths_mm(default_widths, 4, usable_width_mm),
+            "sections": preview_sections,
+        }
+
+    pagesize = landscape(A4) if landscape_mode else A4
+    usable_width_pt = pagesize[0] - (24 * mm)
+    usable_width_mm = round(usable_width_pt / mm, 1)
+
+    if rtype == "event_sheet":
+        if event_id is None:
+            raise ValueError("event_id is required.")
+        per_page = max(1, min(50, int(rows_per_page or 10)))
+        doc_title, raw_sections = _prepare_event_sheet_sections(
+            conn,
+            event_id=event_id,
+            num_columns=num_columns,
+            custom_labels=custom_labels,
+            per_page=per_page,
+            landscape_mode=landscape_mode,
+        )
+        default_row_h = 8.2
+    elif rtype == "participants":
+        if event_id is None:
+            raise ValueError("event_id is required.")
+        doc_title, raw_sections = _prepare_event_participants_sections(conn, event_id=event_id, college_id=college_id)
+        per_page = rows_per_page
+        default_row_h = 7.0
+    elif rtype == "results":
+        doc_title, raw_sections = _prepare_overall_results_sections(conn, event_id=event_id, include_drafts=include_drafts)
+        per_page = rows_per_page
+        default_row_h = 7.5
+    elif rtype == "leaderboard":
+        doc_title, raw_sections = _prepare_leaderboard_sections(conn, lb_type=lb_type)
+        per_page = rows_per_page
+        default_row_h = 7.5
+    else:
+        raise ValueError(f"Unsupported preview report_type: {rtype}")
+
+    paginated = _apply_section_pagination_and_layout(
+        raw_sections,
+        usable_width_pt=usable_width_pt,
+        rows_per_page=per_page,
+        row_height_mm=row_height_mm,
+        col_widths_override=col_widths,
+    )
+
+    headers = paginated[0]["headers"] if paginated else []
+    base_raw_widths = [w / mm if rtype == "event_sheet" else float(w) for w in (raw_sections[0].get("col_widths") or [])]
+    default_col_widths_mm = _scale_col_widths_mm(base_raw_widths, len(headers), usable_width_mm) if headers else []
+    if col_widths and len(col_widths) == len(headers):
+        resolved_col_widths_mm = _scale_col_widths_mm(col_widths, len(headers), usable_width_mm)
+    else:
+        resolved_col_widths_mm = list(default_col_widths_mm)
+
+    eff_row_h = max(4.0, min(80.0, float(row_height_mm))) if row_height_mm is not None else default_row_h
+    preview_sections = [
+        {
+            "title": sec["title"],
+            "meta_lines": sec.get("meta_lines") or [],
+            "rows": [[str(c) for c in row] for row in (sec.get("rows") or [])],
+            "footer_lines": sec.get("footer_lines") or [],
+            "empty_message": sec.get("empty_message") or "No records available.",
+            "show_judge_signature": bool(sec.get("show_judge_signature")),
+        }
+        for sec in paginated
+    ]
+
+    return {
+        "report_type": rtype,
+        "doc_title": doc_title,
+        "orientation": orientation,
+        "usable_width_mm": usable_width_mm,
+        "rows_per_page": per_page,
+        "row_height_mm": round(eff_row_h, 1),
+        "default_row_height_mm": default_row_h,
+        "headers": headers,
+        "col_widths_mm": resolved_col_widths_mm,
+        "default_col_widths_mm": default_col_widths_mm,
+        "sections": preview_sections,
+    }

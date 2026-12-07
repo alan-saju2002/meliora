@@ -2,7 +2,7 @@ import sqlite3
 from aiohttp import web
 from ..database import get_db_connection
 from ..scoring import get_college_leaderboard, get_student_leaderboard
-from ..pdf_service import generate_leaderboard_pdf, generate_overall_results_pdf
+from ..pdf_service import generate_leaderboard_pdf, generate_overall_results_pdf, parse_pdf_layout_params
 
 public_routes = web.RouteTableDef()
 
@@ -144,12 +144,20 @@ async def public_overall_results(request: web.Request):
 
 @public_routes.get("/api/public/results/pdf")
 async def public_overall_results_pdf(request: web.Request):
-    """Downloads published competition results as a PDF (one event per fresh page, or single filtered event)."""
+    """Downloads published competition results as a PDF (Vertical by default, customizable layout)."""
     event_id_raw = (request.query.get("event_id") or "").strip()
     event_id = int(event_id_raw) if event_id_raw else None
+    layout = parse_pdf_layout_params(request.query)
     conn = get_db_connection()
     try:
-        pdf_bytes = generate_overall_results_pdf(conn, event_id=event_id)
+        pdf_bytes = generate_overall_results_pdf(
+            conn,
+            event_id=event_id,
+            landscape_mode=layout["landscape_mode"],
+            rows_per_page=layout["rows_per_page"],
+            row_height_mm=layout["row_height_mm"],
+            col_widths=layout["col_widths"],
+        )
         filename = f"meliora_event_{event_id}_results.pdf" if event_id is not None else "meliora_overall_results.pdf"
         return web.Response(
             body=pdf_bytes,
@@ -162,13 +170,21 @@ async def public_overall_results_pdf(request: web.Request):
 
 @public_routes.get("/api/public/leaderboard/pdf")
 async def public_leaderboard_pdf(request: web.Request):
-    """Downloads College, Male, or Female leaderboard standings as a PDF table."""
+    """Downloads College, Male, or Female leaderboard standings as a PDF table (Vertical by default)."""
     lb_type = (request.query.get("type") or "college").strip().lower()
     if lb_type not in ("college", "male", "female"):
         return web.json_response({"error": "Invalid leaderboard type."}, status=400)
+    layout = parse_pdf_layout_params(request.query)
     conn = get_db_connection()
     try:
-        pdf_bytes = generate_leaderboard_pdf(conn, lb_type=lb_type)
+        pdf_bytes = generate_leaderboard_pdf(
+            conn,
+            lb_type=lb_type,
+            landscape_mode=layout["landscape_mode"],
+            rows_per_page=layout["rows_per_page"],
+            row_height_mm=layout["row_height_mm"],
+            col_widths=layout["col_widths"],
+        )
         return web.Response(
             body=pdf_bytes,
             content_type="application/pdf",
