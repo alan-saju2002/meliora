@@ -482,6 +482,20 @@ def init_db():
         cursor.execute("CREATE INDEX IF NOT EXISTS idx_student_edit_sid ON student_edit_history(student_id);")
         cursor.execute("CREATE INDEX IF NOT EXISTS idx_student_edit_regno ON student_edit_history(reg_no);")
 
+        # 22. Home Page Gallery Photos (Managed by Master)
+        cursor.execute("""
+        CREATE TABLE IF NOT EXISTS gallery_photos (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            image_path VARCHAR(500) NOT NULL,
+            filename VARCHAR(255) NOT NULL,
+            caption VARCHAR(255) DEFAULT '',
+            display_order INTEGER DEFAULT 0,
+            uploaded_by VARCHAR(100) DEFAULT '',
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        );
+        """)
+        cursor.execute("CREATE INDEX IF NOT EXISTS idx_gallery_order ON gallery_photos(display_order, id);")
+
         # Ensure qr_version column exists in payment_records
         try:
             cursor.execute("ALTER TABLE payment_records ADD COLUMN qr_version VARCHAR(50) DEFAULT 'v1.0';")

@@ -9,7 +9,7 @@ from datetime import datetime
 from aiohttp import web
 
 from ..config import (
-    ALLOWED_EXTENSIONS, MAX_FILE_SIZE, PAYMENT_QR_UPLOADS_DIR, LIMITS,
+    ALLOWED_EXTENSIONS, MAX_FILE_SIZE, PAYMENT_QR_UPLOADS_DIR, GALLERY_UPLOADS_DIR, LIMITS,
     DB_PATH, IS_PERSISTENT_STORAGE
 )
 from ..database import get_db_connection, log_audit, reset_all_registrations_and_results
@@ -2579,4 +2579,166 @@ async def master_pdf_preview(request: web.Request):
         return web.json_response({"error": str(ve)}, status=400)
     finally:
         conn.close()
+
+
+# --- HOME PAGE PHOTO GALLERY MANAGEMENT ---
+@master_routes.get("/api/master/gallery")
+async def master_list_gallery(request: web.Request):
+    await require_master(request)
+    conn = get_db_connection()
+    try:
+        cursor = conn.cursor()
+        cursor.execute("""
+            SELECT id, image_path, filename, caption, display_order, uploaded_by, created_at
+            FROM gallery_photos
+            ORDER BY display_order ASC, id DESC;
+        """)
+        photos = [dict(r) for r in cursor.fetchall()]
+        return web.json_response({"success": True, "photos": photos})
+    finally:
+        conn.close()
+
+
+@master_routes.post("/api/master/gallery")
+async def master_upload_gallery_photo(request: web.Request):
+    """Uploads one or more photos (PNG, JPG, JPEG, WEBP, <= 5MB each) to the home page gallery."""
+    master = await require_master(request)
+    reader = await request.multipart()
+
+    uploaded_files = []
+    caption = ""
+    while True:
+        part = await reader.next()
+        if part is None:
+            break
+        if part.name in ("photo", "photos"):
+            orig_name = part.filename or "gallery_photo.png"
+            data = await part.read(decode=False)
+            if data:
+                uploaded_files.append((orig_name, data))
+        elif part.name == "caption":
+            caption = (await part.text()).strip()[:255]
+
+    if not uploaded_files:
+        return web.json_response({"error": "No image file was uploaded."}, status=400)
+
+    # Validate all files before writing any to disk
+    validated = []
+    for orig_name, raw_bytes in uploaded_files:
+        if len(raw_bytes) > MAX_FILE_SIZE:
+            return web.json_response({
+                "error": f"'{orig_name}' exceeds the 5MB limit ({round(len(raw_bytes) / (1024 * 1024), 2)} MB)."
+            }, status=400)
+        try:
+            img_format = detect_image_format(raw_bytes)
+        except Exception as e:
+            return web.json_response({
+                "error": f"'{orig_name}' is corrupted or not a valid image: {str(e)}"
+            }, status=400)
+        if img_format not in ("png", "jpeg", "jpg", "webp"):
+            return web.json_response({
+                "error": f"Unsupported format '{img_format.upper()}' for '{orig_name}'. Allowed: PNG, JPG, JPEG, WEBP."
+            }, status=400)
+        ext = ".jpg" if img_format == "jpeg" else f".{img_format}"
+        validated.append((orig_name, raw_bytes, ext))
+
+    GALLERY_UPLOADS_DIR.mkdir(parents=True, exist_ok=True)
+    saved_items = []
+    saved_paths = []
+    conn = get_db_connection()
+    try:
+        with conn:
+            cursor = conn.cursor()
+            for orig_name, raw_bytes, ext in validated:
+                unique_token = secrets.token_hex(6)
+                saved_filename = f"GALLERY_{datetime.now().strftime('%Y%m%d%H%M%S')}_{unique_token}{ext}"
+                target_path = GALLERY_UPLOADS_DIR / saved_filename
+                with open(target_path, "wb") as f:
+                    f.write(raw_bytes)
+                saved_paths.append(target_path)
+
+                image_path = f"/uploads/gallery/{saved_filename}"
+                cursor.execute("""
+                    INSERT INTO gallery_photos (image_path, filename, caption, display_order, uploaded_by)
+                    VALUES (?, ?, ?, 0, ?);
+                """, (image_path, saved_filename, caption, master["full_name"]))
+                new_id = cursor.lastrowid
+                saved_items.append({
+                    "id": new_id,
+                    "image_path": image_path,
+                    "filename": saved_filename,
+                    "caption": caption,
+                    "uploaded_by": master["full_name"],
+                })
+                log_audit(
+                    conn,
+                    user_type="master",
+                    user_id=master["id"],
+                    user_name=master["full_name"],
+                    action="GALLERY_PHOTO_ADDED",
+                    target_entity="gallery_photos",
+                    target_id=str(new_id),
+                    details=f"Uploaded gallery photo '{orig_name}' as {saved_filename}" + (f" (caption: {caption})" if caption else ""),
+                    ip_address=request.remote or "",
+                )
+        count = len(saved_items)
+        msg = "Photo added to home page gallery." if count == 1 else f"{count} photos added to home page gallery."
+        return web.json_response({"success": True, "message": msg, "photos": saved_items})
+    except Exception:
+        for p in saved_paths:
+            try:
+                p.unlink(missing_ok=True)
+            except OSError:
+                pass
+        raise
+    finally:
+        conn.close()
+
+
+@master_routes.delete("/api/master/gallery/{id}")
+async def master_delete_gallery_photo(request: web.Request):
+    """Deletes a gallery photo record and removes its image file from disk."""
+    master = await require_master(request)
+    try:
+        photo_id = int(request.match_info["id"])
+    except ValueError:
+        return web.json_response({"error": "Invalid photo ID."}, status=400)
+
+    conn = get_db_connection()
+    try:
+        with conn:
+            cursor = conn.cursor()
+            cursor.execute("SELECT * FROM gallery_photos WHERE id = ?;", (photo_id,))
+            row = cursor.fetchone()
+            if not row:
+                return web.json_response({"error": "Gallery photo not found."}, status=404)
+
+            filename = row["filename"]
+            caption = row["caption"] or ""
+            cursor.execute("DELETE FROM gallery_photos WHERE id = ?;", (photo_id,))
+            log_audit(
+                conn,
+                user_type="master",
+                user_id=master["id"],
+                user_name=master["full_name"],
+                action="GALLERY_PHOTO_DELETED",
+                target_entity="gallery_photos",
+                target_id=str(photo_id),
+                details=f"Deleted gallery photo {filename}" + (f" (caption: {caption})" if caption else ""),
+                ip_address=request.remote or "",
+            )
+
+        # Safely unlink only if resolved path resides inside GALLERY_UPLOADS_DIR
+        gallery_root = GALLERY_UPLOADS_DIR.resolve()
+        candidate = (GALLERY_UPLOADS_DIR / filename).resolve()
+        if gallery_root in candidate.parents and candidate.is_file():
+            try:
+                candidate.unlink()
+            except OSError:
+                pass
+
+        return web.json_response({"success": True, "message": "Photo removed from home page gallery."})
+    finally:
+        conn.close()
+
 

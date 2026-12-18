@@ -17,6 +17,7 @@ DATA_DIR = Path(_data_dir_env) if _data_dir_env else BASE_DIR
 UPLOADS_DIR = Path(os.environ.get("UPLOADS_DIR", DATA_DIR / "uploads"))
 PAYMENT_UPLOADS_DIR = UPLOADS_DIR / "payments"
 PAYMENT_QR_UPLOADS_DIR = UPLOADS_DIR / "payment_qrs"
+GALLERY_UPLOADS_DIR = UPLOADS_DIR / "gallery"
 DB_PATH = Path(os.environ.get("DB_PATH", DATA_DIR / "meliora.db"))
 IS_PERSISTENT_STORAGE = DB_PATH.resolve() != (BASE_DIR / "meliora.db").resolve()
 
@@ -24,6 +25,7 @@ IS_PERSISTENT_STORAGE = DB_PATH.resolve() != (BASE_DIR / "meliora.db").resolve()
 DB_PATH.parent.mkdir(parents=True, exist_ok=True)
 PAYMENT_UPLOADS_DIR.mkdir(parents=True, exist_ok=True)
 PAYMENT_QR_UPLOADS_DIR.mkdir(parents=True, exist_ok=True)
+GALLERY_UPLOADS_DIR.mkdir(parents=True, exist_ok=True)
 
 # Bootstrap persistent volume on first run from repository defaults if empty
 _repo_db = BASE_DIR / "meliora.db"
@@ -32,7 +34,7 @@ if DB_PATH != _repo_db and not DB_PATH.exists() and _repo_db.exists():
 
 _repo_uploads = BASE_DIR / "uploads"
 if UPLOADS_DIR != _repo_uploads and _repo_uploads.exists():
-    for _sub in ("payments", "payment_qrs"):
+    for _sub in ("payments", "payment_qrs", "gallery"):
         _src_dir = _repo_uploads / _sub
         _dst_dir = UPLOADS_DIR / _sub
         if _src_dir.exists():

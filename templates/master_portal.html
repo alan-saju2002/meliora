@@ -5,7 +5,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Master Portal – MELIORA 2K27 | കലോത്സവം</title>
-  <link rel="stylesheet" href="/static/css/meliora.css?v=2053">
+  <link rel="stylesheet" href="/static/css/meliora.css?v=2055">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link
@@ -225,6 +225,7 @@
         <button class="tab-btn" data-tab="tab-mst-scoring">⚙️ Scoring Settings</button>
         <button class="tab-btn" data-tab="tab-mst-leaderboard">🏆 Leaderboard</button>
         <button class="tab-btn" data-tab="tab-mst-contacts">📞 Support Contacts</button>
+        <button class="tab-btn" data-tab="tab-mst-gallery">🖼️ Photo Gallery</button>
         <button class="tab-btn" data-tab="tab-mst-fest">🗓️ Fest, Dates &amp; Reg</button>
         <button class="tab-btn" data-tab="tab-mst-audit">📜 Audit Logs</button>
       </nav>
@@ -1661,6 +1662,57 @@
         </div>
       </div>
 
+      <!-- TAB 10B: HOME PAGE PHOTO GALLERY -->
+      <div id="tab-mst-gallery" class="tab-content">
+        <div class="card" style="margin-bottom: 1.5rem; border-top: 4px solid var(--gold-vibrant);">
+          <div class="card-header" style="flex-wrap: wrap; gap: 10px;">
+            <div>
+              <h3 class="card-title">📸 Add Photos to Home Page Gallery</h3>
+              <p style="color: var(--slate-600); font-size: 0.85rem; margin-top: 3px;">
+                Upload one or multiple photos (PNG, JPG, JPEG, WEBP — max 5 MB each). They appear in the scrolling gallery above the Point Table on the home page.
+              </p>
+            </div>
+            <a href="/" target="_blank" rel="noopener noreferrer" class="btn btn-outline btn-sm">↗ Preview Home Page</a>
+          </div>
+          <form id="form-mst-gallery-upload">
+            <div class="grid-2" style="gap: 1rem; align-items: end;">
+              <div class="form-group" style="margin-bottom: 0;">
+                <label class="form-label" for="mst-gallery-files">Select Photo(s) *</label>
+                <input type="file" id="mst-gallery-files" class="form-input" accept="image/png,image/jpeg,image/webp" multiple required>
+              </div>
+              <div class="form-group" style="margin-bottom: 0;">
+                <label class="form-label" for="mst-gallery-caption">Caption (optional)</label>
+                <input type="text" id="mst-gallery-caption" class="form-input" maxlength="255" placeholder="e.g. Inauguration Ceremony • Day 1">
+              </div>
+            </div>
+            <div id="mst-gallery-selected-preview" style="display: none; margin-top: 1rem;"></div>
+            <div style="display: flex; align-items: center; gap: 12px; margin-top: 1rem; flex-wrap: wrap;">
+              <button type="submit" id="btn-mst-gallery-upload" class="btn btn-gold">
+                ⬆️ Upload to Home Page Gallery
+              </button>
+              <span id="mst-gallery-upload-status" style="font-size: 0.85rem; color: var(--slate-600);"></span>
+            </div>
+          </form>
+        </div>
+
+        <div class="card">
+          <div class="card-header" style="flex-wrap: wrap; gap: 10px;">
+            <div>
+              <h3 class="card-title">🖼️ Current Gallery Photos <span id="mst-gallery-count-badge" class="badge badge-grade" style="margin-left: 6px;">0</span></h3>
+              <p style="color: var(--slate-600); font-size: 0.85rem; margin-top: 3px;">
+                Delete any photo below to remove it immediately from the home page scrolling section.
+              </p>
+            </div>
+            <button type="button" onclick="loadMasterGallery()" class="btn btn-outline btn-sm">🔄 Refresh</button>
+          </div>
+          <div id="mst-gallery-grid" class="master-gallery-grid">
+            <div style="grid-column: 1 / -1; text-align: center; padding: 2rem; color: var(--slate-600);">
+              Loading gallery photos...
+            </div>
+          </div>
+        </div>
+      </div>
+
       <!-- TAB 11: AUDIT LOGS -->
       <div id="tab-mst-audit" class="tab-content">
         <div class="card">
@@ -2161,7 +2213,7 @@
   <script src="/static/js/api.js?v=2041"></script>
   <script src="/static/js/pdf_customizer.js?v=2053"></script>
   <script src="/static/js/roster.js?v=2044"></script>
-  <script src="/static/js/master.js?v=2053"></script>
+  <script src="/static/js/master.js?v=2054"></script>
 </body>
 
 </html>

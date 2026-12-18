@@ -5,7 +5,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>കലോത്സവം – MELIORA 2K27 | CSM Inter-Eparchial Arts Fest</title>
-  <link rel="stylesheet" href="/static/css/meliora.css?v=2053">
+  <link rel="stylesheet" href="/static/css/meliora.css?v=2055">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link
@@ -283,6 +283,17 @@
       </div>
     </div>
 
+    <!-- Auto-Scrolling Photo Slider (Managed by Master) -->
+    <div class="card gallery-slider-card" id="public-gallery-section" style="display: none; margin-bottom: 2rem;">
+      <div class="gallery-carousel-wrapper" id="public-gallery-wrapper">
+        <button type="button" class="gallery-nav-btn gallery-nav-prev hidden" id="gallery-prev-btn" aria-label="Previous photo" onclick="scrollPublicGallery(-1)">‹</button>
+        <div class="gallery-scroll-track" id="public-gallery-track" role="region" aria-label="Festival photos"></div>
+        <button type="button" class="gallery-nav-btn gallery-nav-next hidden" id="gallery-next-btn" aria-label="Next photo" onclick="scrollPublicGallery(1)">›</button>
+        <div class="gallery-dots hidden" id="public-gallery-dots"></div>
+        <button type="button" class="gallery-pause-btn hidden" id="gallery-pause-btn" aria-pressed="false" onclick="toggleGalleryPause()">⏸ Pause</button>
+      </div>
+    </div>
+
     <!-- Live Festival College Leaderboard Section -->
     <div class="card" id="public-leaderboard-section">
       <div class="card-header">
@@ -348,6 +359,17 @@
     </div>
   </main>
 
+  <!-- Gallery Lightbox Modal -->
+  <div id="public-gallery-lightbox" class="gallery-lightbox" onclick="if (event.target === this) closeGalleryLightbox();">
+    <button type="button" class="gallery-lightbox-close" aria-label="Close photo preview" onclick="closeGalleryLightbox()">&times;</button>
+    <button type="button" class="gallery-nav-btn gallery-nav-prev" id="lightbox-prev-btn" aria-label="Previous photo" onclick="stepGalleryLightbox(-1)">‹</button>
+    <div class="gallery-lightbox-inner">
+      <img id="lightbox-image" class="gallery-lightbox-img" src="" alt="Gallery photo">
+      <div id="lightbox-caption" class="gallery-lightbox-caption"></div>
+    </div>
+    <button type="button" class="gallery-nav-btn gallery-nav-next" id="lightbox-next-btn" aria-label="Next photo" onclick="stepGalleryLightbox(1)">›</button>
+  </div>
+
   <!-- Footer -->
   <footer class="footer">
     <div
@@ -364,6 +386,161 @@
 
   <script src="/static/js/api.js?v=2040"></script>
   <script>
+    let publicGalleryPhotos = [];
+    let galleryCurrentIndex = 0;
+    let galleryAutoScrollTimer = null;
+    let galleryHoverPaused = false;
+    let galleryUserPaused = false;
+    let galleryTouchStartX = 0;
+    let lightboxIndex = -1;
+
+    function escapePublicHtml(str) {
+      return String(str || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    function updateGalleryNavVisibility() {
+      const prevBtn = document.getElementById("gallery-prev-btn");
+      const nextBtn = document.getElementById("gallery-next-btn");
+      const dotsEl = document.getElementById("public-gallery-dots");
+      const pauseBtn = document.getElementById("gallery-pause-btn");
+      const hasMulti = publicGalleryPhotos.length > 1;
+      if (prevBtn) prevBtn.classList.toggle("hidden", !hasMulti);
+      if (nextBtn) nextBtn.classList.toggle("hidden", !hasMulti);
+      if (dotsEl) dotsEl.classList.toggle("hidden", !hasMulti);
+      if (pauseBtn) pauseBtn.classList.toggle("hidden", !hasMulti);
+    }
+
+    function goToGallerySlide(index, resetTimer = true) {
+      const track = document.getElementById("public-gallery-track");
+      if (!track || publicGalleryPhotos.length === 0) return;
+      galleryCurrentIndex = ((index % publicGalleryPhotos.length) + publicGalleryPhotos.length) % publicGalleryPhotos.length;
+      track.style.transform = `translateX(-${galleryCurrentIndex * 100}%)`;
+      document.querySelectorAll("#public-gallery-dots .gallery-dot").forEach((dot, i) => {
+        dot.classList.toggle("active", i === galleryCurrentIndex);
+      });
+      if (resetTimer) startGalleryAutoScroll();
+    }
+
+    function scrollPublicGallery(direction) {
+      goToGallerySlide(galleryCurrentIndex + direction, true);
+    }
+
+    function updateGalleryPauseButton() {
+      const btn = document.getElementById("gallery-pause-btn");
+      if (!btn) return;
+      btn.classList.toggle("paused", galleryUserPaused);
+      btn.setAttribute("aria-pressed", galleryUserPaused ? "true" : "false");
+      btn.textContent = galleryUserPaused ? "▶ Play" : "⏸ Pause";
+    }
+
+    function toggleGalleryPause() {
+      galleryUserPaused = !galleryUserPaused;
+      updateGalleryPauseButton();
+      if (!galleryUserPaused) {
+        startGalleryAutoScroll();
+      } else if (galleryAutoScrollTimer) {
+        clearInterval(galleryAutoScrollTimer);
+        galleryAutoScrollTimer = null;
+      }
+    }
+
+    function startGalleryAutoScroll() {
+      if (galleryAutoScrollTimer) {
+        clearInterval(galleryAutoScrollTimer);
+        galleryAutoScrollTimer = null;
+      }
+      if (galleryUserPaused || publicGalleryPhotos.length <= 1) return;
+      galleryAutoScrollTimer = setInterval(() => {
+        if (galleryUserPaused || galleryHoverPaused || activePublicFestView !== "home") return;
+        const lightbox = document.getElementById("public-gallery-lightbox");
+        if (lightbox && lightbox.classList.contains("active")) return;
+        goToGallerySlide(galleryCurrentIndex + 1, false);
+      }, 2000);
+    }
+
+    function openGalleryLightbox(index) {
+      if (!publicGalleryPhotos.length) return;
+      lightboxIndex = ((index % publicGalleryPhotos.length) + publicGalleryPhotos.length) % publicGalleryPhotos.length;
+      const photo = publicGalleryPhotos[lightboxIndex];
+      const img = document.getElementById("lightbox-image");
+      const cap = document.getElementById("lightbox-caption");
+      const modal = document.getElementById("public-gallery-lightbox");
+      const prevBtn = document.getElementById("lightbox-prev-btn");
+      const nextBtn = document.getElementById("lightbox-next-btn");
+      if (!img || !modal) return;
+      img.src = photo.image_path;
+      img.alt = photo.caption || "Festival photo";
+      if (cap) {
+        cap.textContent = photo.caption || "";
+        cap.style.display = photo.caption ? "block" : "none";
+      }
+      const multi = publicGalleryPhotos.length > 1;
+      if (prevBtn) prevBtn.classList.toggle("hidden", !multi);
+      if (nextBtn) nextBtn.classList.toggle("hidden", !multi);
+      modal.classList.add("active");
+    }
+
+    function stepGalleryLightbox(delta) {
+      openGalleryLightbox(lightboxIndex + delta);
+    }
+
+    function closeGalleryLightbox() {
+      const modal = document.getElementById("public-gallery-lightbox");
+      if (modal) modal.classList.remove("active");
+    }
+
+    async function loadPublicGallery() {
+      const section = document.getElementById("public-gallery-section");
+      const track = document.getElementById("public-gallery-track");
+      const dotsEl = document.getElementById("public-gallery-dots");
+      if (!section || !track) return;
+      try {
+        const data = await Meliora.get("/api/public/gallery");
+        publicGalleryPhotos = data.photos || [];
+        galleryCurrentIndex = 0;
+        if (publicGalleryPhotos.length === 0) {
+          section.style.display = "none";
+          track.innerHTML = "";
+          if (dotsEl) dotsEl.innerHTML = "";
+          return;
+        }
+        track.innerHTML = publicGalleryPhotos.map((p, idx) => {
+          const safeSrc = escapePublicHtml(p.image_path);
+          const safeCap = escapePublicHtml(p.caption || "");
+          return `
+            <div class="gallery-slide-card" role="button" tabindex="0"
+              aria-label="${safeCap || `View photo ${idx + 1}`}"
+              onclick="openGalleryLightbox(${idx})"
+              onkeydown="if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); openGalleryLightbox(${idx}); }">
+              <img class="gallery-slide-bg" src="${safeSrc}" alt="" aria-hidden="true" loading="lazy">
+              <img class="gallery-slide-img" src="${safeSrc}" alt="${safeCap || 'Festival photo'}" loading="lazy">
+              ${safeCap ? `<div class="gallery-slide-caption">${safeCap}</div>` : ""}
+            </div>
+          `;
+        }).join("");
+
+        if (dotsEl) {
+          dotsEl.innerHTML = publicGalleryPhotos.map((_, idx) => `
+            <button type="button" class="gallery-dot ${idx === 0 ? 'active' : ''}"
+              aria-label="Go to photo ${idx + 1}"
+              onclick="event.stopPropagation(); goToGallerySlide(${idx}, true);"></button>
+          `).join("");
+        }
+
+        section.style.display = activePublicFestView === "home" ? "" : "none";
+        updateGalleryPauseButton();
+        updateGalleryNavVisibility();
+        goToGallerySlide(0, true);
+      } catch (e) {
+        section.style.display = "none";
+      }
+    }
+
     async function loadPublicLeaderboard() {
       const tbody = document.getElementById("public-leaderboard-body");
       try {
@@ -511,15 +688,20 @@
       const heroSec = document.getElementById("public-hero-section");
       const landingCard = document.getElementById("public-events-landing-card");
       const subpageCard = document.getElementById("public-fest-subpage-card");
+      const gallerySec = document.getElementById("public-gallery-section");
       const lbSec = document.getElementById("public-leaderboard-section");
       const helpSec = document.getElementById("public-helpdesk-section");
 
       if (heroSec) heroSec.style.display = isHome ? "" : "none";
       if (landingCard) landingCard.style.display = isHome ? "" : "none";
+      if (gallerySec) gallerySec.style.display = (isHome && publicGalleryPhotos.length > 0) ? "" : "none";
       if (lbSec) lbSec.style.display = isHome ? "" : "none";
       if (helpSec) helpSec.style.display = isHome ? "" : "none";
       if (subpageCard) subpageCard.style.display = isHome ? "none" : "block";
-      if (isHome) return;
+      if (isHome) {
+        requestAnimationFrame(updateGalleryNavVisibility);
+        return;
+      }
 
       const titleEl = document.getElementById("public-subpage-title");
       const subEl = document.getElementById("public-subpage-subtitle");
@@ -643,10 +825,37 @@
       renderPublicFestPage();
     });
 
+    window.addEventListener("resize", updateGalleryNavVisibility);
+    document.addEventListener("keydown", (e) => {
+      const modal = document.getElementById("public-gallery-lightbox");
+      if (!modal || !modal.classList.contains("active")) return;
+      if (e.key === "Escape") closeGalleryLightbox();
+      if (e.key === "ArrowLeft") stepGalleryLightbox(-1);
+      if (e.key === "ArrowRight") stepGalleryLightbox(1);
+    });
+
     document.addEventListener("DOMContentLoaded", () => {
       activePublicFestView = getPublicFestViewFromHash();
+      const galleryWrapper = document.getElementById("public-gallery-wrapper");
+      if (galleryWrapper) {
+        galleryWrapper.addEventListener("mouseenter", () => { galleryHoverPaused = true; });
+        galleryWrapper.addEventListener("mouseleave", () => { galleryHoverPaused = false; });
+        galleryWrapper.addEventListener("touchstart", (e) => {
+          galleryHoverPaused = true;
+          galleryTouchStartX = e.touches && e.touches[0] ? e.touches[0].clientX : 0;
+        }, { passive: true });
+        galleryWrapper.addEventListener("touchend", (e) => {
+          const endX = e.changedTouches && e.changedTouches[0] ? e.changedTouches[0].clientX : galleryTouchStartX;
+          const deltaX = endX - galleryTouchStartX;
+          if (Math.abs(deltaX) > 45 && publicGalleryPhotos.length > 1) {
+            scrollPublicGallery(deltaX < 0 ? 1 : -1);
+          }
+          setTimeout(() => { galleryHoverPaused = false; }, 1200);
+        }, { passive: true });
+      }
       loadPublicFestivalSettings();
       loadPublicEvents();
+      loadPublicGallery();
       loadPublicLeaderboard();
       loadSupportContacts();
     });

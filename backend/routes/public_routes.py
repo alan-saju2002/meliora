@@ -193,3 +193,21 @@ async def public_leaderboard_pdf(request: web.Request):
     finally:
         conn.close()
 
+
+@public_routes.get("/api/public/gallery")
+async def public_get_gallery(request: web.Request):
+    """Returns home page photo gallery images ordered for display."""
+    conn = get_db_connection()
+    try:
+        cursor = conn.cursor()
+        cursor.execute("""
+            SELECT id, image_path, caption, display_order, created_at
+            FROM gallery_photos
+            ORDER BY display_order ASC, id DESC;
+        """)
+        photos = [dict(r) for r in cursor.fetchall()]
+        return web.json_response({"success": True, "photos": photos})
+    finally:
+        conn.close()
+
+

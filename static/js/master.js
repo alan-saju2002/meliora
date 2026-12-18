@@ -16,6 +16,7 @@ document.addEventListener("DOMContentLoaded", async () => {
   setupScoringForm();
   setupPaymentConfigForm();
   setupSupportContactForm();
+  setupGalleryUploadForm();
   setupFestivalSettingsForm();
   await checkMasterAuth();
 });
@@ -131,6 +132,7 @@ function switchMasterTab(tabId) {
   if (tabId === "tab-mst-admins") loadMasterAdmins();
   if (tabId === "tab-mst-settings") loadPaymentConfig();
   if (tabId === "tab-mst-contacts") loadMasterContacts();
+  if (tabId === "tab-mst-gallery") loadMasterGallery();
   if (tabId === "tab-mst-fest") loadFestivalSettings();
   if (tabId === "tab-mst-leaderboard") loadMasterLeaderboard();
   if (tabId === "tab-mst-audit") loadMasterAuditLogs();
@@ -2466,5 +2468,163 @@ function downloadMasterEventSheetPdf() {
   const code = ev ? ev.event_code : eventId;
   Meliora.downloadPdf(`/api/master/events/${eventId}/sheet/pdf?${params.toString()}`, `meliora_event_sheet_${code}.pdf`);
 }
+
+// --- HOME PAGE PHOTO GALLERY MANAGEMENT ---
+function setupGalleryUploadForm() {
+  const form = document.getElementById("form-mst-gallery-upload");
+  const fileInput = document.getElementById("mst-gallery-files");
+  const previewWrap = document.getElementById("mst-gallery-selected-preview");
+  const statusEl = document.getElementById("mst-gallery-upload-status");
+  const submitBtn = document.getElementById("btn-mst-gallery-upload");
+  if (!form || !fileInput) return;
+
+  fileInput.onchange = () => {
+    const files = Array.from(fileInput.files || []);
+    if (!previewWrap) return;
+    if (files.length === 0) {
+      previewWrap.style.display = "none";
+      previewWrap.innerHTML = "";
+      return;
+    }
+    previewWrap.style.display = "flex";
+    previewWrap.style.flexWrap = "wrap";
+    previewWrap.style.gap = "10px";
+    previewWrap.innerHTML = "";
+    files.forEach(file => {
+      const box = document.createElement("div");
+      box.style.cssText = "width: 96px; text-align: center;";
+      const img = document.createElement("img");
+      img.style.cssText = "width: 96px; height: 68px; object-fit: cover; border-radius: 6px; border: 1px solid var(--slate-300); display: block;";
+      img.src = URL.createObjectURL(file);
+      img.onload = () => URL.revokeObjectURL(img.src);
+      const label = document.createElement("div");
+      label.style.cssText = "font-size: 0.72rem; color: var(--slate-600); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-top: 3px;";
+      label.textContent = file.name;
+      box.appendChild(img);
+      box.appendChild(label);
+      previewWrap.appendChild(box);
+    });
+  };
+
+  form.onsubmit = async (e) => {
+    e.preventDefault();
+    const files = Array.from(fileInput.files || []);
+    if (files.length === 0) {
+      Meliora.toast("Please choose at least one image file.", "error");
+      return;
+    }
+    const captionInput = document.getElementById("mst-gallery-caption");
+    const caption = captionInput ? captionInput.value.trim() : "";
+
+    submitBtn.disabled = true;
+    let uploaded = 0;
+    const errors = [];
+    try {
+      for (let i = 0; i < files.length; i++) {
+        const f = files[i];
+        if (statusEl) statusEl.textContent = `Uploading ${i + 1} of ${files.length}: ${f.name}...`;
+        const fd = new FormData();
+        fd.append("photo", f);
+        if (caption) fd.append("caption", caption);
+        try {
+          await Meliora.postMultipart("/api/master/gallery", fd);
+          uploaded++;
+        } catch (err) {
+          errors.push(`${f.name}: ${err.message}`);
+        }
+      }
+
+      if (uploaded > 0) {
+        Meliora.toast(
+          uploaded === 1 ? "Photo added to home page gallery." : `${uploaded} photos added to home page gallery.`,
+          "success"
+        );
+      }
+      if (errors.length > 0) {
+        Meliora.toast(`Some uploads failed: ${errors.join(" | ")}`, "error", 6500);
+      }
+      form.reset();
+      if (previewWrap) {
+        previewWrap.style.display = "none";
+        previewWrap.innerHTML = "";
+      }
+      await loadMasterGallery();
+    } finally {
+      submitBtn.disabled = false;
+      if (statusEl) statusEl.textContent = "";
+    }
+  };
+}
+
+async function loadMasterGallery() {
+  const grid = document.getElementById("mst-gallery-grid");
+  const badge = document.getElementById("mst-gallery-count-badge");
+  if (!grid) return;
+
+  try {
+    const data = await Meliora.get("/api/master/gallery");
+    const photos = data.photos || [];
+    if (badge) badge.innerText = String(photos.length);
+
+    if (photos.length === 0) {
+      grid.innerHTML = `
+        <div style="grid-column: 1 / -1; text-align: center; padding: 2rem; color: var(--slate-600); background: var(--slate-50); border: 1px dashed var(--slate-300); border-radius: 10px;">
+          No photos uploaded yet. Add photos above to show the scrolling gallery above the Point Table on the home page.
+        </div>
+      `;
+      return;
+    }
+
+    grid.innerHTML = photos.map(p => {
+      const safeSrc = escapeMasterHtml(p.image_path);
+      const safeCap = escapeMasterHtml(p.caption || "");
+      const safeBy = escapeMasterHtml(p.uploaded_by || "Master");
+      const safeDate = escapeMasterHtml(Meliora.formatDateTimeDDMMYYYY(p.created_at || ""));
+      return `
+        <div class="master-gallery-item">
+          <div class="master-gallery-thumb-wrap">
+            <img src="${safeSrc}" alt="${safeCap || 'Gallery photo'}" loading="lazy">
+          </div>
+          <div class="master-gallery-meta">
+            <div>
+              <div style="font-size: 0.86rem; font-weight: 700; color: var(--navy-primary); word-break: break-word;">
+                ${safeCap || '<span style="color: var(--slate-500); font-weight: 500;">No caption</span>'}
+              </div>
+              <div style="font-size: 0.72rem; color: var(--slate-600); margin-top: 3px;">
+                ${safeDate}${safeBy ? ` • ${safeBy}` : ""}
+              </div>
+            </div>
+            <div style="display: flex; justify-content: flex-end; margin-top: 4px;">
+              <button type="button" class="btn btn-danger btn-sm" onclick="deleteMasterGalleryPhoto(${Number(p.id)})">
+                🗑️ Delete
+              </button>
+            </div>
+          </div>
+        </div>
+      `;
+    }).join("");
+  } catch (err) {
+    grid.innerHTML = `<div style="grid-column: 1 / -1; color: var(--crimson-primary); padding: 1rem;">Failed to load gallery: ${escapeMasterHtml(err.message)}</div>`;
+  }
+}
+
+function deleteMasterGalleryPhoto(photoId) {
+  Meliora.confirm(
+    "Delete Gallery Photo",
+    "Remove this photo from the home page scrolling gallery? This permanently deletes the image file.",
+    async () => {
+      try {
+        await Meliora.delete(`/api/master/gallery/${photoId}`);
+        Meliora.toast("Photo deleted from gallery.", "success");
+        loadMasterGallery();
+      } catch (err) {
+        Meliora.toast(`Delete failed: ${err.message}`, "error");
+      }
+    },
+    true,
+    "Delete Photo"
+  );
+}
+
 
 
