@@ -408,6 +408,7 @@ def init_db():
             day2_venue VARCHAR(255) DEFAULT 'St Thomas College Palai Autonomous',
             registration_open BOOLEAN DEFAULT 1,
             registration_closed_message TEXT DEFAULT 'Registrations for MELIORA 2K27 are currently closed by the festival administration.',
+            whatsapp_group_link VARCHAR(500) DEFAULT 'https://chat.whatsapp.com/LvLonmTLJcM3lWwM79tdmX',
             upi_id VARCHAR(100) NOT NULL DEFAULT 'meliora.artsfest@csmbank',
             account_name VARCHAR(150) NOT NULL DEFAULT 'CSM Inter-Eparchial Arts Fest',
             bank_name VARCHAR(150) DEFAULT 'Federal Bank / State Bank of India',
@@ -430,6 +431,7 @@ def init_db():
             ("day2_venue", "VARCHAR(255) DEFAULT 'St Thomas College Palai Autonomous'"),
             ("registration_open", "BOOLEAN DEFAULT 1"),
             ("registration_closed_message", "TEXT DEFAULT 'Registrations for MELIORA 2K27 are currently closed by the festival administration.'"),
+            ("whatsapp_group_link", "VARCHAR(500) DEFAULT 'https://chat.whatsapp.com/LvLonmTLJcM3lWwM79tdmX'"),
         ]
         for col_name, col_def in fs_migrations:
             if col_name not in fs_cols:

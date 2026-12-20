@@ -1944,7 +1944,8 @@ async def master_get_festival_settings(request: web.Request):
         cursor = conn.cursor()
         cursor.execute("""
             SELECT festival_name, festival_subtitle, day1_date, day1_venue,
-                   day2_date, day2_venue, registration_open, registration_closed_message, updated_at
+                   day2_date, day2_venue, registration_open, registration_closed_message,
+                   whatsapp_group_link, updated_at
             FROM festival_settings WHERE id = 1;
         """)
         row = cursor.fetchone()
@@ -1990,6 +1991,15 @@ async def master_update_festival_settings(request: web.Request):
     closed_msg = (data.get("registration_closed_message") or "").strip() or (
         "Registrations for MELIORA 2K27 are currently closed by the festival administration."
     )
+    whatsapp_group_link = (data.get("whatsapp_group_link") or "").strip()
+
+    if whatsapp_group_link and not (
+        whatsapp_group_link.startswith("https://") or whatsapp_group_link.startswith("http://")
+    ):
+        return web.json_response(
+            {"error": "WhatsApp Group Link must start with https:// or http:// (or leave blank to hide)."},
+            status=400,
+        )
 
     if not festival_name or not day1_date or not day1_venue or not day2_date or not day2_venue:
         return web.json_response(
@@ -2006,13 +2016,15 @@ async def master_update_festival_settings(request: web.Request):
                     day1_date = ?, day1_venue = ?,
                     day2_date = ?, day2_venue = ?,
                     registration_open = ?, registration_closed_message = ?,
+                    whatsapp_group_link = ?,
                     updated_at = CURRENT_TIMESTAMP
                 WHERE id = 1;
             """, (
                 festival_name, festival_subtitle,
                 day1_date, day1_venue,
                 day2_date, day2_venue,
-                reg_open, closed_msg
+                reg_open, closed_msg,
+                whatsapp_group_link
             ))
             iso_day1 = _extract_iso_date(day1_date)
             iso_day2 = _extract_iso_date(day2_date)
@@ -2023,7 +2035,7 @@ async def master_update_festival_settings(request: web.Request):
             log_audit(
                 conn, user_type="master", user_id=master["id"], user_name=master["full_name"],
                 action="FESTIVAL_SETTINGS_UPDATED", target_entity="festival_settings", target_id="1",
-                details=f"Updated fest settings: {festival_name}, Day1={day1_date}@{day1_venue}, Day2={day2_date}@{day2_venue}, RegOpen={bool(reg_open)}",
+                details=f"Updated fest settings: {festival_name}, Day1={day1_date}@{day1_venue}, Day2={day2_date}@{day2_venue}, RegOpen={bool(reg_open)}, WhatsApp={whatsapp_group_link or '(hidden)'}",
                 ip_address=request.remote or ""
             )
         return web.json_response({"success": True, "message": "Festival settings, dates & locations updated."})

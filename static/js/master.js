@@ -1749,6 +1749,8 @@ async function loadFestivalSettings() {
     document.getElementById("fest-cfg-day2-date").value = Meliora.formatDateDDMMYYYY(s.day2_date || "");
     document.getElementById("fest-cfg-day2-venue").value = s.day2_venue || "";
     document.getElementById("fest-reg-closed-msg").value = s.registration_closed_message || "";
+    const waInput = document.getElementById("fest-cfg-whatsapp-link");
+    if (waInput) waInput.value = s.whatsapp_group_link || "";
     updateRegistrationStatusUI(s.registration_open !== false);
   } catch (err) {
     Meliora.toast(err.message, "error");
@@ -1764,7 +1766,8 @@ async function saveFestivalSettings() {
     day2_date: Meliora.formatDateDDMMYYYY(document.getElementById("fest-cfg-day2-date").value.trim()),
     day2_venue: document.getElementById("fest-cfg-day2-venue").value.trim(),
     registration_open: document.getElementById("fest-reg-open-select").value === "1",
-    registration_closed_message: document.getElementById("fest-reg-closed-msg").value.trim()
+    registration_closed_message: document.getElementById("fest-reg-closed-msg").value.trim(),
+    whatsapp_group_link: (document.getElementById("fest-cfg-whatsapp-link")?.value || "").trim()
   };
 
   try {

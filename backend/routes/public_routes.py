@@ -14,7 +14,8 @@ async def public_festival_settings(request: web.Request):
         cursor = conn.cursor()
         cursor.execute("""
             SELECT festival_name, festival_subtitle, day1_date, day1_venue,
-                   day2_date, day2_venue, registration_open, registration_closed_message
+                   day2_date, day2_venue, registration_open, registration_closed_message,
+                   whatsapp_group_link
             FROM festival_settings WHERE id = 1;
         """)
         row = cursor.fetchone()
@@ -26,7 +27,8 @@ async def public_festival_settings(request: web.Request):
             "day2_date": "Jan 17, 2026 • 09:30 AM",
             "day2_venue": "St Thomas College Palai Autonomous",
             "registration_open": 1,
-            "registration_closed_message": "Registrations for MELIORA 2K27 are currently closed by the festival administration."
+            "registration_closed_message": "Registrations for MELIORA 2K27 are currently closed by the festival administration.",
+            "whatsapp_group_link": "https://chat.whatsapp.com/LvLonmTLJcM3lWwM79tdmX"
         }
         settings["registration_open"] = bool(settings.get("registration_open", 1))
         return web.json_response({"success": True, "settings": settings})
