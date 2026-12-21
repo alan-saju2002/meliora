@@ -2754,3 +2754,185 @@ async def master_delete_gallery_photo(request: web.Request):
         conn.close()
 
 
+# --- 13. LIVE RUNNING UPDATE BOARD (HOME PAGE TICKER) ---
+ALLOWED_LIVE_UPDATE_TAGS = {"UPDATE", "IMPORTANT", "SCHEDULE", "RESULT", "INFO"}
+
+
+@master_routes.get("/api/master/live-updates")
+async def master_get_live_updates(request: web.Request):
+    """Lists all running update board messages (active and hidden) for Master."""
+    await require_master(request)
+    conn = get_db_connection()
+    try:
+        cursor = conn.cursor()
+        cursor.execute("""
+            SELECT id, message, tag, is_active, display_order, created_by, created_at, updated_at
+            FROM live_updates
+            ORDER BY display_order ASC, id DESC;
+        """)
+        updates = []
+        for r in cursor.fetchall():
+            item = dict(r)
+            item["is_active"] = bool(item.get("is_active", 1))
+            updates.append(item)
+        return web.json_response({"success": True, "updates": updates})
+    finally:
+        conn.close()
+
+
+@master_routes.post("/api/master/live-updates")
+async def master_create_live_update(request: web.Request):
+    """Creates a new message on the home page running update board."""
+    master = await require_master(request)
+    data = await request.json()
+    message = (data.get("message") or "").strip()
+    if not message:
+        return web.json_response({"error": "Update message cannot be empty."}, status=400)
+    if len(message) > 500:
+        return web.json_response({"error": "Update message must be 500 characters or fewer."}, status=400)
+
+    tag = (data.get("tag") or "UPDATE").strip().upper()
+    if tag not in ALLOWED_LIVE_UPDATE_TAGS:
+        tag = "UPDATE"
+
+    is_active = 1 if data.get("is_active", True) else 0
+    try:
+        display_order = int(data.get("display_order", 0) or 0)
+    except (TypeError, ValueError):
+        display_order = 0
+
+    conn = get_db_connection()
+    try:
+        with conn:
+            cursor = conn.cursor()
+            cursor.execute("""
+                INSERT INTO live_updates (message, tag, is_active, display_order, created_by)
+                VALUES (?, ?, ?, ?, ?);
+            """, (message, tag, is_active, display_order, master["full_name"]))
+            new_id = cursor.lastrowid
+            log_audit(
+                conn,
+                user_type="master",
+                user_id=master["id"],
+                user_name=master["full_name"],
+                action="LIVE_UPDATE_ADDED",
+                target_entity="live_updates",
+                target_id=str(new_id),
+                details=f"Added [{tag}] live update (active={bool(is_active)}, order={display_order}): {message[:120]}",
+                ip_address=request.remote or "",
+            )
+            cursor.execute("""
+                SELECT id, message, tag, is_active, display_order, created_by, created_at, updated_at
+                FROM live_updates WHERE id = ?;
+            """, (new_id,))
+            item = dict(cursor.fetchone())
+            item["is_active"] = bool(item.get("is_active", 1))
+        return web.json_response({"success": True, "message": "Live update added.", "update": item})
+    finally:
+        conn.close()
+
+
+@master_routes.put("/api/master/live-updates/{id}")
+async def master_update_live_update(request: web.Request):
+    """Updates an existing running update board message."""
+    master = await require_master(request)
+    try:
+        update_id = int(request.match_info["id"])
+    except ValueError:
+        return web.json_response({"error": "Invalid update ID."}, status=400)
+
+    data = await request.json()
+    conn = get_db_connection()
+    try:
+        with conn:
+            cursor = conn.cursor()
+            cursor.execute("SELECT * FROM live_updates WHERE id = ?;", (update_id,))
+            existing = cursor.fetchone()
+            if not existing:
+                return web.json_response({"error": "Live update not found."}, status=404)
+
+            message = (data["message"] if "message" in data else existing["message"] or "").strip()
+            if not message:
+                return web.json_response({"error": "Update message cannot be empty."}, status=400)
+            if len(message) > 500:
+                return web.json_response({"error": "Update message must be 500 characters or fewer."}, status=400)
+
+            tag = (data["tag"] if "tag" in data else existing["tag"] or "UPDATE").strip().upper()
+            if tag not in ALLOWED_LIVE_UPDATE_TAGS:
+                tag = existing["tag"] if existing["tag"] in ALLOWED_LIVE_UPDATE_TAGS else "UPDATE"
+
+            if "is_active" in data:
+                is_active = 1 if data.get("is_active") else 0
+            else:
+                is_active = 1 if existing["is_active"] else 0
+
+            if "display_order" in data:
+                try:
+                    display_order = int(data.get("display_order") or 0)
+                except (TypeError, ValueError):
+                    display_order = int(existing["display_order"] or 0)
+            else:
+                display_order = int(existing["display_order"] or 0)
+
+            cursor.execute("""
+                UPDATE live_updates
+                SET message = ?, tag = ?, is_active = ?, display_order = ?, updated_at = CURRENT_TIMESTAMP
+                WHERE id = ?;
+            """, (message, tag, is_active, display_order, update_id))
+            log_audit(
+                conn,
+                user_type="master",
+                user_id=master["id"],
+                user_name=master["full_name"],
+                action="LIVE_UPDATE_UPDATED",
+                target_entity="live_updates",
+                target_id=str(update_id),
+                details=f"Updated [{tag}] live update (active={bool(is_active)}, order={display_order}): {message[:120]}",
+                ip_address=request.remote or "",
+            )
+            cursor.execute("""
+                SELECT id, message, tag, is_active, display_order, created_by, created_at, updated_at
+                FROM live_updates WHERE id = ?;
+            """, (update_id,))
+            item = dict(cursor.fetchone())
+            item["is_active"] = bool(item.get("is_active", 1))
+        return web.json_response({"success": True, "message": "Live update saved.", "update": item})
+    finally:
+        conn.close()
+
+
+@master_routes.delete("/api/master/live-updates/{id}")
+async def master_delete_live_update(request: web.Request):
+    """Deletes a running update board message."""
+    master = await require_master(request)
+    try:
+        update_id = int(request.match_info["id"])
+    except ValueError:
+        return web.json_response({"error": "Invalid update ID."}, status=400)
+
+    conn = get_db_connection()
+    try:
+        with conn:
+            cursor = conn.cursor()
+            cursor.execute("SELECT * FROM live_updates WHERE id = ?;", (update_id,))
+            existing = cursor.fetchone()
+            if not existing:
+                return web.json_response({"error": "Live update not found."}, status=404)
+
+            cursor.execute("DELETE FROM live_updates WHERE id = ?;", (update_id,))
+            log_audit(
+                conn,
+                user_type="master",
+                user_id=master["id"],
+                user_name=master["full_name"],
+                action="LIVE_UPDATE_DELETED",
+                target_entity="live_updates",
+                target_id=str(update_id),
+                details=f"Deleted [{existing['tag']}] live update: {(existing['message'] or '')[:120]}",
+                ip_address=request.remote or "",
+            )
+        return web.json_response({"success": True, "message": "Live update deleted."})
+    finally:
+        conn.close()
+
+

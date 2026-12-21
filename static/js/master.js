@@ -17,6 +17,7 @@ document.addEventListener("DOMContentLoaded", async () => {
   setupPaymentConfigForm();
   setupSupportContactForm();
   setupGalleryUploadForm();
+  setupMasterUpdateForm();
   setupFestivalSettingsForm();
   await checkMasterAuth();
 });
@@ -86,7 +87,7 @@ function setupMasterLogin() {
   };
 
   document.getElementById("master-logout-btn").onclick = async () => {
-    try { await Meliora.post("/api/admin/logout", {}); } catch (e) {}
+    try { await Meliora.post("/api/admin/logout", {}); } catch (e) { }
     Meliora.clearToken();
     window.location.reload();
   };
@@ -133,6 +134,7 @@ function switchMasterTab(tabId) {
   if (tabId === "tab-mst-settings") loadPaymentConfig();
   if (tabId === "tab-mst-contacts") loadMasterContacts();
   if (tabId === "tab-mst-gallery") loadMasterGallery();
+  if (tabId === "tab-mst-updates") loadMasterLiveUpdates();
   if (tabId === "tab-mst-fest") loadFestivalSettings();
   if (tabId === "tab-mst-leaderboard") loadMasterLeaderboard();
   if (tabId === "tab-mst-audit") loadMasterAuditLogs();
@@ -363,7 +365,7 @@ async function loadMasterCollegesFilter() {
     const data = await Meliora.get("/api/public/colleges");
     sel.innerHTML = '<option value="">All Colleges</option>' +
       (data.colleges || []).map(c => `<option value="${c.id}">${c.name}</option>`).join("");
-  } catch (e) {}
+  } catch (e) { }
 }
 
 // 3. STUDENT MANAGEMENT SUB-TABS & OPERATIONS
@@ -390,7 +392,7 @@ async function loadMasterCollegesForStudentEdit() {
     const data = await Meliora.get("/api/public/colleges");
     sel.innerHTML = '<option value="">-- Select College --</option>' +
       (data.colleges || []).map(c => `<option value="${c.id}">${c.name} (${c.code}) - ${c.city}</option>`).join("");
-  } catch (e) {}
+  } catch (e) { }
 }
 
 async function loadMasterStudents() {
@@ -1099,7 +1101,7 @@ function openUploadPaymentQRModal() {
       const numPart = curVer.replace(/^v/i, "");
       const [maj, min] = numPart.split(".");
       nextVer = `v${maj}.${parseInt(min || 0) + 1}`;
-    } catch (e) {}
+    } catch (e) { }
 
     document.getElementById("qr-upload-version").value = nextVer;
     document.getElementById("qr-upload-upi").value = qr.upi_id || "meliora.artsfest@csmbank";
@@ -1136,7 +1138,7 @@ function handleQRFileSelect(event) {
 
   selectedQRFile = file;
   const reader = new FileReader();
-  reader.onload = function(e) {
+  reader.onload = function (e) {
     const previewImg = document.getElementById("qr-upload-preview-img");
     const previewMeta = document.getElementById("qr-upload-preview-meta");
     const previewBox = document.getElementById("qr-live-preview-box");
@@ -1308,7 +1310,7 @@ async function populateResultEventsDropdown() {
     allEventsList = data.events || [];
     sel.innerHTML = '<option value="">-- Choose Competition Event --</option>' +
       allEventsList.map(e => `<option value="${e.id}">${e.name} (${e.event_code}) - ${e.fest_category.toUpperCase()}</option>`).join("");
-  } catch (e) {}
+  } catch (e) { }
 }
 
 async function loadEventResultsEditor() {
@@ -1499,8 +1501,8 @@ async function loadMasterAdmins() {
         <td>${a.full_name}</td>
         <td>
           ${a.college_name
-            ? `<span class="badge badge-grade">${a.college_name} (${a.college_code})</span>`
-            : `<span class="badge badge-closed">Not Assigned</span>`}
+        ? `<span class="badge badge-grade">${a.college_name} (${a.college_code})</span>`
+        : `<span class="badge badge-closed">Not Assigned</span>`}
         </td>
         <td><span class="badge ${a.is_active ? 'badge-open' : 'badge-closed'}">${a.is_active ? 'Active' : 'Disabled'}</span></td>
         <td>${Meliora.formatDateTimeDDMMYYYY(a.created_at)}</td>
@@ -1618,7 +1620,7 @@ async function loadPaymentConfig() {
     document.getElementById("cfg-ifsc").value = s.ifsc_code || "";
     document.getElementById("cfg-qr-path").value = s.official_qr_image || "/static/images/default_qr.svg";
     document.getElementById("cfg-instructions").value = s.payment_instructions || "";
-  } catch (e) {}
+  } catch (e) { }
 }
 
 function setupPaymentConfigForm() {
@@ -2035,7 +2037,7 @@ async function loadMasterGroupFilters() {
       colSel.innerHTML = '<option value="">All Colleges</option>' +
         (cData.colleges || []).map(c => `<option value="${c.id}">${escapeMasterHtml(c.name)} (${escapeMasterHtml(c.code)})</option>`).join("");
       if (prevCol) colSel.value = prevCol;
-    } catch (e) {}
+    } catch (e) { }
   }
   if (evSel) {
     try {
@@ -2045,7 +2047,7 @@ async function loadMasterGroupFilters() {
       evSel.innerHTML = '<option value="">All Group Events</option>' +
         grpEvents.map(ev => `<option value="${ev.id}">${escapeMasterHtml(ev.name)} (${escapeMasterHtml(ev.event_code)})</option>`).join("");
       if (prevEv) evSel.value = prevEv;
-    } catch (e) {}
+    } catch (e) { }
   }
 }
 
@@ -2626,6 +2628,218 @@ function deleteMasterGalleryPhoto(photoId) {
     },
     true,
     "Delete Photo"
+  );
+}
+
+// =========================================================================
+// 13. LIVE RUNNING UPDATE BOARD (HOME PAGE TICKER)
+// =========================================================================
+let allLiveUpdatesList = [];
+
+function setupMasterUpdateForm() {
+  const form = document.getElementById("mst-update-form");
+  const msgInput = document.getElementById("mst-update-message");
+  const counter = document.getElementById("mst-update-char-count");
+  if (msgInput && counter) {
+    msgInput.addEventListener("input", () => {
+      counter.textContent = `(${msgInput.value.length} / 500)`;
+    });
+  }
+  if (!form) return;
+  form.onsubmit = async (e) => {
+    e.preventDefault();
+    const editId = (document.getElementById("mst-update-edit-id")?.value || "").trim();
+    const message = (document.getElementById("mst-update-message")?.value || "").trim();
+    const tag = (document.getElementById("mst-update-tag")?.value || "UPDATE").trim().toUpperCase();
+    const orderVal = parseInt(document.getElementById("mst-update-order")?.value || "0", 10);
+    const display_order = Number.isNaN(orderVal) ? 0 : orderVal;
+    const is_active = !!document.getElementById("mst-update-active")?.checked;
+
+    if (!message) {
+      Meliora.toast("Please enter an update message.", "error");
+      return;
+    }
+
+    const submitBtn = document.getElementById("btn-mst-update-submit");
+    if (submitBtn) submitBtn.disabled = true;
+    try {
+      const payload = { message, tag, display_order, is_active };
+      if (editId) {
+        const resp = await Meliora.put(`/api/master/live-updates/${editId}`, payload);
+        Meliora.toast(resp.message || "Live update saved.", "success");
+      } else {
+        const resp = await Meliora.post("/api/master/live-updates", payload);
+        Meliora.toast(resp.message || "Live update added.", "success");
+      }
+      resetMasterUpdateForm();
+      await loadMasterLiveUpdates();
+    } catch (err) {
+      Meliora.toast(err.message, "error");
+    } finally {
+      if (submitBtn) submitBtn.disabled = false;
+    }
+  };
+}
+
+function resetMasterUpdateForm() {
+  const form = document.getElementById("mst-update-form");
+  if (form) form.reset();
+  const editEl = document.getElementById("mst-update-edit-id");
+  const titleEl = document.getElementById("mst-update-form-title");
+  const submitBtn = document.getElementById("btn-mst-update-submit");
+  const cancelBtn = document.getElementById("btn-mst-update-cancel");
+  const activeEl = document.getElementById("mst-update-active");
+  const orderEl = document.getElementById("mst-update-order");
+  const counter = document.getElementById("mst-update-char-count");
+  if (editEl) editEl.value = "";
+  if (titleEl) titleEl.textContent = "📢 Add Running Update Message";
+  if (submitBtn) submitBtn.textContent = "➕ Add Update to Board";
+  if (cancelBtn) cancelBtn.style.display = "none";
+  if (activeEl) activeEl.checked = true;
+  if (orderEl) orderEl.value = "0";
+  if (counter) counter.textContent = "(0 / 500)";
+}
+
+function startEditLiveUpdate(updateId) {
+  const item = allLiveUpdatesList.find(u => Number(u.id) === Number(updateId));
+  if (!item) return;
+  document.getElementById("mst-update-edit-id").value = String(item.id);
+  document.getElementById("mst-update-message").value = item.message || "";
+  document.getElementById("mst-update-tag").value = (item.tag || "UPDATE").toUpperCase();
+  document.getElementById("mst-update-order").value = String(item.display_order ?? 0);
+  document.getElementById("mst-update-active").checked = item.is_active !== false;
+  document.getElementById("mst-update-form-title").textContent = "✏️ Edit Running Update Message";
+  document.getElementById("btn-mst-update-submit").textContent = "💾 Update Message";
+  document.getElementById("btn-mst-update-cancel").style.display = "inline-flex";
+  const counter = document.getElementById("mst-update-char-count");
+  if (counter) counter.textContent = `(${(item.message || "").length} / 500)`;
+  document.getElementById("mst-update-form")?.scrollIntoView({ behavior: "smooth", block: "center" });
+}
+
+function renderMasterUpdatesPreview(updates) {
+  const container = document.getElementById("mst-updates-preview-container");
+  if (!container) return;
+  const active = updates.filter(u => u.is_active !== false);
+  if (!active.length) {
+    container.innerHTML = `<div style="color: var(--slate-500); font-size: 0.88rem; padding: 0.5rem 0;">No active updates right now — the bar stays hidden on the home page until at least one update is active.</div>`;
+    return;
+  }
+  let loopList = active.slice();
+  while (loopList.length < 4) loopList = loopList.concat(active);
+  const itemsHtml = loopList.map(u => {
+    const tag = String(u.tag || "UPDATE").toUpperCase();
+    const tagClass = `tag-${tag.toLowerCase().replace(/[^a-z]/g, "")}`;
+    return `
+      <span class="update-ticker-item">
+        <span class="update-ticker-tag ${tagClass}">${escapeMasterHtml(tag)}</span>
+        <span>${escapeMasterHtml(u.message || "")}</span>
+      </span>
+      <span class="update-ticker-sep" aria-hidden="true">◆</span>
+    `;
+  }).join("");
+  const totalChars = loopList.reduce((sum, u) => sum + String(u.message || "").length + String(u.tag || "").length + 6, 0);
+  const durationSec = Math.max(18, Math.min(90, Math.round(totalChars * 0.22)));
+  container.innerHTML = `
+    <div class="update-ticker-bar" aria-label="Home page live updates preview">
+      <div class="update-ticker-badge">
+        <span class="update-ticker-dot" aria-hidden="true"></span>
+        <span>Live Updates</span>
+      </div>
+      <div class="update-ticker-viewport">
+        <div class="update-ticker-track" style="animation-duration: ${durationSec}s;">
+          <div class="update-ticker-group">${itemsHtml}</div>
+          <div class="update-ticker-group" aria-hidden="true">${itemsHtml}</div>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function getMasterUpdateTagBadgeStyle(tag) {
+  const t = String(tag || "UPDATE").toUpperCase();
+  if (t === "IMPORTANT") return "background: #fee2e2; color: #991b1b; border: 1px solid #fca5a5;";
+  if (t === "RESULT") return "background: #d1fae5; color: #065f46; border: 1px solid #6ee7b7;";
+  if (t === "SCHEDULE") return "background: #e0f2fe; color: #075985; border: 1px solid #7dd3fc;";
+  if (t === "INFO") return "background: #e2e8f0; color: #334155; border: 1px solid #cbd5e1;";
+  return "background: #fef3c7; color: #92400e; border: 1px solid #fcd34d;";
+}
+
+async function loadMasterLiveUpdates() {
+  const tbody = document.getElementById("mst-updates-table-body");
+  const badge = document.getElementById("mst-updates-count-badge");
+  if (!tbody) return;
+  try {
+    const data = await Meliora.get("/api/master/live-updates");
+    allLiveUpdatesList = data.updates || [];
+    if (badge) badge.textContent = String(allLiveUpdatesList.length);
+    renderMasterUpdatesPreview(allLiveUpdatesList);
+
+    if (!allLiveUpdatesList.length) {
+      tbody.innerHTML = `<tr><td colspan="6" style="text-align: center; padding: 1.5rem; color: var(--slate-600);">No update messages yet. Add one above to show the live ticker on the home page.</td></tr>`;
+      return;
+    }
+
+    tbody.innerHTML = allLiveUpdatesList.map(u => {
+      const active = u.is_active !== false;
+      const tag = String(u.tag || "UPDATE").toUpperCase();
+      const safeTag = escapeMasterHtml(tag);
+      const safeMsg = escapeMasterHtml(u.message || "");
+      const safeTime = escapeMasterHtml(Meliora.formatDateTimeDDMMYYYY(u.updated_at || u.created_at || ""));
+      return `
+        <tr>
+          <td>
+            <span class="badge ${active ? "badge-open" : "badge-closed"}">${active ? "LIVE" : "HIDDEN"}</span>
+          </td>
+          <td>
+            <span style="display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 0.72rem; font-weight: 800; ${getMasterUpdateTagBadgeStyle(tag)}">${safeTag}</span>
+          </td>
+          <td style="max-width: 420px; word-break: break-word; font-weight: 600; color: var(--navy-primary);">${safeMsg}</td>
+          <td>${Number(u.display_order ?? 0)}</td>
+          <td style="font-size: 0.8rem; color: var(--slate-600); white-space: nowrap;">${safeTime}</td>
+          <td>
+            <div style="display: flex; gap: 6px; flex-wrap: nowrap;">
+              <button type="button" class="btn btn-primary btn-sm" onclick="startEditLiveUpdate(${Number(u.id)})">✏️ Edit</button>
+              <button type="button" class="btn btn-outline btn-sm" onclick="toggleLiveUpdateActive(${Number(u.id)}, ${active ? "false" : "true"})">
+                ${active ? "🙈 Hide" : "👁 Show"}
+              </button>
+              <button type="button" class="btn btn-outline btn-sm" style="color: var(--crimson-primary);" onclick="deleteLiveUpdate(${Number(u.id)})">🗑️</button>
+            </div>
+          </td>
+        </tr>
+      `;
+    }).join("");
+  } catch (err) {
+    tbody.innerHTML = `<tr><td colspan="6" style="color: var(--crimson-primary); padding: 1rem;">Failed to load live updates: ${escapeMasterHtml(err.message)}</td></tr>`;
+  }
+}
+
+async function toggleLiveUpdateActive(updateId, nextActive) {
+  try {
+    const resp = await Meliora.put(`/api/master/live-updates/${updateId}`, { is_active: !!nextActive });
+    Meliora.toast(nextActive ? "Update is now LIVE on the home page." : "Update hidden from home page.", "success");
+    await loadMasterLiveUpdates();
+  } catch (err) {
+    Meliora.toast(err.message, "error");
+  }
+}
+
+function deleteLiveUpdate(updateId) {
+  Meliora.confirm(
+    "Delete Live Update",
+    "Remove this message permanently from the running update board?",
+    async () => {
+      try {
+        await Meliora.delete(`/api/master/live-updates/${updateId}`);
+        Meliora.toast("Live update deleted.", "success");
+        const editId = (document.getElementById("mst-update-edit-id")?.value || "").trim();
+        if (editId && Number(editId) === Number(updateId)) resetMasterUpdateForm();
+        await loadMasterLiveUpdates();
+      } catch (err) {
+        Meliora.toast(`Delete failed: ${err.message}`, "error");
+      }
+    },
+    true,
+    "Delete Update"
   );
 }
 

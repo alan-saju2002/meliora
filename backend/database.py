@@ -498,6 +498,21 @@ def init_db():
         """)
         cursor.execute("CREATE INDEX IF NOT EXISTS idx_gallery_order ON gallery_photos(display_order, id);")
 
+        # 23. Home Page Running Update Board (Managed by Master)
+        cursor.execute("""
+        CREATE TABLE IF NOT EXISTS live_updates (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            message TEXT NOT NULL,
+            tag VARCHAR(40) DEFAULT 'UPDATE',
+            is_active BOOLEAN DEFAULT 1,
+            display_order INTEGER DEFAULT 0,
+            created_by VARCHAR(100) DEFAULT '',
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+            updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        );
+        """)
+        cursor.execute("CREATE INDEX IF NOT EXISTS idx_live_updates_active_order ON live_updates(is_active, display_order, id);")
+
         # Ensure qr_version column exists in payment_records
         try:
             cursor.execute("ALTER TABLE payment_records ADD COLUMN qr_version VARCHAR(50) DEFAULT 'v1.0';")

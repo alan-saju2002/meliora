@@ -5,7 +5,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Master Portal – MELIORA 2K27 | കലോത്സവം</title>
-  <link rel="stylesheet" href="/static/css/meliora.css?v=2055">
+  <link rel="stylesheet" href="/static/css/meliora.css?v=2057">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link
@@ -226,6 +226,7 @@
         <button class="tab-btn" data-tab="tab-mst-leaderboard">🏆 Leaderboard</button>
         <button class="tab-btn" data-tab="tab-mst-contacts">📞 Support Contacts</button>
         <button class="tab-btn" data-tab="tab-mst-gallery">🖼️ Photo Gallery</button>
+        <button class="tab-btn" data-tab="tab-mst-updates">📢 Live Updates</button>
         <button class="tab-btn" data-tab="tab-mst-fest">🗓️ Fest, Dates &amp; Reg</button>
         <button class="tab-btn" data-tab="tab-mst-audit">📜 Audit Logs</button>
       </nav>
@@ -414,7 +415,8 @@
               </div>
               <div style="display: flex; gap: 8px; flex-wrap: wrap;">
                 <button type="button" onclick="confirmResetAllRegistrations()" class="btn btn-outline btn-sm"
-                  style="color: var(--crimson-primary); border-color: #fecaca;">🗑️ Delete All &amp; Reset to A101</button>
+                  style="color: var(--crimson-primary); border-color: #fecaca;">🗑️ Delete All &amp; Reset to
+                  A101</button>
                 <button onclick="loadMasterStudents()" class="btn btn-outline btn-sm">🔄 Refresh List</button>
               </div>
             </div>
@@ -426,7 +428,8 @@
                 <option value="">All Colleges</option>
               </select>
               <button onclick="loadMasterStudents()" class="btn btn-primary btn-sm">Filter</button>
-              <label style="display: inline-flex; align-items: center; gap: 6px; font-size: 0.82rem; font-weight: 600; color: var(--slate-700);">
+              <label
+                style="display: inline-flex; align-items: center; gap: 6px; font-size: 0.82rem; font-weight: 600; color: var(--slate-700);">
                 Rows/Sheet:
                 <input type="number" id="mst-student-rows-per-sheet" class="form-input" value="8" min="1" max="30"
                   style="width: 70px; padding: 0.35rem 0.5rem;">
@@ -729,7 +732,8 @@
               </div>
               <div style="display: flex; gap: 8px; flex-wrap: wrap;">
                 <button type="button" onclick="confirmResetAllRegistrations()" class="btn btn-outline btn-sm"
-                  style="color: var(--crimson-primary); border-color: #fecaca;">🗑️ Delete All &amp; Reset to G01</button>
+                  style="color: var(--crimson-primary); border-color: #fecaca;">🗑️ Delete All &amp; Reset to
+                  G01</button>
                 <button onclick="loadMasterGroups()" class="btn btn-outline btn-sm">🔄 Refresh Teams</button>
               </div>
             </div>
@@ -748,7 +752,8 @@
                 <option value="all">All Statuses</option>
               </select>
               <button onclick="loadMasterGroups()" class="btn btn-primary btn-sm">Filter</button>
-              <label style="display: inline-flex; align-items: center; gap: 6px; font-size: 0.82rem; font-weight: 600; color: var(--slate-700);">
+              <label
+                style="display: inline-flex; align-items: center; gap: 6px; font-size: 0.82rem; font-weight: 600; color: var(--slate-700);">
                 Rows/Sheet:
                 <input type="number" id="mst-group-rows-per-sheet" class="form-input" value="8" min="1" max="30"
                   style="width: 70px; padding: 0.35rem 0.5rem;">
@@ -852,7 +857,9 @@
             <div>
               <h3 class="card-title">📝 Event Sheets (Judge Evaluation PDF)</h3>
               <p style="color: var(--slate-600); font-size: 0.85rem;">
-                Generate printable sheets matching the Event Result PDF layout (Vertical by default): displays only Register Numbers, customizable criteria columns before Total, customizable orientation, rows per sheet, row height, column widths, and Judge Name &amp; Signature at the end.
+                Generate printable sheets matching the Event Result PDF layout (Vertical by default): displays only
+                Register Numbers, customizable criteria columns before Total, customizable orientation, rows per sheet,
+                row height, column widths, and Judge Name &amp; Signature at the end.
               </p>
             </div>
           </div>
@@ -896,12 +903,15 @@
             </div>
           </div>
 
-          <div style="background: #ffffff; border: 1px solid var(--slate-200); border-radius: 10px; padding: 0.75rem 1rem; margin-bottom: 1rem;">
-            <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 0.5rem;">
+          <div
+            style="background: #ffffff; border: 1px solid var(--slate-200); border-radius: 10px; padding: 0.75rem 1rem; margin-bottom: 1rem;">
+            <div
+              style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 0.5rem;">
               <strong style="font-size: 0.82rem; color: var(--navy-primary);">📏 Column Widths (mm)</strong>
               <span id="mst-es-col-width-sum" style="font-size: 0.76rem; color: var(--slate-600);"></span>
             </div>
-            <div id="mst-es-col-widths-grid" style="display: flex; gap: 8px; flex-wrap: wrap; align-items: flex-end;"></div>
+            <div id="mst-es-col-widths-grid" style="display: flex; gap: 8px; flex-wrap: wrap; align-items: flex-end;">
+            </div>
           </div>
 
           <div style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-bottom: 1.25rem;">
@@ -917,8 +927,10 @@
           </div>
 
           <!-- Full Live Paginated Table Preview -->
-          <div id="mst-es-live-preview-container" style="background: #eef2f7; border: 1px solid var(--slate-200); border-radius: 10px; padding: 1rem;">
-            <div style="text-align: center; padding: 1.5rem; color: var(--slate-500);">Loading event sheet preview...</div>
+          <div id="mst-es-live-preview-container"
+            style="background: #eef2f7; border: 1px solid var(--slate-200); border-radius: 10px; padding: 1rem;">
+            <div style="text-align: center; padding: 1.5rem; color: var(--slate-500);">Loading event sheet preview...
+            </div>
           </div>
         </div>
       </div>
@@ -1320,15 +1332,18 @@
                   <th rowspan="2" class="pt-col-college" style="vertical-align: middle;">Published Event Results</th>
                   <th colspan="3" class="pt-head-single" style="text-align: center;">Prize</th>
                   <th colspan="3" class="pt-head-grades" style="text-align: center;">Grade</th>
-                  <th rowspan="2" class="pt-head-total" style="text-align: center; vertical-align: middle;">TOTAL POINTS</th>
+                  <th rowspan="2" class="pt-head-total" style="text-align: center; vertical-align: middle;">TOTAL POINTS
+                  </th>
                 </tr>
                 <tr>
                   <th class="pt-subhead-single" style="text-align: center; font-size: 0.78rem;">1</th>
                   <th class="pt-subhead-single" style="text-align: center; font-size: 0.78rem;">2</th>
-                  <th class="pt-subhead-single pt-subhead-single-last" style="text-align: center; font-size: 0.78rem;">3</th>
+                  <th class="pt-subhead-single pt-subhead-single-last" style="text-align: center; font-size: 0.78rem;">3
+                  </th>
                   <th class="pt-subhead-grades" style="text-align: center; font-size: 0.78rem;">A</th>
                   <th class="pt-subhead-grades" style="text-align: center; font-size: 0.78rem;">B</th>
-                  <th class="pt-subhead-grades pt-subhead-grades-last" style="text-align: center; font-size: 0.78rem;">C</th>
+                  <th class="pt-subhead-grades pt-subhead-grades-last" style="text-align: center; font-size: 0.78rem;">C
+                  </th>
                 </tr>
               </thead>
               <tbody id="mst-male-results-body"></tbody>
@@ -1364,15 +1379,18 @@
                   <th rowspan="2" class="pt-col-college" style="vertical-align: middle;">Published Event Results</th>
                   <th colspan="3" class="pt-head-single" style="text-align: center;">Prize</th>
                   <th colspan="3" class="pt-head-grades" style="text-align: center;">Grade</th>
-                  <th rowspan="2" class="pt-head-total" style="text-align: center; vertical-align: middle;">TOTAL POINTS</th>
+                  <th rowspan="2" class="pt-head-total" style="text-align: center; vertical-align: middle;">TOTAL POINTS
+                  </th>
                 </tr>
                 <tr>
                   <th class="pt-subhead-single" style="text-align: center; font-size: 0.78rem;">1</th>
                   <th class="pt-subhead-single" style="text-align: center; font-size: 0.78rem;">2</th>
-                  <th class="pt-subhead-single pt-subhead-single-last" style="text-align: center; font-size: 0.78rem;">3</th>
+                  <th class="pt-subhead-single pt-subhead-single-last" style="text-align: center; font-size: 0.78rem;">3
+                  </th>
                   <th class="pt-subhead-grades" style="text-align: center; font-size: 0.78rem;">A</th>
                   <th class="pt-subhead-grades" style="text-align: center; font-size: 0.78rem;">B</th>
-                  <th class="pt-subhead-grades pt-subhead-grades-last" style="text-align: center; font-size: 0.78rem;">C</th>
+                  <th class="pt-subhead-grades pt-subhead-grades-last" style="text-align: center; font-size: 0.78rem;">C
+                  </th>
                 </tr>
               </thead>
               <tbody id="mst-female-results-body"></tbody>
@@ -1396,8 +1414,10 @@
 
           <form id="scoring-config-form" style="max-width: 780px;">
             <!-- 1. Single Item Prize Points -->
-            <div style="background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 10px; padding: 1.15rem; margin-bottom: 1.25rem;">
-              <h4 style="font-size: 1rem; color: var(--navy-primary); margin-bottom: 4px;">🎯 Single Item Scoring (Individual Events)</h4>
+            <div
+              style="background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 10px; padding: 1.15rem; margin-bottom: 1.25rem;">
+              <h4 style="font-size: 1rem; color: var(--navy-primary); margin-bottom: 4px;">🎯 Single Item Scoring
+                (Individual Events)</h4>
               <p style="font-size: 0.8rem; color: var(--slate-600); margin-bottom: 12px;">
                 Points awarded for First, Second, and Third prize in Individual / Single items.
               </p>
@@ -1418,7 +1438,8 @@
             </div>
 
             <!-- 2. Group Item Prize Points -->
-            <div style="background: #fffbeb; border: 1px solid #fde68a; border-radius: 10px; padding: 1.15rem; margin-bottom: 1.25rem;">
+            <div
+              style="background: #fffbeb; border: 1px solid #fde68a; border-radius: 10px; padding: 1.15rem; margin-bottom: 1.25rem;">
               <h4 style="font-size: 1rem; color: #92400e; margin-bottom: 4px;">👥 Group Item Scoring (Team Events)</h4>
               <p style="font-size: 0.8rem; color: var(--slate-600); margin-bottom: 12px;">
                 Points awarded for First, Second, and Third prize in Group / Team events.
@@ -1440,7 +1461,8 @@
             </div>
 
             <!-- 3. Grade Points -->
-            <div style="background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 10px; padding: 1.15rem; margin-bottom: 1.25rem;">
+            <div
+              style="background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 10px; padding: 1.15rem; margin-bottom: 1.25rem;">
               <h4 style="font-size: 1rem; color: #14532d; margin-bottom: 4px;">🏅 Grade Points</h4>
               <p style="font-size: 0.8rem; color: var(--slate-600); margin-bottom: 12px;">
                 Points awarded for grades A, B, C, and D across competition items.
@@ -1677,7 +1699,8 @@
             <div>
               <h3 class="card-title">📸 Add Photos to Home Page Gallery</h3>
               <p style="color: var(--slate-600); font-size: 0.85rem; margin-top: 3px;">
-                Upload one or multiple photos (PNG, JPG, JPEG, WEBP — max 5 MB each). They appear in the scrolling gallery above the Point Table on the home page.
+                Upload one or multiple photos (PNG, JPG, JPEG, WEBP — max 5 MB each). They appear in the scrolling
+                gallery above the Point Table on the home page.
               </p>
             </div>
             <a href="/" target="_blank" rel="noopener noreferrer" class="btn btn-outline btn-sm">↗ Preview Home Page</a>
@@ -1686,11 +1709,13 @@
             <div class="grid-2" style="gap: 1rem; align-items: end;">
               <div class="form-group" style="margin-bottom: 0;">
                 <label class="form-label" for="mst-gallery-files">Select Photo(s) *</label>
-                <input type="file" id="mst-gallery-files" class="form-input" accept="image/png,image/jpeg,image/webp" multiple required>
+                <input type="file" id="mst-gallery-files" class="form-input" accept="image/png,image/jpeg,image/webp"
+                  multiple required>
               </div>
               <div class="form-group" style="margin-bottom: 0;">
                 <label class="form-label" for="mst-gallery-caption">Caption (optional)</label>
-                <input type="text" id="mst-gallery-caption" class="form-input" maxlength="255" placeholder="e.g. Inauguration Ceremony • Day 1">
+                <input type="text" id="mst-gallery-caption" class="form-input" maxlength="255"
+                  placeholder="e.g. Inauguration Ceremony • Day 1">
               </div>
             </div>
             <div id="mst-gallery-selected-preview" style="display: none; margin-top: 1rem;"></div>
@@ -1706,7 +1731,8 @@
         <div class="card">
           <div class="card-header" style="flex-wrap: wrap; gap: 10px;">
             <div>
-              <h3 class="card-title">🖼️ Current Gallery Photos <span id="mst-gallery-count-badge" class="badge badge-grade" style="margin-left: 6px;">0</span></h3>
+              <h3 class="card-title">🖼️ Current Gallery Photos <span id="mst-gallery-count-badge"
+                  class="badge badge-grade" style="margin-left: 6px;">0</span></h3>
               <p style="color: var(--slate-600); font-size: 0.85rem; margin-top: 3px;">
                 Delete any photo below to remove it immediately from the home page scrolling section.
               </p>
@@ -1717,6 +1743,103 @@
             <div style="grid-column: 1 / -1; text-align: center; padding: 2rem; color: var(--slate-600);">
               Loading gallery photos...
             </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 10C: LIVE RUNNING UPDATE BOARD -->
+      <div id="tab-mst-updates" class="tab-content">
+        <div class="card" style="margin-bottom: 1.5rem; border-top: 4px solid var(--gold-vibrant);">
+          <div class="card-header" style="flex-wrap: wrap; gap: 10px;">
+            <div>
+              <h3 class="card-title" id="mst-update-form-title">📢 Add Running Update Message</h3>
+              <p style="color: var(--slate-600); font-size: 0.85rem; margin-top: 3px;">
+                Displays in the scrolling Live Updates bar on the home page between Official Competition Events and the Photo Gallery.
+              </p>
+            </div>
+            <button type="button" id="btn-mst-update-cancel" class="btn btn-outline btn-sm"
+              style="display: none;" onclick="resetMasterUpdateForm()">
+              ✕ Cancel Edit
+            </button>
+          </div>
+          <form id="mst-update-form">
+            <input type="hidden" id="mst-update-edit-id" value="">
+            <div class="form-group">
+              <label class="form-label" for="mst-update-message">Update Message * <span id="mst-update-char-count" style="font-weight: 500; color: var(--slate-500); font-size: 0.78rem;">(0 / 500)</span></label>
+              <textarea id="mst-update-message" class="form-textarea" rows="2" maxlength="500"
+                placeholder="e.g., Literary Fest reporting time is 9:00 AM at Alphonsa College Main Gate!" required></textarea>
+            </div>
+            <div class="grid-3" style="align-items: end;">
+              <div class="form-group" style="margin-bottom: 0;">
+                <label class="form-label" for="mst-update-tag">Label / Tag</label>
+                <select id="mst-update-tag" class="form-select">
+                  <option value="UPDATE">UPDATE (Gold)</option>
+                  <option value="IMPORTANT">IMPORTANT (Red)</option>
+                  <option value="SCHEDULE">SCHEDULE (Blue)</option>
+                  <option value="RESULT">RESULT (Green)</option>
+                  <option value="INFO">INFO (Slate)</option>
+                </select>
+              </div>
+              <div class="form-group" style="margin-bottom: 0;">
+                <label class="form-label" for="mst-update-order">Display Order</label>
+                <input type="number" id="mst-update-order" class="form-input" value="0" min="-999" max="9999"
+                  title="Lower numbers scroll first">
+              </div>
+              <div class="form-group" style="margin-bottom: 0; display: flex; align-items: center; min-height: 42px;">
+                <label style="display: inline-flex; align-items: center; gap: 8px; cursor: pointer; font-weight: 600; color: var(--navy-primary); font-size: 0.9rem;">
+                  <input type="checkbox" id="mst-update-active" checked style="width: 17px; height: 17px;">
+                  Show on Home Page
+                </label>
+              </div>
+            </div>
+            <div style="display: flex; align-items: center; gap: 10px; margin-top: 1.1rem; flex-wrap: wrap;">
+              <button type="submit" id="btn-mst-update-submit" class="btn btn-gold">
+                ➕ Add Update to Board
+              </button>
+              <span style="font-size: 0.8rem; color: var(--slate-600);">Tip: Lower order numbers appear first.</span>
+            </div>
+          </form>
+        </div>
+
+        <div class="card" style="margin-bottom: 1.5rem;">
+          <div class="card-header" style="margin-bottom: 0.75rem;">
+            <h3 class="card-title">👀 Home Page Ticker Preview</h3>
+          </div>
+          <div id="mst-updates-preview-container">
+            <div style="color: var(--slate-500); font-size: 0.88rem; padding: 0.5rem 0;">
+              No active updates yet. Add a message above to preview the running update board.
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header" style="flex-wrap: wrap; gap: 10px;">
+            <div>
+              <h3 class="card-title">📋 Manage Live Updates <span id="mst-updates-count-badge" class="badge badge-grade" style="margin-left: 6px;">0</span></h3>
+              <p style="color: var(--slate-600); font-size: 0.85rem; margin-top: 3px;">
+                Edit, temporarily hide, or delete messages displayed on the home page running update board.
+              </p>
+            </div>
+            <button type="button" onclick="loadMasterLiveUpdates()" class="btn btn-outline btn-sm">🔄 Refresh</button>
+          </div>
+          <div class="table-responsive">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Status</th>
+                  <th>Tag</th>
+                  <th>Message</th>
+                  <th>Order</th>
+                  <th>Updated</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="mst-updates-table-body">
+                <tr>
+                  <td colspan="6" style="text-align: center; padding: 1.5rem; color: var(--slate-600);">Loading updates...</td>
+                </tr>
+              </tbody>
+            </table>
           </div>
         </div>
       </div>
@@ -1840,7 +1963,8 @@
                     Prize</th>
                   <th class="pt-subhead-grades" style="text-align: center; font-size: 0.78rem;">A</th>
                   <th class="pt-subhead-grades" style="text-align: center; font-size: 0.78rem;">B</th>
-                  <th class="pt-subhead-grades pt-subhead-grades-last" style="text-align: center; font-size: 0.78rem;">C</th>
+                  <th class="pt-subhead-grades pt-subhead-grades-last" style="text-align: center; font-size: 0.78rem;">C
+                  </th>
                 </tr>
               </thead>
               <tbody id="mst-leaderboard-table-body"></tbody>
@@ -1857,15 +1981,18 @@
                   <th rowspan="2" class="pt-col-college" style="vertical-align: middle;">Published Event Results</th>
                   <th colspan="3" class="pt-head-single" style="text-align: center;">Prize</th>
                   <th colspan="3" class="pt-head-grades" style="text-align: center;">Grade</th>
-                  <th rowspan="2" class="pt-head-total" style="text-align: center; vertical-align: middle;">TOTAL POINTS</th>
+                  <th rowspan="2" class="pt-head-total" style="text-align: center; vertical-align: middle;">TOTAL POINTS
+                  </th>
                 </tr>
                 <tr>
                   <th class="pt-subhead-single" style="text-align: center; font-size: 0.78rem;">1</th>
                   <th class="pt-subhead-single" style="text-align: center; font-size: 0.78rem;">2</th>
-                  <th class="pt-subhead-single pt-subhead-single-last" style="text-align: center; font-size: 0.78rem;">3</th>
+                  <th class="pt-subhead-single pt-subhead-single-last" style="text-align: center; font-size: 0.78rem;">3
+                  </th>
                   <th class="pt-subhead-grades" style="text-align: center; font-size: 0.78rem;">A</th>
                   <th class="pt-subhead-grades" style="text-align: center; font-size: 0.78rem;">B</th>
-                  <th class="pt-subhead-grades pt-subhead-grades-last" style="text-align: center; font-size: 0.78rem;">C</th>
+                  <th class="pt-subhead-grades pt-subhead-grades-last" style="text-align: center; font-size: 0.78rem;">C
+                  </th>
                 </tr>
               </thead>
               <tbody id="mst-leaderboard-gender-body"></tbody>
@@ -2221,7 +2348,7 @@
   <script src="/static/js/api.js?v=2041"></script>
   <script src="/static/js/pdf_customizer.js?v=2053"></script>
   <script src="/static/js/roster.js?v=2044"></script>
-  <script src="/static/js/master.js?v=2055"></script>
+  <script src="/static/js/master.js?v=2057"></script>
 </body>
 
 </html>

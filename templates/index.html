@@ -5,7 +5,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>കലോത്സവം – MELIORA 2K27 | CSM Inter-Eparchial Arts Fest</title>
-  <link rel="stylesheet" href="/static/css/meliora.css?v=2055">
+  <link rel="stylesheet" href="/static/css/meliora.css?v=2057">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link
@@ -280,6 +280,23 @@
         <div style="text-align: center; padding: 2rem; color: var(--slate-600); grid-column: 1 / -1;">
           Loading official competition items and fees...
         </div>
+      </div>
+    </div>
+
+    <!-- Live Running Update Board (Managed by Master) -->
+    <div id="public-live-updates-section" style="display: none; margin-bottom: 1.5rem;">
+      <div class="update-ticker-bar" id="public-live-ticker-bar" role="region" aria-label="Live festival updates">
+        <div class="update-ticker-badge">
+          <span class="update-ticker-dot" aria-hidden="true"></span>
+          <span>Live Updates</span>
+        </div>
+        <div class="update-ticker-viewport">
+          <div class="update-ticker-track" id="public-live-ticker-track"></div>
+        </div>
+        <button type="button" class="update-ticker-toggle" id="public-live-ticker-toggle"
+          onclick="togglePublicLiveTicker()" aria-label="Pause live updates" title="Pause / Resume">
+          ❚❚
+        </button>
       </div>
     </div>
 
@@ -866,10 +883,68 @@
       }
       loadPublicFestivalSettings();
       loadPublicEvents();
+      loadPublicLiveUpdates();
       loadPublicGallery();
       loadPublicLeaderboard();
       loadSupportContacts();
+      setInterval(loadPublicLiveUpdates, 60000);
     });
+
+    function buildTickerGroupHtml(updates) {
+      return updates.map(u => {
+        const tag = String(u.tag || "UPDATE").toUpperCase();
+        const tagClass = `tag-${tag.toLowerCase().replace(/[^a-z]/g, "")}`;
+        const safeTag = escapePublicHtml(tag);
+        const safeMsg = escapePublicHtml(u.message || "");
+        return `
+          <span class="update-ticker-item">
+            <span class="update-ticker-tag ${tagClass}">${safeTag}</span>
+            <span>${safeMsg}</span>
+          </span>
+          <span class="update-ticker-sep" aria-hidden="true">◆</span>
+        `;
+      }).join("");
+    }
+
+    function togglePublicLiveTicker() {
+      const bar = document.getElementById("public-live-ticker-bar");
+      const btn = document.getElementById("public-live-ticker-toggle");
+      if (!bar || !btn) return;
+      const paused = bar.classList.toggle("is-paused");
+      btn.textContent = paused ? "▶" : "❚❚";
+      btn.setAttribute("aria-label", paused ? "Resume live updates" : "Pause live updates");
+    }
+
+    async function loadPublicLiveUpdates() {
+      const section = document.getElementById("public-live-updates-section");
+      const track = document.getElementById("public-live-ticker-track");
+      if (!section || !track) return;
+      try {
+        const data = await Meliora.get("/api/public/live-updates");
+        const updates = data.updates || [];
+        if (!updates.length) {
+          section.style.display = "none";
+          track.innerHTML = "";
+          return;
+        }
+        // Repeat items if very short so wide screens always have a seamless continuous loop
+        let loopList = updates.slice();
+        while (loopList.length < 4) {
+          loopList = loopList.concat(updates);
+        }
+        const singleGroupHtml = buildTickerGroupHtml(loopList);
+        track.innerHTML = `
+          <div class="update-ticker-group">${singleGroupHtml}</div>
+          <div class="update-ticker-group" aria-hidden="true">${singleGroupHtml}</div>
+        `;
+        const totalChars = loopList.reduce((sum, u) => sum + String(u.message || "").length + String(u.tag || "").length + 6, 0);
+        const durationSec = Math.max(18, Math.min(90, Math.round(totalChars * 0.22)));
+        track.style.animationDuration = `${durationSec}s`;
+        section.style.display = "block";
+      } catch (err) {
+        // Keep current ticker state on transient error
+      }
+    }
   </script>
 </body>
 

@@ -213,3 +213,21 @@ async def public_get_gallery(request: web.Request):
         conn.close()
 
 
+@public_routes.get("/api/public/live-updates")
+async def public_get_live_updates(request: web.Request):
+    """Returns active running update board messages for the home page ticker."""
+    conn = get_db_connection()
+    try:
+        cursor = conn.cursor()
+        cursor.execute("""
+            SELECT id, message, tag, display_order, updated_at
+            FROM live_updates
+            WHERE is_active = 1
+            ORDER BY display_order ASC, id DESC;
+        """)
+        updates = [dict(r) for r in cursor.fetchall()]
+        return web.json_response({"success": True, "updates": updates})
+    finally:
+        conn.close()
+
+
