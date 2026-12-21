@@ -1704,12 +1704,6 @@ td.pt-cell-total {
   animation: update-ticker-scroll 26s linear infinite;
 }
 
-.update-ticker-bar:hover .update-ticker-track,
-.update-ticker-bar:focus-within .update-ticker-track,
-.update-ticker-bar.is-paused .update-ticker-track {
-  animation-play-state: paused;
-}
-
 @keyframes update-ticker-scroll {
   0% {
     transform: translateX(0);
@@ -1782,24 +1776,6 @@ td.pt-cell-total {
   user-select: none;
 }
 
-.update-ticker-toggle {
-  border: none;
-  border-left: 1px solid rgba(224, 185, 74, 0.35);
-  background: rgba(255, 255, 255, 0.06);
-  color: #fde68a;
-  font-size: 0.8rem;
-  font-weight: 700;
-  padding: 0 0.85rem;
-  cursor: pointer;
-  flex-shrink: 0;
-  transition: background 0.18s ease, color 0.18s ease;
-}
-
-.update-ticker-toggle:hover {
-  background: rgba(224, 185, 74, 0.2);
-  color: #ffffff;
-}
-
 @media (max-width: 640px) {
   .update-ticker-bar {
     min-height: 42px;
@@ -1814,10 +1790,6 @@ td.pt-cell-total {
 
   .update-ticker-item {
     font-size: 0.85rem;
-  }
-
-  .update-ticker-toggle {
-    padding: 0 0.65rem;
   }
 }
 

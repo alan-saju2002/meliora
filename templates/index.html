@@ -5,7 +5,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>കലോത്സവം – MELIORA 2K27 | CSM Inter-Eparchial Arts Fest</title>
-  <link rel="stylesheet" href="/static/css/meliora.css?v=2057">
+  <link rel="stylesheet" href="/static/css/meliora.css?v=2058">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link
@@ -151,6 +151,19 @@
 
   <main class="main-wrapper" style="margin-top: 2rem;">
 
+    <!-- Live Running Update Board (Managed by Master) -->
+    <div id="public-live-updates-section" style="display: none; margin-bottom: 1.5rem;">
+      <div class="update-ticker-bar" id="public-live-ticker-bar" role="region" aria-label="Live festival updates">
+        <div class="update-ticker-badge">
+          <span class="update-ticker-dot" aria-hidden="true"></span>
+          <span>Live Updates</span>
+        </div>
+        <div class="update-ticker-viewport">
+          <div class="update-ticker-track" id="public-live-ticker-track"></div>
+        </div>
+      </div>
+    </div>
+
     <!-- LANDING: Official Competition Events Options (Literary Fest / Arts Fest) -->
     <div class="card" id="public-events-landing-card" style="margin-bottom: 2.5rem; border-top: 4px solid var(--gold-vibrant);">
       <div class="card-header" style="flex-wrap: wrap; gap: 10px;">
@@ -280,23 +293,6 @@
         <div style="text-align: center; padding: 2rem; color: var(--slate-600); grid-column: 1 / -1;">
           Loading official competition items and fees...
         </div>
-      </div>
-    </div>
-
-    <!-- Live Running Update Board (Managed by Master) -->
-    <div id="public-live-updates-section" style="display: none; margin-bottom: 1.5rem;">
-      <div class="update-ticker-bar" id="public-live-ticker-bar" role="region" aria-label="Live festival updates">
-        <div class="update-ticker-badge">
-          <span class="update-ticker-dot" aria-hidden="true"></span>
-          <span>Live Updates</span>
-        </div>
-        <div class="update-ticker-viewport">
-          <div class="update-ticker-track" id="public-live-ticker-track"></div>
-        </div>
-        <button type="button" class="update-ticker-toggle" id="public-live-ticker-toggle"
-          onclick="togglePublicLiveTicker()" aria-label="Pause live updates" title="Pause / Resume">
-          ❚❚
-        </button>
       </div>
     </div>
 
@@ -904,15 +900,6 @@
           <span class="update-ticker-sep" aria-hidden="true">◆</span>
         `;
       }).join("");
-    }
-
-    function togglePublicLiveTicker() {
-      const bar = document.getElementById("public-live-ticker-bar");
-      const btn = document.getElementById("public-live-ticker-toggle");
-      if (!bar || !btn) return;
-      const paused = bar.classList.toggle("is-paused");
-      btn.textContent = paused ? "▶" : "❚❚";
-      btn.setAttribute("aria-label", paused ? "Resume live updates" : "Pause live updates");
     }
 
     async function loadPublicLiveUpdates() {

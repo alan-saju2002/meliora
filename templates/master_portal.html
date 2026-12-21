@@ -5,7 +5,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Master Portal – MELIORA 2K27 | കലോത്സവം</title>
-  <link rel="stylesheet" href="/static/css/meliora.css?v=2057">
+  <link rel="stylesheet" href="/static/css/meliora.css?v=2058">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link
@@ -1754,20 +1754,22 @@
             <div>
               <h3 class="card-title" id="mst-update-form-title">📢 Add Running Update Message</h3>
               <p style="color: var(--slate-600); font-size: 0.85rem; margin-top: 3px;">
-                Displays in the scrolling Live Updates bar on the home page between Official Competition Events and the Photo Gallery.
+                Displays in the scrolling Live Updates bar at the top of the home page above Official Competition Events.
               </p>
             </div>
-            <button type="button" id="btn-mst-update-cancel" class="btn btn-outline btn-sm"
-              style="display: none;" onclick="resetMasterUpdateForm()">
+            <button type="button" id="btn-mst-update-cancel" class="btn btn-outline btn-sm" style="display: none;"
+              onclick="resetMasterUpdateForm()">
               ✕ Cancel Edit
             </button>
           </div>
           <form id="mst-update-form">
             <input type="hidden" id="mst-update-edit-id" value="">
             <div class="form-group">
-              <label class="form-label" for="mst-update-message">Update Message * <span id="mst-update-char-count" style="font-weight: 500; color: var(--slate-500); font-size: 0.78rem;">(0 / 500)</span></label>
+              <label class="form-label" for="mst-update-message">Update Message * <span id="mst-update-char-count"
+                  style="font-weight: 500; color: var(--slate-500); font-size: 0.78rem;">(0 / 500)</span></label>
               <textarea id="mst-update-message" class="form-textarea" rows="2" maxlength="500"
-                placeholder="e.g., Literary Fest reporting time is 9:00 AM at Alphonsa College Main Gate!" required></textarea>
+                placeholder="e.g., Literary Fest reporting time is 9:00 AM at Alphonsa College Main Gate!"
+                required></textarea>
             </div>
             <div class="grid-3" style="align-items: end;">
               <div class="form-group" style="margin-bottom: 0;">
@@ -1786,7 +1788,8 @@
                   title="Lower numbers scroll first">
               </div>
               <div class="form-group" style="margin-bottom: 0; display: flex; align-items: center; min-height: 42px;">
-                <label style="display: inline-flex; align-items: center; gap: 8px; cursor: pointer; font-weight: 600; color: var(--navy-primary); font-size: 0.9rem;">
+                <label
+                  style="display: inline-flex; align-items: center; gap: 8px; cursor: pointer; font-weight: 600; color: var(--navy-primary); font-size: 0.9rem;">
                   <input type="checkbox" id="mst-update-active" checked style="width: 17px; height: 17px;">
                   Show on Home Page
                 </label>
@@ -1815,7 +1818,8 @@
         <div class="card">
           <div class="card-header" style="flex-wrap: wrap; gap: 10px;">
             <div>
-              <h3 class="card-title">📋 Manage Live Updates <span id="mst-updates-count-badge" class="badge badge-grade" style="margin-left: 6px;">0</span></h3>
+              <h3 class="card-title">📋 Manage Live Updates <span id="mst-updates-count-badge" class="badge badge-grade"
+                  style="margin-left: 6px;">0</span></h3>
               <p style="color: var(--slate-600); font-size: 0.85rem; margin-top: 3px;">
                 Edit, temporarily hide, or delete messages displayed on the home page running update board.
               </p>
@@ -1836,7 +1840,8 @@
               </thead>
               <tbody id="mst-updates-table-body">
                 <tr>
-                  <td colspan="6" style="text-align: center; padding: 1.5rem; color: var(--slate-600);">Loading updates...</td>
+                  <td colspan="6" style="text-align: center; padding: 1.5rem; color: var(--slate-600);">Loading
+                    updates...</td>
                 </tr>
               </tbody>
             </table>
